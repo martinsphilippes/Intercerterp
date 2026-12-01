@@ -1256,32 +1256,39 @@ Resposta às pendências do Interos (`docs/interos/pendencias-integracao.md`).
 - **Etapa** `GET /api/setup/run?step=remover-demonstracao` (`src/domain/seed/removal.ts`):
   - `modo=simular` (padrão) só lê e devolve o plano: empresas de demonstração e reais, usuários, registros por tabela, arquivos, numeradores, bloqueios e avisos;
   - `modo=aplicar` apaga. Só roda com `ERP_AMBIENTE=producao` (na homologação a demonstração é a base de testes) e vale também depois de `finish`.
-- **Credencial:** `SETUP_TOKEN`, ou o token próprio e temporário `REMOCAO_DEMO_TOKEN`, que só abre esta etapa. Envie no cabeçalho `x-setup-token` (o endereço vai para os logs). Depois do uso, apague a variável e publique de novo.
+- **Credencial:** `SETUP_TOKEN`, ou o token próprio e temporário `REMOCAO_DEMO_TOKEN`, que só abre esta etapa. O prefixo `REMOCAO_` é reservado: nenhuma tela de integração o aceita como credencial. Envie no cabeçalho `x-setup-token` (o endereço vai para os logs). Depois do uso, apague a variável e publique de novo.
 - **O que sai:**
   - todo registro das empresas `isDemo` (qualquer tabela com `companyId`), com o conteúdo dos arquivos;
-  - a rede de certificação inteira (escopo `platform`), quando nenhum nó é de empresa real e nenhuma empresa real é a plataforma;
+  - a rede de certificação inteira (escopo `platform`), quando nenhum nó é de empresa real e nenhuma empresa real é a plataforma. As configurações da rede e da certificação voltam ao padrão;
   - registros marcados `isDemo` fora de empresa real;
   - os numeradores das empresas, filiais e registros apagados;
-  - os rastros da plataforma sobre elas: solicitações e implantações do Interos, vínculos, revisões e observações da migração;
-  - os usuários `isDemo`, com sessões, logins pendentes e preferências;
+  - os rastros da plataforma sobre elas: solicitações do Interos, vínculos, revisões e observações da migração;
+  - os usuários da demonstração, com sessões, logins pendentes e preferências. Contam como demonstração:
+    - os marcados `isDemo`;
+    - os com e-mail `@demo.intercert.local`;
+    - os criados ou convidados por um usuário da demonstração e vinculados só a empresas da demonstração. Exemplo: logins criados por visitantes do acesso rápido no período de teste, que não têm a marca mas teriam senha válida.
   - por último, as próprias empresas.
 - **O que fica:**
   - empresas reais;
-  - usuários reais, que perdem só as referências às empresas, filiais e perfis apagados;
+  - usuários reais, que perdem só as referências às empresas, filiais e perfis apagados. Exceção: a lista antiga de filiais (`branchIds`, vazia = todas) que só tinha filiais da demonstração não é esvaziada, senão abriria todas as filiais da empresa real. A pessoa continua sem filial liberada até o administrador definir;
   - o histórico de login de pessoas reais, que fica sem empresa (o login é registrado na primeira empresa da lista da pessoa);
   - chamados da tela de login (`companyId = "public"`);
   - conteúdo global e o marco da instalação;
+  - o registro diário de funcionamento (`keepalive`);
   - numeradores globais da rede (seguem de onde pararam);
   - o histórico das migrações.
 - **Falha fechada (nada é apagado) quando:**
   - um registro de empresa real aponta para a demonstração, ou o contrário (campos `…CompanyId` e `company_relations`);
   - há registro `isDemo` dentro de empresa real;
+  - uma empresa marcada como demonstração tem sinal de empresa real: ligada ao Interos, implantada por ele ou com licença aplicada;
   - não sobraria administrador real ativo com senha.
 - **Retomável e repetível:**
   - a aplicação para num ponto seguro antes do limite da função e devolve `done: false`; repita até `done: true`;
   - as empresas saem por último, só depois de conferir que nenhuma tabela ainda tem registro delas;
+  - arquivo cujo conteúdo não sai do armazenamento (ex.: Blob desconectado) mantém o registro, e a remoção não termina até isso ser resolvido;
+  - erro no meio: os numeradores do que já saiu saem, e a execução fica registrada como `falhou`;
   - repetir depois de concluída não apaga nada.
-- **Registro:** cada execução fica em `migration_runs`, tipo `remocao-demonstracao`, com o relatório. Uma linha de resumo, sem nomes, vai para os logs da função.
+- **Registro:** cada execução fica em `migration_runs`, tipo `remocao-demonstracao`, com o relatório. Uma linha de resumo, sem nomes, vai para os logs da função. Na simulação, os numeradores contados são os das empresas e filiais; a aplicação também tira os de caixas, terminais e demais registros apagados.
 - **Consequências:**
   - a empresa da plataforma da demonstração sai junto. Até a Intercert real ser cadastrada e marcada como plataforma, a rede de certificação e a equipe de certificação ficam sem efeito;
   - sem nenhuma empresa, o login com senha correta não abre sessão e explica na tela. Ao administrador: as empresas chegam pelo Interos. Aos demais: procurar o administrador. Essa recusa não conta para o bloqueio por tentativas.

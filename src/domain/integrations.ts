@@ -283,7 +283,7 @@ const RESERVED_ENV_NAMES = new Set([
 ]);
 const RESERVED_ENV_PREFIXES = [
   "APPWRITE_", "NEXT_", "NODE_", "NPM_", "VERCEL", "SESSION", "AWS_", "AZURE_", "GOOGLE_", "GCP_", "GCLOUD_", "FIREBASE_", "GITHUB_", "GIT_",
-  "DATABASE_", "DB_", "POSTGRES", "PG", "MYSQL", "MONGO", "REDIS", "KV_", "BLOB_", "EDGE_CONFIG", "CRON_", "SETUP_", "DATA_", "AUTH_", "JWT_",
+  "DATABASE_", "DB_", "POSTGRES", "PG", "MYSQL", "MONGO", "REDIS", "KV_", "BLOB_", "EDGE_CONFIG", "CRON_", "SETUP_", "REMOCAO_", "DATA_", "AUTH_", "JWT_",
   "LOCAL_", "DEMO_", "APP_", "HTTP_", "HTTPS_", "NO_PROXY", "ALL_PROXY", "SSL_", "LD_", "XDG_", "ANTHROPIC", "CLAUDE", "OPENAI", "SENTRY_", "TURBO_",
 ];
 
