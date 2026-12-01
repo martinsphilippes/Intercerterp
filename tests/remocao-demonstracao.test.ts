@@ -23,7 +23,7 @@ vi.mock("@/lib/db", async (original) => {
 import { NextRequest } from "next/server";
 import { freshStore } from "./helpers";
 import { seedDemo } from "@/domain/seed";
-import { removeDemo, type DemoRemovalReport } from "@/domain/seed/removal";
+import { demoUserIds, removeDemo, type DemoRemovalReport } from "@/domain/seed/removal";
 import { createCompanyWithDefaults } from "@/domain/setup";
 import { listAll } from "@/lib/db";
 import type { Doc, Filter, Store } from "@/lib/db/types";
@@ -166,8 +166,9 @@ describe("simular: só lê e mostra exatamente o que a aplicação fará", () =>
     expect(sim.numeradores).toBeGreaterThan(0);
     expect(sim.avisos.join(" ")).toMatch(/empresa da plataforma/);
     expect(sim.avisos.join(" ")).toMatch(/Testador Real/);
-    expect(sim.usuarios.criadosNaDemonstracao.map((u) => u.nome)).toEqual(["Visitante"]);
-    expect(sim.avisos.join(" ")).toMatch(/criado\(s\) dentro da demonstração[^.]*Visitante/);
+    // sem a marca isDemo: o visitante (criado pelo administrador da demonstração) e o convite da carga (e-mail da demonstração)
+    expect(sim.usuarios.criadosNaDemonstracao.map((u) => u.nome).sort()).toEqual(["Paula Prado (convite)", "Visitante"]);
+    expect(sim.avisos.join(" ")).toMatch(/sem a marca de demonstração[^.]*Visitante/);
     expect(sim.usuarios.ajustados.find((a) => a.nome === "Restrita Real")?.restricaoDeFilialMantida).toBe(true);
     expect(sim.avisos.join(" ")).toMatch(/Restrita Real/);
     expect(sim.empresas.demonstracao.every((c) => !c.ligadaAoInteros)).toBe(true);
@@ -254,6 +255,69 @@ describe("aplicar: sai toda a demonstração, fica tudo o que é real", () => {
     const rest = await removeDemo(store, { mode: "aplicar", requestedBy: "teste" });
     expect(rest.done).toBe(true);
     expect(await leftovers(store, demoIds)).toEqual([]);
+  }, 180_000);
+});
+
+describe("quem é usuário da demonstração", () => {
+  it("marcado, e-mail da demonstração ou criado dentro dela (quem criou vale mais que quem reenviou o convite); ligado a empresa real é bloqueio", () => {
+    const demo = new Set(["d1"]);
+    const real = new Set(["r1"]);
+    const u = (id: string, extra: Record<string, any>) => ({ id, name: id, createdAt: "", updatedAt: "", ...extra }) as Doc;
+    const users = [
+      u("dono", { isAdmin: true, companyIds: ["d1", "r1"], email: "dono@real.example" }),
+      u("adminDemo", { isDemo: true, companyIds: ["d1"], email: "admin@demo.intercert.local" }),
+      u("visitante", { createdBy: "adminDemo", companyIds: ["d1"], email: "x@cliente.example" }),
+      u("criadoPeloVisitante", { createdBy: "visitante", companyIds: [], email: "y@cliente.example" }),
+      u("convidadoReal", { createdBy: "dono", invitedBy: "adminDemo", companyIds: ["d1"], email: "z@real.example" }),
+      u("convite", { email: "convite@demo.intercert.local", companyIds: ["d1"] }),
+      u("emailDemoNaReal", { email: "teste@demo.intercert.local", companyIds: ["r1"] }),
+      u("visitanteNaReal", { createdBy: "adminDemo", companyIds: ["d1", "r1"], email: "w@cliente.example" }),
+    ];
+    const r = demoUserIds(users, demo, real);
+    expect([...r.ids].sort()).toEqual(["adminDemo", "convite", "criadoPeloVisitante", "visitante"]);
+    expect(r.linkedToReal.map((x) => x.id).sort()).toEqual(["emailDemoNaReal", "visitanteNaReal"]);
+    expect(r.unflagged.map((x) => x.id).sort()).toEqual(["convite", "criadoPeloVisitante", "visitante"]);
+    const order = r.removalOrder.map((x) => x.id);
+    expect(order.indexOf("criadoPeloVisitante")).toBeLessThan(order.indexOf("visitante"));
+    expect(order.indexOf("visitante")).toBeLessThan(order.indexOf("adminDemo"));
+  });
+
+  it("login da demonstração ligado a empresa real bloqueia (a senha pode ter sido definida por visitante)", async () => {
+    const { store, demoIds, real, visitor } = await installation();
+    await store.update("users", visitor.id, { companyIds: [demoIds[0], real.id] });
+    const before = await snapshot(store);
+    const sim = await removeDemo(store, { mode: "simular", requestedBy: "teste" });
+    expect(sim.podeAplicar).toBe(false);
+    expect(sim.bloqueios.join(" ")).toMatch(/ligado\(s\) a empresa real \(Visitante\)/);
+    const applied = await removeDemo(store, { mode: "aplicar", requestedBy: "teste" });
+    expect(applied.done).toBe(false);
+    expect(await snapshot(store)).toEqual(before);
+  }, 180_000);
+
+  it("ligado a empresa real durante a execução: o usuário fica e a remoção não termina", async () => {
+    const { store, demoIds, real, visitor } = await installation();
+    let linked = false;
+    const racing = new Proxy(store, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        if (prop === "get")
+          return async (c: string, id: string) => {
+            // o Interos vincula o visitante a uma empresa real enquanto a remoção roda (logo antes de ele sair)
+            if (c === "users" && id === visitor.id && !linked) {
+              linked = true;
+              await target.update("users", id, { companyIds: [demoIds[0], real.id] });
+            }
+            return target.get(c, id);
+          };
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    }) as Store;
+    const run = await removeDemo(racing, { mode: "aplicar", requestedBy: "teste" });
+    expect(run.done).toBe(false);
+    expect(await store.get("users", visitor.id)).not.toBeNull();
+    expect((await listAll(store, "companies", { filters: [["eq", "isDemo", true]] })).length).toBe(demoIds.length);
+    const next = await removeDemo(store, { mode: "simular", requestedBy: "teste" });
+    expect(next.bloqueios.join(" ")).toMatch(/Visitante/);
   }, 180_000);
 });
 

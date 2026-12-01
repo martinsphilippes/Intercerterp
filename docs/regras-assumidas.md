@@ -1266,7 +1266,9 @@ Resposta às pendências do Interos (`docs/interos/pendencias-integracao.md`).
   - os usuários da demonstração, com sessões, logins pendentes e preferências. Contam como demonstração:
     - os marcados `isDemo`;
     - os com e-mail `@demo.intercert.local`;
-    - os criados ou convidados por um usuário da demonstração e vinculados só a empresas da demonstração. Exemplo: logins criados por visitantes do acesso rápido no período de teste, que não têm a marca mas teriam senha válida.
+    - os criados por um usuário da demonstração. Na falta de quem criou, vale quem convidou, porque o convite reenviado troca `invitedBy`. Exemplo: logins criados por visitantes do acesso rápido no período de teste, que não têm a marca mas teriam senha válida.
+
+    Nunca o administrador geral. Cada usuário é relido antes de sair: quem virou administrador ou ganhou empresa real durante a execução fica, e a remoção não termina.
   - por último, as próprias empresas.
 - **O que fica:**
   - empresas reais;
@@ -1275,12 +1277,13 @@ Resposta às pendências do Interos (`docs/interos/pendencias-integracao.md`).
   - chamados da tela de login (`companyId = "public"`);
   - conteúdo global e o marco da instalação;
   - o registro diário de funcionamento (`keepalive`);
-  - numeradores globais da rede (seguem de onde pararam);
+  - numeradores globais da rede sem o escopo `platform` na chave (ex.: `network:node`, `cert_closing`), que seguem de onde pararam. Os com o escopo na chave (ex.: `cert_voucher_package:platform`) saem com a rede;
   - o histórico das migrações.
 - **Falha fechada (nada é apagado) quando:**
   - um registro de empresa real aponta para a demonstração, ou o contrário (campos `…CompanyId` e `company_relations`);
   - há registro `isDemo` dentro de empresa real;
   - uma empresa marcada como demonstração tem sinal de empresa real: ligada ao Interos, implantada por ele ou com licença aplicada;
+  - um usuário da demonstração está ligado a empresa real. Exemplo: login criado na demonstração e depois vinculado pelo Interos como administrador de empresa real; a senha pode ter sido definida por um visitante;
   - não sobraria administrador real ativo com senha.
 - **Retomável e repetível:**
   - a aplicação para num ponto seguro antes do limite da função e devolve `done: false`; repita até `done: true`;
@@ -1288,7 +1291,7 @@ Resposta às pendências do Interos (`docs/interos/pendencias-integracao.md`).
   - arquivo cujo conteúdo não sai do armazenamento (ex.: Blob desconectado) mantém o registro, e a remoção não termina até isso ser resolvido;
   - erro no meio: os numeradores do que já saiu saem, e a execução fica registrada como `falhou`;
   - repetir depois de concluída não apaga nada.
-- **Registro:** cada execução fica em `migration_runs`, tipo `remocao-demonstracao`, com o relatório. Uma linha de resumo, sem nomes, vai para os logs da função. Na simulação, os numeradores contados são os das empresas e filiais; a aplicação também tira os de caixas, terminais e demais registros apagados.
+- **Registro:** cada execução fica em `migration_runs`, tipo `remocao-demonstracao`, com o relatório. Uma linha de resumo, sem nomes, vai para os logs da função. Na simulação, os numeradores contados são os das empresas, filiais e do escopo da rede; a aplicação também tira os de caixas, terminais e demais registros apagados.
 - **Consequências:**
   - a empresa da plataforma da demonstração sai junto. Até a Intercert real ser cadastrada e marcada como plataforma, a rede de certificação e a equipe de certificação ficam sem efeito;
   - sem nenhuma empresa, o login com senha correta não abre sessão e explica na tela. Ao administrador: as empresas chegam pelo Interos. Aos demais: procurar o administrador. Essa recusa não conta para o bloqueio por tentativas.

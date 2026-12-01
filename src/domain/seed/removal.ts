@@ -71,7 +71,7 @@ export interface DemoRemovalReport {
   usuarios: {
     /** usuários da demonstração (inclui os criados dentro dela) */
     demonstracao: number;
-    /** criados dentro da demonstração sem a marca `isDemo` (ex.: por visitantes do acesso rápido) */
+    /** da demonstração sem a marca `isDemo` (e-mail da demonstração, ou criados dentro dela — ex.: por visitantes do acesso rápido) */
     criadosNaDemonstracao: Array<{ id: string; nome: string }>;
     /** usuários reais que perdem as referências às empresas apagadas */
     ajustados: Array<{ id: string; nome: string; empresasRemovidas: number; ficaSemEmpresa: boolean; restricaoDeFilialMantida: boolean }>;
@@ -138,32 +138,38 @@ function tokens(text: string): string[] {
 }
 
 /**
- * Usuários da demonstração: marcados `isDemo`, com e-mail da carga da demonstração, ou criados/convidados por um
- * usuário da demonstração e vinculados só a empresas da demonstração (ex.: visitante do acesso rápido usando o
- * administrador da demonstração) — esses não têm a marca, mas são fictícios e não podem sobrar com senha. Nunca o
- * administrador geral (`isAdmin`), que só nasce pela instalação.
+ * Usuários da demonstração: marcados `isDemo`; com e-mail da carga da demonstração; ou criados por um usuário da
+ * demonstração (na falta de quem criou, quem convidou — o convite reenviado troca `invitedBy`). Os dois últimos só sem
+ * empresa real: não têm a marca, mas são fictícios (ex.: login criado por visitante do acesso rápido usando o
+ * administrador da demonstração) e não podem sobrar com senha. Nunca o administrador geral (`isAdmin`).
+ * Usuário da demonstração ligado a empresa real é bloqueio: ex.: login criado na demonstração e depois vinculado pelo
+ * Interos como administrador de uma empresa real — a senha pode ter sido definida por um visitante.
  */
-export function demoUserIds(users: Doc[], demoCompanyIds: Set<string>): { ids: Set<string>; unflagged: Doc[]; removalOrder: Doc[] } {
-  const flagged = new Set(users.filter((u) => u.isDemo === true || (u.isAdmin !== true && DEMO_EMAIL.test(String(u.email ?? "")))).map((u) => u.id));
-  const ids = new Set(flagged);
+export function demoUserIds(users: Doc[], demoCompanyIds: Set<string>, realCompanyIds: Set<string>): { ids: Set<string>; unflagged: Doc[]; removalOrder: Doc[]; linkedToReal: Doc[] } {
+  const hasReal = (u: Doc) => (u.companyIds ?? []).some((id: string) => realCompanyIds.has(id));
+  const creatorOf = (u: Doc): string | undefined => u.createdBy || u.invitedBy || undefined;
+  const flagged = new Set(users.filter((u) => u.isDemo === true).map((u) => u.id));
+  const byEmail = users.filter((u) => !flagged.has(u.id) && u.isAdmin !== true && DEMO_EMAIL.test(String(u.email ?? "")));
+  const ids = new Set([...flagged, ...byEmail.map((u) => u.id)]);
   const found: Doc[] = [];
   for (let changed = true; changed; ) {
     changed = false;
     for (const u of users) {
       if (ids.has(u.id) || u.isAdmin === true) continue;
-      const companies: string[] = u.companyIds ?? [];
-      if (!companies.length || !companies.every((id) => demoCompanyIds.has(id))) continue;
-      if (ids.has(u.createdBy) || ids.has(u.invitedBy)) {
+      const creator = creatorOf(u);
+      if (creator && ids.has(creator)) {
         ids.add(u.id);
         found.push(u);
         changed = true;
       }
     }
   }
+  const linkedToReal = users.filter((u) => ids.has(u.id) && hasReal(u));
+  for (const u of linkedToReal) ids.delete(u.id);
   // ordem de exclusão: quem foi criado por último sai primeiro e os marcados por último — numa execução interrompida,
   // quem criou continua existindo e a próxima execução ainda reconhece o que ele criou
-  const removalOrder = [...found.reverse(), ...users.filter((u) => flagged.has(u.id))];
-  return { ids, unflagged: users.filter((u) => ids.has(u.id) && !flagged.has(u.id)), removalOrder };
+  const removalOrder = [...found.reverse(), ...byEmail, ...users.filter((u) => flagged.has(u.id))].filter((u) => ids.has(u.id));
+  return { ids, unflagged: users.filter((u) => ids.has(u.id) && u.isDemo !== true), removalOrder, linkedToReal };
 }
 
 interface UserAdjustment {
@@ -224,7 +230,8 @@ export async function removeDemo(input: Store, opts: DemoRemovalOptions): Promis
   const empresas = { demonstracao: demoCompanies.map(info), reais: realCompanies.map((c) => ({ ...info(c), criadaEm: String(c.createdAt ?? "") })) };
 
   const users = await all(store, "users");
-  const demo = demoUserIds(users, demoSet);
+  const realSet = new Set(realIds);
+  const demo = demoUserIds(users, demoSet, realSet);
   const demoUsers = users.filter((u) => demo.ids.has(u.id));
   const realUsers = users.filter((u) => !demo.ids.has(u.id));
   // o login fica registrado na primeira empresa da lista da pessoa: o histórico de acesso de quem é real não é demonstração
@@ -253,6 +260,9 @@ export async function removeDemo(input: Store, opts: DemoRemovalOptions): Promis
   // ── 2) bloqueios (falha fechada)
   if (!nothingLeft) {
     if (administradoresReais === 0) bloqueios.push("Nenhum administrador real ativo (com senha) sobraria: a instalação ficaria sem quem a administre. Crie o administrador geral (?step=owner) antes.");
+    // usuário da demonstração (marcado, e-mail da demonstração ou criado dentro dela) ligado a empresa real
+    if (demo.linkedToReal.length)
+      bloqueios.push(`Usuário(s) da demonstração ligado(s) a empresa real (${demo.linkedToReal.map((u) => String(u.name ?? u.id)).join(", ")}): a senha pode ter sido definida durante a demonstração. Redefina a senha e confira o vínculo antes.`);
     // empresa "de demonstração" com sinal de empresa real: a demonstração nunca é ligada nem implantada pelo Interos
     for (const c of demoCompanies) if (c.interosAccountId) bloqueios.push(`Empresa de demonstração ligada ao Interos (${info(c).nome}): pode ser uma empresa real marcada por engano.`);
     if (demoIds.length) {
@@ -294,7 +304,7 @@ export async function removeDemo(input: Store, opts: DemoRemovalOptions): Promis
   if (demoIds.length && realCompanies.length === 0)
     avisos.push("Não sobra nenhuma empresa: ninguém entra no ERP até o Interos implantar a primeira empresa contratante (o login explica isso na tela).");
   if (demo.unflagged.length)
-    avisos.push(`${demo.unflagged.length} usuário(s) criado(s) dentro da demonstração, sem a marca de demonstração, também saem: ${demo.unflagged.map((u) => String(u.name ?? u.id)).join(", ")}.`);
+    avisos.push(`${demo.unflagged.length} usuário(s) da demonstração sem a marca de demonstração (e-mail da demonstração ou criados dentro dela) também saem: ${demo.unflagged.map((u) => String(u.name ?? u.id)).join(", ")}.`);
 
   // ajustes dos usuários reais (referências às empresas, filiais e perfis apagados)
   const adjustments = realUsers.flatMap((u) => {
@@ -411,7 +421,20 @@ export async function removeDemo(input: Store, opts: DemoRemovalOptions): Promis
     }
     // o usuário da demonstração só sai depois das sessões e preferências dele — sem ele, a próxima execução não as acharia
     for (const [c, filters] of userTables(demoUsers.map((u) => u.id))) if (filters && !(await drain(c, filters))) complete = false;
-    if (complete) for (const u of demo.removalOrder) if ((await store.delete("users", u.id)) !== false) add("users", 1);
+    // cada um relido na hora: quem virou administrador ou ganhou empresa real durante a execução fica, e a exclusão
+    // dos usuários para ali — quem o criou (mais adiante na ordem) continua existindo, e a próxima execução o reconhece
+    // e mostra o bloqueio
+    if (complete) {
+      for (const u of demo.removalOrder) {
+        const fresh = await store.get("users", u.id);
+        if (!fresh) continue;
+        if (fresh.isAdmin === true || (fresh.companyIds ?? []).some((id: string) => realSet.has(id))) {
+          complete = false;
+          break;
+        }
+        if ((await store.delete("users", u.id)) !== false) add("users", 1);
+      }
+    }
 
     // histórico de acesso de pessoas reais: fica, sem empresa (antes de apagar o registro de auditoria da demonstração)
     if (complete && realLogins) {
