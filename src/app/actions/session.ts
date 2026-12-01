@@ -101,6 +101,19 @@ async function doLogin(fd: FormData): Promise<ActionResult> {
     // desta etapa já é explicado por guardAccess)
     return { ok: false, error: "Serviço de autenticação indisponível. Tente novamente em instantes." };
   }
+  // senha certa, mas nenhuma empresa para trabalhar (ex.: produção logo depois da remoção da demonstração, antes da
+  // primeira empresa implantada pelo Interos): explica na tela em vez de voltar ao login sem motivo
+  if ((await accessibleUnits(store, user as any)).companies.length === 0) {
+    await getAuth().logout(session.secret).catch(() => undefined);
+    // senha correta: não conta para o bloqueio por tentativas (como a espera da segunda etapa)
+    await logLoginAttempt(store, { loginKey, result: "pending", action: "auth.login_no_company", summary: `Senha correta de ${user.name}, mas sem empresa disponível: acesso não aberto`, user, ip: ip ?? null });
+    return {
+      ok: false,
+      error: user.isAdmin
+        ? "Ainda não há empresas nesta instalação. As empresas contratantes são criadas pelo Interos; depois da primeira, o acesso volta a funcionar."
+        : "Seu usuário não está vinculado a nenhuma empresa ativa. Procure o administrador.",
+    };
+  }
   // §44: autenticação em duas etapas — a sessão fica guardada (cifrada) até o código; "manter conectado" não pula a etapa
   const challenge = await createLoginChallenge(store, { user, session, persistent, next: String(fd.get("next") ?? ""), loginKey, ip: ip ?? null });
   if (challenge) {
