@@ -1037,6 +1037,8 @@ Contexto (reunião com o dono): a Intercert é uma AC2 da ICP-Brasil sob as AC1 
 
 ## 47. Tela de login com o banco indisponível: motivo na tela e acessos da demonstração sempre visíveis [Decisão]
 
+> **Atualização de 01/12/2026 (decisão do titular):** na entrada em produção o acesso rápido saiu da produção (`ERP_AMBIENTE=producao`; `SHOW_DEMO_LOGIN` ficou só na homologação) e a demonstração saiu do banco de produção (§54). O aviso de banco indisponível continua valendo.
+
 > Origem: em 12/11/2026 ninguém conseguia entrar e a lista de acessos da demonstração tinha sumido da tela de login. Causa: o projeto do Appwrite Cloud (plano gratuito) estava **pausado por inatividade** — o serviço respondia `403 project_paused` a qualquer chamada. A tela engolia o erro (lista vazia, nenhum aviso) e o login terminava em exceção (“erro no servidor”), o que levava a procurar o problema no usuário e na senha.
 
 **Regra do Appwrite (fonte: changelog oficial de 20/02/2026 e 29/06/2026).** Projeto do plano gratuito **sem atividade de desenvolvimento no console do Appwrite por 7 dias seguidos é pausado**; pausado, não atende ninguém nem roda tarefas; é reativado na hora pelo console; **90 dias pausado, é apagado com todos os recursos** (o Appwrite avisa por e-mail antes). Planos pagos não são pausados nem apagados por inatividade. **As chamadas da aplicação não contam como atividade**: o projeto foi pausado três vezes — 16/10, 27/10 e 10/11/2026 (avisos do Appwrite por e-mail) —, a última com a rota diária `/api/keepalive` (criada em 02/11 justamente para evitar isso) agendada todos os dias. A rota fica como **monitor** (banco pausado ⇒ `503` e registro nos logs da Vercel no mesmo dia), não como prevenção — ver `docs/pendencias-externas.md`, item 1.
@@ -1246,3 +1248,40 @@ Resposta às pendências do Interos (`docs/interos/pendencias-integracao.md`).
   continua mesmo com o pai desligado.
 - **LGPD.** O Interos recebe quem pediu uma contratação como identificador pseudônimo e perfil, nunca o nome.
 - **Pendente do titular:** validar as 67 unidades do catálogo v2 para publicar a versão `2.0.0` (sem "proposta").
+
+## 54. Remoção da demonstração do banco de produção [Decisão do titular, 01/12/2026]
+
+> Origem: na entrada em produção o titular mandou tirar a marcação de teste, desligar o acesso rápido e apagar os dados fictícios. `ERP_AMBIENTE=producao` já recusava as credenciais de demonstração; os dados continuavam no banco.
+
+- **Etapa** `GET /api/setup/run?step=remover-demonstracao` (`src/domain/seed/removal.ts`):
+  - `modo=simular` (padrão) só lê e devolve o plano: empresas de demonstração e reais, usuários, registros por tabela, arquivos, numeradores, bloqueios e avisos;
+  - `modo=aplicar` apaga. Só roda com `ERP_AMBIENTE=producao` (na homologação a demonstração é a base de testes) e vale também depois de `finish`.
+- **Credencial:** `SETUP_TOKEN`, ou o token próprio e temporário `REMOCAO_DEMO_TOKEN`, que só abre esta etapa. Envie no cabeçalho `x-setup-token` (o endereço vai para os logs). Depois do uso, apague a variável e publique de novo.
+- **O que sai:**
+  - todo registro das empresas `isDemo` (qualquer tabela com `companyId`), com o conteúdo dos arquivos;
+  - a rede de certificação inteira (escopo `platform`), quando nenhum nó é de empresa real e nenhuma empresa real é a plataforma;
+  - registros marcados `isDemo` fora de empresa real;
+  - os numeradores das empresas, filiais e registros apagados;
+  - os rastros da plataforma sobre elas: solicitações e implantações do Interos, vínculos, revisões e observações da migração;
+  - os usuários `isDemo`, com sessões, logins pendentes e preferências;
+  - por último, as próprias empresas.
+- **O que fica:**
+  - empresas reais;
+  - usuários reais, que perdem só as referências às empresas, filiais e perfis apagados;
+  - o histórico de login de pessoas reais, que fica sem empresa (o login é registrado na primeira empresa da lista da pessoa);
+  - chamados da tela de login (`companyId = "public"`);
+  - conteúdo global e o marco da instalação;
+  - numeradores globais da rede (seguem de onde pararam);
+  - o histórico das migrações.
+- **Falha fechada (nada é apagado) quando:**
+  - um registro de empresa real aponta para a demonstração, ou o contrário (campos `…CompanyId` e `company_relations`);
+  - há registro `isDemo` dentro de empresa real;
+  - não sobraria administrador real ativo com senha.
+- **Retomável e repetível:**
+  - a aplicação para num ponto seguro antes do limite da função e devolve `done: false`; repita até `done: true`;
+  - as empresas saem por último, só depois de conferir que nenhuma tabela ainda tem registro delas;
+  - repetir depois de concluída não apaga nada.
+- **Registro:** cada execução fica em `migration_runs`, tipo `remocao-demonstracao`, com o relatório. Uma linha de resumo, sem nomes, vai para os logs da função.
+- **Consequências:**
+  - a empresa da plataforma da demonstração sai junto. Até a Intercert real ser cadastrada e marcada como plataforma, a rede de certificação e a equipe de certificação ficam sem efeito;
+  - sem nenhuma empresa, o login com senha correta não abre sessão e explica na tela. Ao administrador: as empresas chegam pelo Interos. Aos demais: procurar o administrador. Essa recusa não conta para o bloqueio por tentativas.

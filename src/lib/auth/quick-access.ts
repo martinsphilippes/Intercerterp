@@ -11,6 +11,9 @@ import { configuredBackend } from "../db";
  * na tela, então qualquer visitante entra como Administração — e não pode tirá-los da lista nem impedir o botão de
  * entrar (inativar, suspender, trocar senha, e-mail ou login, cadastrar autenticador, bloquear por tentativas
  * erradas). Desligada a variável, a proteção sai junto. Regras em docs/regras-assumidas.md §47.
+ *
+ * Em 01/12/2026 o titular mandou tirar da produção: ela publica com `ERP_AMBIENTE=producao` (que ignora a variável) e
+ * o acesso rápido ficou só na homologação (Preview). A demonstração saiu do banco de produção (§54).
  */
 
 /**
@@ -52,7 +55,8 @@ export const DEMO_SECTORS: Record<string, { sector: string; order: number }> = O
  * Ambiente da publicação (multiempresa, docs/multiempresa/arquitetura.md §7): `ERP_AMBIENTE=producao` numa publicação
  * com empresas contratantes reais; qualquer outro valor (ou ausente) é ambiente de TESTE. Credenciais de demonstração
  * — acesso rápido, usuários de demonstração e carga da demonstração — só existem no ambiente de teste.
- * Decisão do titular (13/11/2026): o endereço atual segue como ambiente de teste, com o acesso rápido na tela.
+ * Desde 01/12/2026 (decisão do titular) a produção publica com `ERP_AMBIENTE=producao`; a homologação (Preview) segue
+ * como ambiente de teste.
  */
 export function erpEnvironment(): "producao" | "teste" {
   return String(process.env.ERP_AMBIENTE ?? "").trim().toLowerCase() === "producao" ? "producao" : "teste";

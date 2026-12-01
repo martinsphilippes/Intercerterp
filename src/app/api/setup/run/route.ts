@@ -11,19 +11,27 @@ import { configuredBackend, getStore, findOne, detId } from "@/lib/db";
  *   ?step=finish    — encerra a instalação: a rota deixa de funcionar (exceto provision, demo-update, multiempresa e
  *                     modules-baseline, idempotentes)
  *   ?step=diagnostico — região, tempo de resposta e tamanho do banco, esquema aplicado, arquivos, chave de cifra, avisos e notas (só leitura)
- * Exige o SETUP_TOKEN (cabeçalho x-setup-token ou ?token=). Depois de "finish" responde 410.
+ *   ?step=remover-demonstracao — tira a demonstração do banco de PRODUÇÃO (regras-assumidas §54): ?modo=simular (padrão,
+ *                     só lê) ou ?modo=aplicar (repita até done=true); permitida também depois de "finish"
+ * Exige o SETUP_TOKEN (cabeçalho x-setup-token ou ?token=). A remoção da demonstração aceita também o token próprio e
+ * temporário REMOCAO_DEMO_TOKEN (só para essa etapa; apague a variável depois do uso). Depois de "finish" responde 410.
  */
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
 const DONE_ID = detId("installation", "completed");
 
-function tokenOk(req: NextRequest) {
-  const expected = process.env.SETUP_TOKEN;
+function tokenMatches(req: NextRequest, expected: string | undefined) {
   if (!expected) return false;
   const got = Buffer.from(req.headers.get("x-setup-token") ?? req.nextUrl.searchParams.get("token") ?? "");
   const exp = Buffer.from(expected);
   return got.length === exp.length && timingSafeEqual(got, exp);
+}
+
+function tokenOk(req: NextRequest) {
+  if (tokenMatches(req, process.env.SETUP_TOKEN)) return true;
+  // token próprio da remoção da demonstração: não abre nenhuma outra etapa
+  return req.nextUrl.searchParams.get("step") === "remover-demonstracao" && tokenMatches(req, process.env.REMOCAO_DEMO_TOKEN);
 }
 
 export async function GET(req: NextRequest) {
@@ -128,6 +136,19 @@ async function runStep(req: NextRequest, backend: "postgres", step: string, star
     return NextResponse.json({ ok: true, step, companies, ms: Date.now() - started });
   }
 
+  // remoção da demonstração (regras-assumidas §54): só no banco de produção — na homologação a demonstração é a base de
+  // testes. Permitida depois de "finish"; "simular" (padrão) só lê; "aplicar" para num ponto seguro antes do limite
+  // da função (done=false: repita a chamada)
+  if (step === "remover-demonstracao") {
+    const { erpEnvironment } = await import("@/lib/auth/quick-access");
+    if (erpEnvironment() !== "producao")
+      return NextResponse.json({ ok: false, step, error: "Só no ambiente de produção (ERP_AMBIENTE=producao): na homologação a demonstração é a base de testes." }, { status: 409 });
+    const mode = req.nextUrl.searchParams.get("modo") === "aplicar" ? "aplicar" : "simular";
+    const { removeDemo } = await import("@/domain/seed/removal");
+    const report = await removeDemo(store, { mode, requestedBy: "rota de instalação", deadline: started + 150000 });
+    return NextResponse.json({ ok: report.podeAplicar, step, ...report, ms: Date.now() - started }, { status: report.podeAplicar ? 200 : 409 });
+  }
+
   // a partir daqui o banco precisa estar provisionado
   const completed = await store.get("operations", DONE_ID).catch(() => null);
 
@@ -215,5 +236,5 @@ async function runStep(req: NextRequest, backend: "postgres", step: string, star
     return NextResponse.json({ ok: true, step, completed: true });
   }
 
-  return NextResponse.json({ ok: false, error: "Etapa inválida (provision | demo | demo-update | multiempresa | modules-baseline | status | check-login | owner | finish | diagnostico)." }, { status: 400 });
+  return NextResponse.json({ ok: false, error: "Etapa inválida (provision | demo | demo-update | multiempresa | modules-baseline | remover-demonstracao | status | check-login | owner | finish | diagnostico)." }, { status: 400 });
 }
