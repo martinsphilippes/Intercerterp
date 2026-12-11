@@ -918,6 +918,27 @@ export const COLLECTIONS: CollectionDef[] = [
     fields: { companyId: id(), ref: s(120, true), model: s(10), status: s(20), data: json },
     indexes: [u("u_ref", "ref")],
   },
+  {
+    // caminho SEFAZ direto: XML assinado, chave, ambiente e UF por referência — gravado antes do envio (idempotência)
+    id: "fiscal_sefaz_state",
+    label: "SEFAZ direto (estado de transmissão por referência)",
+    fields: { ...ctx, ref: s(120, true), model: s(10), environment: s(20), uf: s(2), accessKey: s(44), status: s(20), data: json },
+    indexes: [u("u_ref", "ref"), k("i_key", "accessKey")],
+  },
+  {
+    // NFS-e Padrão Nacional direta (Sefin Nacional): DPS assinada e Id gravados antes do envio (idempotência), XML da NFS-e
+    id: "fiscal_nfsen_state",
+    label: "NFS-e nacional direta (estado de transmissão por referência)",
+    fields: { ...ctx, ref: s(120, true), model: s(10), environment: s(20), dpsId: s(45), accessKey: s(50), status: s(20), data: json },
+    indexes: [u("u_ref", "ref"), k("i_dps", "dpsId"), k("i_key", "accessKey")],
+  },
+  {
+    // cofre fiscal: senha do certificado A1 e CSC cifrados (AES-256-GCM) por empresa/filial; o valor nunca volta à tela
+    id: "fiscal_secrets",
+    label: "Cofre fiscal (segredos cifrados)",
+    fields: { ...ctx, scopeKey: s(200, true), kind: s(30, true), sealed: txt, sealedAt: dt, updatedBy: id() },
+    indexes: [u("u_scope_kind", "scopeKey", "kind")],
+  },
 
   // ───────────────────────────── Integrações, operação e suporte
   {

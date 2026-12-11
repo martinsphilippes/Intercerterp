@@ -79,6 +79,13 @@ export const INTEGRATION_CATALOG: Record<IntegrationKind, { label: string; descr
     providers: [
       { id: "focusnfe", label: "Focus NFe", secrets: ["token"], config: [], defaultRefs: { token: "FOCUSNFE_TOKEN" }, refPrefixes: FOCUS_REF_PREFIXES, test: "Consulta autenticada à API Focus NFe (testFiscalConnection)." },
       { id: "simulated", label: "Simulação (documento sem validade fiscal)", secrets: [], config: [], test: "Verifica o provedor de simulação (sem SEFAZ).", simulated: true },
+      {
+        id: "sefaz",
+        label: "SEFAZ direto (sem custo de provedor)",
+        secrets: [],
+        config: [],
+        test: "Consulta o status do serviço da SEFAZ da UF do emitente (NFeStatusServico4) com o certificado A1 da empresa. Fase 1: NF-e em homologação; NFC-e, eventos e produção nas próximas fases.",
+      },
     ],
     consumer: "Fiscal → NF-e / NFC-e; PDV → Venda concluída",
     consumers: [{ label: "Fiscal — NF-e", href: "/fiscal/nfe" }, { label: "Fiscal — NFC-e (PDV)", href: "/fiscal/nfce" }, { label: "Configurações fiscais", href: "/fiscal/configuracoes" }],
@@ -89,6 +96,13 @@ export const INTEGRATION_CATALOG: Record<IntegrationKind, { label: string; descr
     providers: [
       { id: "focusnfe", label: "Focus NFe", secrets: ["token"], config: [], defaultRefs: { token: "FOCUSNFE_TOKEN" }, refPrefixes: FOCUS_REF_PREFIXES, test: "Consulta autenticada à API Focus NFe (testFiscalConnection)." },
       { id: "simulated", label: "Simulação (documento sem validade fiscal)", secrets: [], config: [], test: "Verifica o provedor de simulação (sem prefeitura).", simulated: true },
+      {
+        id: "nfse_nacional",
+        label: "NFS-e Padrão Nacional (sem custo de provedor)",
+        secrets: [],
+        config: [],
+        test: "Consulta o convênio do município do prestador no Sistema Nacional NFS-e (ADN) e a Sefin Nacional com o certificado A1 da empresa. Fase 4: emissão e cancelamento em produção restrita; produção depois da homologação real.",
+      },
     ],
     consumer: "Fiscal → NFS-e",
     consumers: [{ label: "Fiscal — NFS-e", href: "/fiscal/nfse" }],
@@ -664,7 +678,7 @@ async function mirrorFiscalIntegration(ctx: Ctx, kind: "fiscal_nfe" | "fiscal_nf
 /** Visão 10 — configuração da integração fiscal (gravada em fiscal_configs da filial/empresa). */
 export async function saveFiscalIntegration(ctx: Ctx, branchId: string | null, input: { kind: "fiscal_nfe" | "fiscal_nfse"; provider: string; environment: string; tokenRef: string; nfseStandard?: string | null; cscId?: string | null; cscTokenRef?: string | null; enabled?: boolean; connectionName?: string | null }) {
   requireAction(ctx, "admin.integrations");
-  assert(["focusnfe", "simulated"].includes(input.provider), "Provedor fiscal não suportado.");
+  assert(["focusnfe", "simulated"].includes(input.provider) || (input.kind === "fiscal_nfe" && input.provider === "sefaz") || (input.kind === "fiscal_nfse" && input.provider === "nfse_nacional"), "Provedor fiscal não suportado.");
   assert(["homologacao", "producao"].includes(input.environment), "Ambiente inválido.");
   // o token é enviado à Focus NFe: só variáveis da Focus/NF-e (nunca segredos do sistema) — validado também com simulação,
   // pois o nome fica gravado e passa a valer ao trocar o provedor

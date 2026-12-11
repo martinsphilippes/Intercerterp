@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import { detId, isConflict } from "@/lib/db";
 import type { Store } from "@/lib/db/types";
 import { fiscalTokenRefProblem } from "../integrations";
+import { SefazProvider } from "./sefaz/provider";
+import { NfseNacionalProvider } from "./nfse-nacional/provider";
 
 /**
  * Contrato fiscal independente de fornecedor. A referência (`ref`) é única por documento e
@@ -413,6 +415,16 @@ export function fiscalProviderFrom(config: Record<string, any> | null, store?: S
     const token = process.env[ref];
     if (!token) return null;
     return new FocusNfeProvider(token, config.environment === "producao" ? "producao" : "homologacao", process.env.FOCUSNFE_BASE_URL || undefined);
+  }
+  // caminho SEFAZ direto (aditivo, fase 1: NF-e): credencial = certificado A1 da configuração + senha no cofre
+  if (config.provider === "sefaz") {
+    if (!store || !config.certificate?.fileId || !config.companyId) return null;
+    return new SefazProvider(store, config as any);
+  }
+  // NFS-e Padrão Nacional direta (aditivo, fase 4): mesma credencial — certificado A1 + senha no cofre
+  if (config.provider === "nfse_nacional") {
+    if (!store || !config.certificate?.fileId || !config.companyId) return null;
+    return new NfseNacionalProvider(store, config as any);
   }
   return null;
 }

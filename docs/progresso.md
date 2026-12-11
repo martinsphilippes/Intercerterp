@@ -198,3 +198,22 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
   "módulo indisponível" e "Solicitar contratação" seguem a unidade (correção 17, com teste).
 - [ ] Fase B: tirar e esconder funções de dentro das unidades (prioridade marcada pelos validadores na planilha).
 - [ ] Credenciais de produção depois da aprovação, as três sem lista.
+
+## Emissão sem custo de provedor — SEFAZ direto, fase 1 (11/12)
+
+- [x] Decisões do titular: segredos cifrados por empresa (cofre fiscal), UF piloto SP, um PR por fase.
+- [x] Provedor `sefaz` (NF-e 55): XML 4.00 a partir do payload da Focus, chave com DV, assinatura XMLDSig, SOAP 1.2 com
+  TLS mútuo e cadeia ICP-Brasil, autorização/recibo/consulta/status, idempotência por chave, nfeProc guardado.
+- [x] Cofre fiscal (`fiscal_secrets`) e opção "guardar a senha cifrada" no envio do certificado.
+- [x] Registro só aditivo (provedores, catálogo de integrações, tela); Focus e Simulação inalterados; nenhum teste
+  existente alterado.
+- [x] Testes: 13 unitários e 7 de contrato com servidor SOAP falso (TLS mútuo), também no Postgres; suíte inteira verde.
+- [x] Fase 2: cancelamento (110111), CC-e (110110) e inutilização da NF-e direto na SEFAZ, com consulta antes de
+  qualquer reenvio; DANFE do ERP com tarja de homologação; fim da cópia dupla do XML (`docs/fiscal/sefaz-direto.md` §11).
+- [x] Fase 3: NFC-e direto na SEFAZ com QR Code v2/v3 conforme a UF, CSC no cofre, cancelamento, inutilização e
+  contingência off-line segura (só quando é certo que a SEFAZ não recebeu o pedido) (`docs/fiscal/sefaz-direto.md` §12).
+- [x] Fase 4: NFS-e Padrão Nacional direto na Sefin Nacional (provedor `nfse_nacional`, ou a NFS-e do próprio SEFAZ
+  direto): DPS v1.01 assinada e validada no XSD oficial, consulta pela DPS antes de reenviar, cancelamento e101101,
+  DANFSe do ERP (`docs/fiscal/sefaz-direto.md` §13).
+- [ ] Homologação real (SEFAZ-SP e produção restrita da NFS-e) e liberação do catálogo — fase 5 (`docs/fiscal/sefaz-direto.md` §10).
+

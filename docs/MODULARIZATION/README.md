@@ -17,7 +17,7 @@
 | Catálogo v2 legível (módulo → submódulo, status, classe, unidade, dependências, evidência) | [../MODULE_CATALOG/catalogo-v2.md](../MODULE_CATALOG/catalogo-v2.md) |
 | Proprietário técnico e aliases (duplicidades) | [../MODULE_CATALOG/duplicidades.tsv](../MODULE_CATALOG/duplicidades.tsv) |
 | Unidades comerciais (v1 ↔ v2) | [../MODULE_CATALOG/unidades.tsv](../MODULE_CATALOG/unidades.tsv) |
-| Mapeamento das 136 tabelas do banco | [../MODULE_CATALOG/tabelas.tsv](../MODULE_CATALOG/tabelas.tsv) |
+| Mapeamento das 138 tabelas do banco | [../MODULE_CATALOG/tabelas.tsv](../MODULE_CATALOG/tabelas.tsv) |
 | Mapeamento de rotas, APIs, ações, exportações, rotinas e recursos | [../modulos/inventario-capacidades.md](../modulos/inventario-capacidades.md) (gerado do código) |
 | Matriz de dependências (runtime) | [../modulos/matriz-dependencias.md](../modulos/matriz-dependencias.md) |
 | Matriz de permissões | `catalogo-modulos-erp-v2.json` › `permissions` (60 permissões → unidades) |
@@ -63,7 +63,7 @@ Para gerar de novo: `npx tsx scripts/modules/build-catalog-v2.ts`. O teste `test
 | Não implementados | **374** |
 | Unidades comerciais (o que o Interos licencia) | **67**: 60 liberáveis agora e 7 ainda não (ver §5) |
 | Aliases (mesma capacidade com outro código) | **37** |
-| Tabelas do banco mapeadas para um dono | **136 de 136** |
+| Tabelas do banco mapeadas para um dono | **138 de 138** |
 
 Classificação comercial dos 1016 submódulos:
 
