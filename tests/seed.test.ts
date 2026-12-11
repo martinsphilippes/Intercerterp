@@ -28,6 +28,31 @@ describe("seed de demonstração", () => {
     expect(docs.every((d) => d.isSimulated)).toBe(true);
   });
 
+  // `npm run seed` carrega 45 dias de histórico, e o histórico consome o estoque inicial (dos 60 cadernos da Matriz,
+  // sobravam 5). Os outros testes carregam de 1 a 7 dias e não pegavam: a carga parava em "Estoque insuficiente —
+  // CADERNO" no pedido da Escola, e a venda do kit e a transferência recebida com avaria só saíam numa segunda carga.
+  // Só em memória: no Postgres a carga longa leva minutos e não testa nada a mais.
+  it.skipIf(process.env.TEST_STORE === "postgres")("a carga padrão do npm run seed (45 dias) sai completa na primeira vez", async () => {
+    const store = freshStore();
+    const r: any = await seedDemo(store, { historyDays: 45 });
+    expect(r.done).toBe(true);
+    const m = r.modules;
+    expect(m.salesDocuments.partialSale).toBeTruthy();
+    expect(typeof m.kits.kitSale).toBe("number");
+    expect(m.stock.partial).toBeTruthy();
+    // pedido da Escola: 8 cadernos faturados no PDV, o restante continua reservado para o pedido
+    const order = (await listAll(store, "sales_documents")).find((d) => d.type === "order" && d.status === "partial");
+    expect(order?.invoicedQtyTotal).toBe(8000);
+    const reserved = await listAll(store, "stock_reservations", { filters: [["eq", "originId", order!.id], ["eq", "status", "active"]] });
+    expect(reserved.reduce((s, x) => s + x.qty, 0)).toBeGreaterThan(0);
+    expect((await listAll(store, "stock_balances")).every((b) => b.physical >= 0)).toBe(true);
+    // a segunda carga não cria venda, transferência nem entrada de estoque
+    const counts = async () => Promise.all((["sales", "transfers", "stock_movements"] as const).map(async (t) => (await listAll(store, t)).length));
+    const before = await counts();
+    expect((await seedDemo(store, { historyDays: 45 })).done).toBe(true);
+    expect(await counts()).toEqual(before);
+  }, 120_000);
+
   it("retoma uma carga interrompida pelo prazo sem duplicar caixas nem vendas", async () => {
     const store = freshStore();
     // prazo já esgotado: grava a base e para antes do primeiro dia de histórico

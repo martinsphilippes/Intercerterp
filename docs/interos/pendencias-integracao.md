@@ -180,6 +180,22 @@ com credenciais descartáveis geradas pelo `scripts/interos/credencial.mjs`: uma
 "Estoque insuficiente — CADERNO: disponível 1, vendido 8" num módulo da demonstração que depende da data. Os arquivos
 da demonstração são os mesmos da `master`; a produção só é afetada se um `demo-update` rodar numa data assim.
 
+**Corrigido em 11/12.** A causa não era a data. Os 45 dias de histórico do `npm run seed` vendem 55 dos 60 cadernos
+da Matriz, e o pedido da Escola Saber Mais precisava de 15. Os testes carregavam de 1 a 7 dias e não pegavam o erro.
+
+A mesma falta de saldo também tirava da primeira carga a venda do kit e a transferência recebida com avaria, que só
+apareciam numa segunda carga.
+
+Agora cada um desses cenários completa só o saldo que falta, com uma entrada identificada como demonstração
+(`src/domain/seed/demo-stock.ts`, o mesmo padrão dos cenários do dia).
+
+Verificação:
+- teste novo da carga padrão de 45 dias (`tests/seed.test.ts`): sem a correção ele falha com a mesma mensagem;
+- a carga simulada em 65 datas, de outubro de 2026 a março de 2027, completa sempre;
+- a segunda carga não cria nenhuma venda, transferência ou movimento.
+
+A produção não é afetada: desde a remoção da demonstração, ela recusa `demo` e `demo-update`.
+
 ## 10. Homologação com empresas de teste (27/11/2026)
 
 O Interos de produção (`ERP_INTERCERT_AMBIENTE=homologacao`) foi ligado à prévia de homologação deste ERP com as

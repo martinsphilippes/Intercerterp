@@ -198,3 +198,12 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
   "módulo indisponível" e "Solicitar contratação" seguem a unidade (correção 17, com teste).
 - [ ] Fase B: tirar e esconder funções de dentro das unidades (prioridade marcada pelos validadores na planilha).
 - [ ] Credenciais de produção depois da aprovação, as três sem lista.
+
+## Demonstração: carga padrão de 45 dias (11/12)
+
+- [x] A carga do `npm run seed` vai até o fim. Antes parava em "Estoque insuficiente — CADERNO", achado na homologação
+  do Interos (`docs/interos/pendencias-integracao.md` §9).
+  - O pedido da Escola, a venda do kit e as transferências completam o saldo que falta antes de usar o estoque
+    (`src/domain/seed/demo-stock.ts`).
+  - A venda do kit e a transferência com avaria agora saem na primeira carga, não só na segunda.
+  - Teste da carga padrão em `tests/seed.test.ts`. A carga simulada passou em 65 datas.

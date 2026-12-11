@@ -127,15 +127,13 @@ export async function seedToday(refs: DemoRefs) {
   const mgr = await refs.ctxFor("manager", "matriz");
   const terminal = refs.terminals.cx1;
   // garante saldo para os cenários do dia (entrada identificada como demonstração)
-  const { availableMap, postMovements } = await import("../stock");
-  const needs: Record<string, number> = { "camiseta-m-preta": 3, "camiseta-g-preta": 2, "meia-u": 2, "fone-u": 2, "tenis-40": 2, "cinto-u": 2, "caderno-u": 4, "caneca-u": 3, "bone-u": 3 };
-  const avail = await availableMap(store, refs.branches.matriz.id, Object.keys(needs).map((k) => refs.skus[k].id));
-  for (const [k, q] of Object.entries(needs)) {
-    const a = avail.get(refs.skus[k].id)?.available ?? 0;
-    if (a < q * 1000) {
-      await postMovements(ctx, [{ warehouseId: refs.warehouses["matriz-main"].id, skuId: refs.skus[k].id, qty: q * 1000 - a, type: "manual_in", unitCost: refs.skus[k].costTotal, originType: "seed", reason: "Entrada de demonstração para cenários do dia", idemKey: `demo-today-stock:${k}` }]);
-    }
-  }
+  const { ensureDemoStock } = await import("./demo-stock");
+  await ensureDemoStock(
+    refs,
+    ctx,
+    { "camiseta-m-preta": 3, "camiseta-g-preta": 2, "meia-u": 2, "fone-u": 2, "tenis-40": 2, "cinto-u": 2, "caderno-u": 4, "caneca-u": 3, "bone-u": 3 },
+    { idemPrefix: "demo-today-stock", reason: "Entrada de demonstração para cenários do dia" },
+  );
   const session = await openSession(ctx, { terminalId: terminal.id, openingFund: 30000, peripheralsCheck: { printer: "browser", scanner: "keyboard_wedge" } });
   await addCashMovement(ctx, { sessionId: session.id, type: "supply", amount: 5000, reason: "Reforço de troco", recipient: "Carla Caixa", idemKey: "demo-today-supply" });
 
