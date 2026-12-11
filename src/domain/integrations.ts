@@ -1,7 +1,8 @@
 import { detId, isConflict, listAll } from "@/lib/db";
 import type { Doc, Store } from "@/lib/db/types";
 import { nowIso } from "@/lib/dates";
-import { assert } from "@/lib/core/errors";
+import { BusinessError, assert } from "@/lib/core/errors";
+import { unscoped } from "@/lib/db/scoped-store";
 import { requireAction, type Ctx } from "@/lib/core/ctx";
 import { audit } from "@/lib/core/audit";
 
@@ -213,7 +214,6 @@ export const INTEGRATION_CATALOG: Record<IntegrationKind, { label: string; descr
     label: "E-mail",
     description: "Envio de documentos, convites e recuperação de senha.",
     providers: [
-      { id: "appwrite_messaging", label: "Appwrite Messaging", secrets: [], config: ["providerId"], test: "Envio real de mensagem de teste ao usuário logado." },
       { id: "resend", label: "Resend (API)", secrets: ["apiKey"], config: ["from"], defaultRefs: { apiKey: "RESEND_API_KEY" }, refPrefixes: ["RESEND_"], test: "Envio real de mensagem de teste ao usuário logado." },
     ],
     consumer: "Documentos, convites, suporte",
@@ -236,7 +236,6 @@ export const CONFIG_LABEL: Record<string, string> = {
   serviceCodes: "Serviços de frete (códigos separados por vírgula)",
   projectId: "Projeto na hospedagem (ID)",
   teamId: "Equipe na hospedagem (ID, opcional)",
-  providerId: "ID do provedor de e-mail no Appwrite",
   from: "Remetente (From)",
   dominioCompanyCode: "Código da empresa na Domínio",
   regime: "Regime dos lançamentos (competencia ou caixa)",
@@ -284,7 +283,7 @@ const RESERVED_ENV_NAMES = new Set([
 ]);
 const RESERVED_ENV_PREFIXES = [
   "APPWRITE_", "NEXT_", "NODE_", "NPM_", "VERCEL", "SESSION", "AWS_", "AZURE_", "GOOGLE_", "GCP_", "GCLOUD_", "FIREBASE_", "GITHUB_", "GIT_",
-  "DATABASE_", "DB_", "POSTGRES", "PG", "MYSQL", "MONGO", "REDIS", "KV_", "BLOB_", "EDGE_CONFIG", "CRON_", "SETUP_", "DATA_", "AUTH_", "JWT_",
+  "DATABASE_", "DB_", "POSTGRES", "PG", "MYSQL", "MONGO", "REDIS", "KV_", "BLOB_", "EDGE_CONFIG", "CRON_", "SETUP_", "REMOCAO_", "DATA_", "AUTH_", "JWT_",
   "LOCAL_", "DEMO_", "APP_", "HTTP_", "HTTPS_", "NO_PROXY", "ALL_PROXY", "SSL_", "LD_", "XDG_", "ANTHROPIC", "CLAUDE", "OPENAI", "SENTRY_", "TURBO_",
 ];
 
@@ -302,6 +301,24 @@ export function secretRefProblem(name: string | null | undefined, opts: { label:
   if (isReservedEnvName(v)) return `"${opts.label}": a variável ${v} é do próprio sistema (banco, sessão, rotinas ou hospedagem) e não pode ser vinculada a uma integração. Crie uma variável própria para a credencial (ex.: ${opts.example}).`;
   if (opts.prefixes?.length && !opts.prefixes.some((p) => v.startsWith(p))) return `"${opts.label}": o nome da variável deve começar com ${opts.prefixes.join(", ")} (ex.: ${opts.example}) — somente credenciais deste provedor podem ser enviadas a ele.`;
   return null;
+}
+
+/**
+ * Multiempresa: a variável de ambiente de uma credencial tem DONO — a primeira empresa que a vinculou. Outra empresa não
+ * pode apontar para ela (emitiria nota, cobraria ou enviaria e-mail com a conta alheia). Exceção: credenciais que a
+ * plataforma oferece a todas, listadas em `ERP_CREDENCIAIS_COMPARTILHADAS` (nomes separados por vírgula).
+ * A mensagem não revela qual empresa usa a variável.
+ */
+export async function assertSecretRefsOwned(ctx: Ctx, refs: string[]) {
+  const wanted = [...new Set(refs.map((r) => String(r ?? "").trim()).filter(Boolean))];
+  if (!wanted.length) return;
+  const shared = new Set(String(process.env.ERP_CREDENCIAIS_COMPARTILHADAS ?? "").split(",").map((x) => x.trim()).filter(Boolean));
+  const others = (await listAll(unscoped(ctx.store), "integrations")).filter((i) => i.companyId !== ctx.companyId);
+  for (const ref of wanted) {
+    if (shared.has(ref)) continue;
+    if (others.some((i) => Object.values(i.secretRefs ?? {}).includes(ref)))
+      throw new BusinessError(`A variável ${ref} já é a credencial de outra empresa desta instalação. Crie uma variável própria para esta empresa (ex.: ${ref}_${String(ctx.companyId).slice(0, 6).toUpperCase()}) e vincule-a aqui.`, "secret_ref_owned");
+  }
 }
 
 /** Problema no nome da variável de um segredo do provedor do catálogo. */
@@ -323,6 +340,16 @@ export function cscRefProblem(name: string | null | undefined) {
 const FORBIDDEN_CONFIG_KEYS = ["baseUrl"];
 
 const catalogProvider = (kind: string, provider: string | null | undefined) => INTEGRATION_CATALOG[kind as IntegrationKind]?.providers.find((p) => p.id === provider);
+
+/**
+ * Provedores desligados: o registro antigo pode continuar gravado, mas a integração vale como NÃO configurada (nada é
+ * enviado a eles; a tela pede outro provedor). E-mail: o Appwrite Messaging saiu com o Appwrite (§48).
+ */
+const RETIRED_PROVIDERS: Partial<Record<IntegrationKind, readonly string[]>> = { email: ["appwrite_messaging"] };
+
+export function retiredProvider(integration: Doc): boolean {
+  return Boolean(RETIRED_PROVIDERS[integration.kind as IntegrationKind]?.includes(String(integration.provider)));
+}
 
 /** Somente os segredos do provedor no catálogo atual (vínculos antigos de outros provedores/versões são ignorados). */
 export function effectiveSecretRefs(integration: Doc): Record<string, string> {
@@ -365,12 +392,13 @@ export async function findIntegration(store: Store, companyId: string, branchId:
 }
 
 /**
- * Integração efetiva para a filial (específica ou da empresa). Registro com vínculo de credencial não permitido é
- * tratado como não configurado (null); a configuração devolvida nunca traz URL base (endereço fixo do provedor).
+ * Integração efetiva para a filial (específica ou da empresa). Registro com vínculo de credencial não permitido ou de
+ * provedor desligado é tratado como não configurado (null); a configuração devolvida nunca traz URL base (endereço fixo
+ * do provedor).
  */
 export async function getIntegration(store: Store, companyId: string, branchId: string | null | undefined, kind: IntegrationKind): Promise<Doc | null> {
   const raw = await findIntegration(store, companyId, branchId, kind);
-  if (!raw || integrationRefProblem(raw)) return null;
+  if (!raw || retiredProvider(raw) || integrationRefProblem(raw)) return null;
   return safeIntegration(raw);
 }
 
@@ -384,6 +412,11 @@ export async function saveIntegration(
   assert(cat, "Tipo de integração desconhecido.");
   // a loja virtual é uma por empresa: as integrações dela valem para a empresa inteira (nunca por filial)
   if (STORE_INTEGRATION_KINDS.includes(input.kind)) input = { ...input, branchId: null };
+  // multiempresa: filial de outra empresa (ou inexistente) não vira integração órfã nesta
+  if (input.branchId) {
+    const b = await ctx.store.get("branches", input.branchId);
+    assert(b && b.companyId === ctx.companyId, "Filial não encontrada nesta empresa.");
+  }
   const prov = cat.providers.find((p) => p.id === input.provider);
   assert(prov, "Provedor não suportado para esta integração.");
   // o endereço da API é fixo no código de cada provedor: nunca configurável (o servidor enviaria a credencial a ele)
@@ -410,6 +443,7 @@ export async function saveIntegration(
     const problem = validateDominioConfig(config);
     assert(!problem, problem ?? "", "invalid_config");
   }
+  await assertSecretRefsOwned(ctx, Object.values(refs));
   const sk = scopeKey(ctx.companyId, input.branchId, input.kind);
   const id = detId("integration", sk);
   const data = {
@@ -557,7 +591,8 @@ export async function testIntegration(ctx: Ctx, kind: IntegrationKind, branchId:
     return out;
   }
   const raw = await findIntegration(ctx.store, ctx.companyId, branchId, kind);
-  if (!raw) return { status: "not_configured", ok: false, message: "Integração não configurada." };
+  // provedor desligado: como se não houvesse integração (a tela pede outro provedor)
+  if (!raw || retiredProvider(raw)) return { status: "not_configured", ok: false, message: "Integração não configurada." };
   const refProblem = integrationRefProblem(raw);
   integ = safeIntegration(raw);
   const missing = refProblem ? [] : missingSecrets(integ);
@@ -645,6 +680,8 @@ export async function saveFiscalIntegration(ctx: Ctx, branchId: string | null, i
   const { saveFiscalConfig, getFiscalConfig } = await import("./fiscal/service");
   const cur = await getFiscalConfig(ctx.store, ctx.companyId, branchId);
   const patch: Record<string, any> = { provider: input.provider, environment: input.environment, tokenRef: input.tokenRef === "" ? "" : input.tokenRef || "FOCUSNFE_TOKEN" };
+  // multiempresa: o token fiscal e o CSC têm dono (a mesma regra das demais credenciais)
+  if (input.provider === "focusnfe") await assertSecretRefsOwned(ctx, [patch.tokenRef, input.cscTokenRef ?? ""]);
   if (input.enabled !== undefined) {
     if (input.kind === "fiscal_nfe") Object.assign(patch, { nfeEnabled: input.enabled, nfceEnabled: input.enabled });
     else patch.nfseEnabled = input.enabled;

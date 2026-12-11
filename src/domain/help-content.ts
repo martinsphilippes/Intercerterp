@@ -1,5 +1,6 @@
 import { detId, isConflict, listAll } from "@/lib/db";
 import type { Store } from "@/lib/db/types";
+import { unscoped } from "@/lib/db/scoped-store";
 import { searchable } from "@/lib/core/text";
 
 /**
@@ -507,7 +508,7 @@ No modo teclado, o leitor "digita" o código e envia Enter: basta o cursor estar
   },
   {
     slug: "backup-e-restauracao",
-    summary: "Programe cópias, comprove que são restauráveis em base de teste e restaure em nova base.",
+    summary: "Programe cópias e comprove que são restauráveis em base de teste.",
     area: "administracao",
     title: "Backup, verificação e restauração",
     tags: ["backup", "cópia", "restauração", "retenção", "verificação"],
@@ -522,7 +523,7 @@ Defina frequência, horário e por quantos dias as cópias são mantidas. Cópia
 **Verificar** restaura a cópia em uma **base de teste isolada** e compara a quantidade de registros e os checksums de cada tabela. Só então a cópia aparece como "Verificado (restaurável)". A base em uso nunca é tocada.
 
 ## Restauração
-Escolha a cópia e o destino: base de teste (verificação) ou **nova base Appwrite** com outro identificador. A restauração nunca sobrescreve a base em uso; para passar a usar a base restaurada, o responsável técnico altera a configuração da aplicação (APPWRITE_DATABASE_ID).`,
+Escolha a cópia: a restauração pela tela é feita numa **base de teste isolada** e nunca sobrescreve a base em uso. Para voltar a operação a um ponto anterior, o responsável técnico usa a cópia ou ramificação do próprio provedor do banco; baixe e guarde fora do sistema as cópias que quiser manter.`,
   },
   {
     slug: "historico-e-auditoria",
@@ -636,9 +637,14 @@ Optantes do Simples Nacional não estão sujeitos às alíquotas de teste de 202
   },
 ];
 
-/** Sincroniza os artigos globais (idempotente; atualiza quando o conteúdo mudou). */
-export async function ensureHelpArticles(store: Store) {
-  const existing = await listAll(store, "help_articles");
+/**
+ * Sincroniza os artigos globais (idempotente; atualiza quando o conteúdo mudou). Conteúdo global é manutenção do
+ * sistema: grava pelo Store base mesmo quando chamada de uma tela — o Store restrito a uma empresa recusa, com razão,
+ * alterar registro sem empresa (multiempresa), e a tela de Ajuda quebrava quando um artigo mudava de texto.
+ */
+export async function ensureHelpArticles(scopedOrBase: Store) {
+  const store = unscoped(scopedOrBase);
+  const existing = (await listAll(store, "help_articles")).filter((a) => a.companyId == null);
   const bySlug = new Map(existing.map((a) => [a.slug, a]));
   let created = 0;
   let updated = 0;

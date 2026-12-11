@@ -1037,6 +1037,8 @@ Contexto (reunião com o dono): a Intercert é uma AC2 da ICP-Brasil sob as AC1 
 
 ## 47. Tela de login com o banco indisponível: motivo na tela e acessos da demonstração sempre visíveis [Decisão]
 
+> **Atualização de 01/12/2026 (decisão do titular):** na entrada em produção o acesso rápido saiu da produção (`ERP_AMBIENTE=producao`; `SHOW_DEMO_LOGIN` ficou só na homologação) e a demonstração saiu do banco de produção (§54). O aviso de banco indisponível continua valendo.
+
 > Origem: em 12/11/2026 ninguém conseguia entrar e a lista de acessos da demonstração tinha sumido da tela de login. Causa: o projeto do Appwrite Cloud (plano gratuito) estava **pausado por inatividade** — o serviço respondia `403 project_paused` a qualquer chamada. A tela engolia o erro (lista vazia, nenhum aviso) e o login terminava em exceção (“erro no servidor”), o que levava a procurar o problema no usuário e na senha.
 
 **Regra do Appwrite (fonte: changelog oficial de 20/02/2026 e 29/06/2026).** Projeto do plano gratuito **sem atividade de desenvolvimento no console do Appwrite por 7 dias seguidos é pausado**; pausado, não atende ninguém nem roda tarefas; é reativado na hora pelo console; **90 dias pausado, é apagado com todos os recursos** (o Appwrite avisa por e-mail antes). Planos pagos não são pausados nem apagados por inatividade. **As chamadas da aplicação não contam como atividade**: o projeto foi pausado três vezes — 16/10, 27/10 e 10/11/2026 (avisos do Appwrite por e-mail) —, a última com a rota diária `/api/keepalive` (criada em 02/11 justamente para evitar isso) agendada todos os dias. A rota fica como **monitor** (banco pausado ⇒ `503` e registro nos logs da Vercel no mesmo dia), não como prevenção — ver `docs/pendencias-externas.md`, item 1.
@@ -1117,6 +1119,8 @@ Contexto (reunião com o dono): a Intercert é uma AC2 da ICP-Brasil sob as AC1 
 
 **Produção virada em 13/11/2026** (PR #1, autorizado pelo titular): funções em São Paulo (`gru1`), banco principal do Neon em `sa-east-1` (4 ms por consulta), arquivos no próprio banco. **Bancos separados por ambiente:** a integração do Neon dá a cada publicação de teste uma ramificação própria do banco — a produção começou vazia (a primeira consulta criou as tabelas) e a demonstração foi carregada nela pela rota de instalação em 65 s. Conferido no endereço oficial: 21 acessos rápidos na tela de login (computador e celular), entrada pelos botões, XML baixado do banco, sete senhas erradas seguidas sem travar o botão e varredura como administrador — 287 páginas, 173 padrões de rota, todas 200, sem erro de console nem de hidratação. Falta: administrador geral (e-mail do titular) e remover o Appwrite.
 
+**Retirada do Appwrite (26/11/2026).** O titular desligou o serviço e o código dele saiu do sistema — armazenamento, login, arquivos, e-mail pelo Appwrite Messaging, provisionamento (`npm run appwrite:setup` e o painel do primeiro acesso), restauração em “nova base Appwrite” e a dependência `node-appwrite`. `DATA_BACKEND` aceita postgres, local ou memory (outro valor, como o antigo `appwrite`, é ignorado); sem ele, `DATABASE_URL`/`POSTGRES_URL` ⇒ Postgres. As variáveis `APPWRITE_*` que restam na Vercel não têm efeito — nem como chave de cifra (vale só `AUTH_ENCRYPTION_KEY`) — e continuam recusadas como credencial de integração; o titular as apaga em Settings → Environment Variables. Restos tratados: e-mail gravado com o Appwrite Messaging vale como “não configurado”; restauração registrada com destino “nova base” falha dizendo que o armazenamento antigo foi desligado; o aviso de banco indisponível perdeu o motivo “pausado” (só o Appwrite o produzia). Os limites herdados (100 escritas por transação, ids curtos) continuam, conferidos pelo modo `MEMORY_TX_MODE=deferred`.
+
 ## 49. Comércio digital: loja virtual nativa por empresa (Telas 49–64, guia v2.0) [Decisão]
 
 > Decisões do titular em 18/11/2026: o guia de **64 telas (v2.0)** é a referência oficial; **cada empresa cliente tem a própria loja, com domínio próprio**; **Gateway Intercert e Banco Intercert entram depois** — o ambiente fica pronto para recebê-los; **loja própria primeiro** (marketplaces depois); entrega por **retirada, entrega própria, entrega de terceiros e transportadora**. Especificação completa e lacunas: `docs/referencia/telas/comercio-digital.md`.
@@ -1143,7 +1147,52 @@ Contexto (reunião com o dono): a Intercert é uma AC2 da ICP-Brasil sob as AC1 
 
 **Prévia fiel (18/11/2026).** A miniatura da loja na Central, no editor e na galeria de modelos mostra os produtos, preços, categorias e a ordem da vitrine — a mesma consulta da loja pública (`storePreviewData`) —, e no modelo Campanha o produto da oferta escolhido. Só a loja sem produto vendável vê exemplos, rotulados “Produtos de exemplo” (antes, a miniatura mostrava sempre produtos ilustrativos, que não existiam no catálogo). As fotos vêm pela rota de imagens da vitrine, que só entrega a identidade da loja e fotos de produtos do catálogo dela; foto que não abre volta para a ilustração da categoria, sem o ícone de imagem quebrada do navegador. A ilustração por categoria é a mesma na vitrine e no ERP (`src/components/storefront/product-icon.ts`).
 
-## 50. Habilitação de módulos por empresa contratante e integração com o Interos [Decisão]
+## 50. Multiempresa: várias empresas contratantes isoladas, provisionadas e acompanhadas pelo Interos [Decisão]
+
+Pedido do titular em 25/11/2026. Documentação: `docs/multiempresa/arquitetura.md`, `administracao.md`, `migracao.md`,
+`homologacao.md` e `docs/interos/contrato-interos-erp-v1.md`.
+
+**Isolamento no servidor, num ponto único.** Toda leitura e gravação passa por um Store restrito à empresa do
+contexto, que o servidor determina pela sessão e pela unidade, nunca por parâmetro do navegador. As gravações levam a
+condição de dono dentro do próprio SQL. As portas entre empresas são explícitas (`unscoped`) e conferem a autorização
+antes. Padrão `estrito`. `observar` e `legado` existem para a ativação gradual e para o rollback.
+
+**Empresa nova nasce pelo Interos ou pela plataforma.** O administrador de uma empresa cliente não cria outras
+empresas: no produto multiempresa, cada empresa é um contrato. A conta do Interos identifica a empresa contratante, e
+uma conta corresponde a uma empresa, garantido por índice único.
+
+**Empresa que já usa o ERP só é vinculada com consentimento.** O administrador dela gera um código de uso único que
+vale 72 h; o ERP guarda só o hash. O Interos informa ID ERP, CNPJ e código. Qualquer divergência tem a mesma resposta,
+para não permitir descobrir empresas por tentativa.
+
+**Senha nunca passa pelo Interos.** O administrador inicial recebe um convite de uso único com validade (padrão 7
+dias) e define a própria senha. O link é devolvido uma única vez, na primeira resposta, e nunca é gravado. Na
+repetição idempotente, ele volta redigido.
+
+**Suspensão pelo contrato, em dois modos.**
+- `bloqueio`: ninguém entra, as sessões são encerradas, tarefas e rotinas ficam retidas e a loja sai do ar.
+- `somente_leitura`: a equipe entra, consulta e exporta, sem gravar.
+
+Nada é apagado, e a reativação devolve a situação anterior.
+
+**Torre de Controle sem fórmulas próprias.** Cada indicador sai da mesma função da tela do ERP, para que o número do
+Interos seja o número que o cliente vê. Sem dados pessoais de clientes: pessoas aparecem só por id. Credenciais da
+Torre são separadas das de provisionamento.
+
+**Plataforma.** As operações da rede inteira e da equipe de certificação só têm efeito na empresa marcada como
+plataforma. Fora dela, não podem ser concedidas e são mascaradas.
+
+**Administração pelo cliente, sempre dentro do próprio escopo.**
+- Quem administra usuários só concede o acesso que tem.
+- Só assume a conta (senha, recuperação, e-mail/login, duas etapas) de quem não tem acesso maior que o dele.
+- Não deixa a empresa sem administrador.
+- Vê o impacto antes de salvar um perfil compartilhado.
+
+**Credenciais de demonstração só no ambiente de teste** (`ERP_AMBIENTE`). A publicação atual continua em `teste`
+porque o titular decidiu manter o acesso rápido na tela de login até ordem em contrário (§47). Uma produção com
+empresas contratantes reais deve rodar em `producao`, e essa troca depende do titular.
+
+## 51. Habilitação de módulos por empresa contratante e integração com o Interos [Decisão]
 
 - **Três camadas independentes.** A habilitação (contrato, `company_modules`; o ERP é a fonte oficial e o Interos altera), a configuração (`feature.<chave>` e pré-requisitos) e a permissão de perfil. O isolamento continua o mesmo. A interface só mostra um recurso quando habilitação e configuração valem; as regras de domínio seguem só a configuração.
 - **Catálogo único** em `src/lib/modules/catalog.ts` (versão 1.0.0, chaves estáveis). O JSON `docs/modulos/catalogo-modulos-erp-v1.json` é gerado dele, e o teste confere que está em dia.
@@ -1154,7 +1203,7 @@ Contexto (reunião com o dono): a Intercert é uma AC2 da ICP-Brasil sob as AC1 
 - **Restauração de backup** não altera a habilitação.
 - Detalhes em `docs/modulos/README.md`. O contrato da integração está em `docs/modulos/contrato-interos-erp-v1.md`.
 
-## 51. Licenciamento comercial pelo Interos (contrato v2) [Decisão do titular, 26/11/2026]
+## 52. Licenciamento comercial pelo Interos (contrato v2) [Decisão do titular, 26/11/2026]
 
 - O Interos envia o **retrato completo e versionado** da licença: `PUT /api/interos/v2/companies/{id}/license`, assinado com HMAC e protegido por `X-Interos-Event-Id`.
 - **Versão menor ou igual à aplicada:** é ignorada (`stale`). **Mesma versão repetida:** devolve `duplicate`.
@@ -1163,8 +1212,86 @@ Contexto (reunião com o dono): a Intercert é uma AC2 da ICP-Brasil sob as AC1 
 - **Homologação:** unidade dependente de integração externa ou em desenvolvimento não é ativada para empresa nova (`not_homologated`). Quem já tinha mantém o acesso (`preserved_access`).
   - Consequência: a Loja virtual depende de NF-e e também aguarda a homologação para vendas novas.
 - **Limites contratados:** usuários, dispositivos e filiais barram só novos cadastros. Documentos fiscais nunca bloqueiam: só geram o evento `limit.reached`.
-- **Exibição do não contratado:** oculto para os clientes atuais e "oportunidade" (Solicitar contratação) para empresas novas. O Interos pode fixar `display`.
+- **Exibição do não contratado:** oculto para os clientes atuais e "oportunidade" (Solicitar contratação) para empresas novas. O Interos pode fixar `display` (padrão da empresa).
+  - **Por unidade (fase A, 27/11/2026):** `displays` escolhe a exibição de cada unidade e vence o padrão só para ela. Fica fora de `items` para servir também a unidade nunca contratada, sem criar item `inactive`, que encerraria direito preservado. Tela que mais de uma unidade libera segue a mais visível entre elas. "Solicitar contratação" só vale para unidade em `upsell`. [Decisão]
+  - Função dentro da unidade ainda não tem exibição própria (fase B): vale a da unidade, com aviso `display_not_supported`. [Decisão]
 - **Reconciliação:** o ERP consulta o Interos todo dia (`INTEROS_LICENSE_URL`) e o Interos reenvia quando diverge.
 - **Retrato envelhecido:** sem retrato novo há mais de 3 dias, gera o evento `sync.stale`, e a última licença válida continua valendo.
 - **Migração sem bloqueio:** sem retrato, a empresa segue o runtime atual. O controle só passa a bloquear quando o retrato traz `controlMode: "enforced"`.
 - **Cargo, departamento e função** são atributos do usuário. A regra `access.attributeRoles` aplica o perfil quando nenhum é escolhido; o perfil continua sendo o único contêiner de permissões.
+
+## 53. Integração Interos unificada: uma versão, um esquema de credencial, um vocabulário [Decisão, 26/11/2026]
+
+Resposta às pendências do Interos (`docs/interos/pendencias-integracao.md`).
+
+- **Uma versão.** Provisionamento, Torre, módulos (v1) e licenças (v2) no mesmo ERP e endereço (`/api/interos`).
+- **Um esquema de credencial** (`docs/interos/credenciais.md`):
+  - registro único `INTEROS_CREDENCIAIS`, só hashes, e token `Bearer <id>.<segredo>` nas três APIs;
+  - famílias de escopo separadas: uma credencial que misture famílias é recusada inteira;
+  - `empresas` restringe a credencial a uma lista de empresas em todas as APIs (homologação: a de licenças, com o
+    piloto). Sem lista, cada API só alcança as empresas ligadas ao Interos. [Decisão, 27/11/2026: vale também para a API
+    de licenças e módulos, que antes alcançava todas; a não vinculada responde `404 company_not_found`.]
+  - `assinatura` (HMAC) obrigatória para gravar licença;
+  - rotação com o novo e o antigo valendo juntos.
+- **Contrato da empresa no isolamento.** Os registros de módulos e licença (`company_modules`, `module_changes`,
+  `module_baselines`, `company_licenses`, `license_history`) são **só leitura** para a empresa (`CONTRACT_READONLY`):
+  só a plataforma grava. `module_operations` e `interos_events` são da plataforma.
+- **Vocabulário único.** As unidades v2 são a referência. O módulo amplo do provisionamento e a chave v1 são
+  traduções, publicadas no catálogo. Empresa criada pelo provisionamento nasce com a habilitação traduzida (só
+  vendáveis). Com licença aplicada, o contrato amplo é derivado dela e `PUT /modulos` responde `409 licenca_governa`.
+- **Transições na hora.** Teste, carência, agendamento, vigência e operações agendadas valem na primeira requisição
+  depois do instante, inclusive nas listas que o Interos lê a cada 5 minutos. A rotina diária é rede de segurança
+  (rotina de hora em hora depende do plano da Vercel; a aplicação no acesso não depende).
+- **Teto da empresa sobre tudo.** Suspensa, somente leitura ou vigência vencida desligam também as unidades
+  preservadas, que voltam na reativação.
+- **Obrigação declarada.** As devoluções no prazo do CDC (90 dias) seguram o desligamento: função opcional em conclusão
+  continua mesmo com o pai desligado.
+- **LGPD.** O Interos recebe quem pediu uma contratação como identificador pseudônimo e perfil, nunca o nome.
+- **Pendente do titular:** validar as 67 unidades do catálogo v2 para publicar a versão `2.0.0` (sem "proposta").
+
+## 54. Remoção da demonstração do banco de produção [Decisão do titular, 01/12/2026]
+
+> Origem: na entrada em produção o titular mandou tirar a marcação de teste, desligar o acesso rápido e apagar os dados fictícios. `ERP_AMBIENTE=producao` já recusava as credenciais de demonstração; os dados continuavam no banco.
+
+- **Etapa** `GET /api/setup/run?step=remover-demonstracao` (`src/domain/seed/removal.ts`):
+  - `modo=simular` (padrão) só lê e devolve o plano: empresas de demonstração e reais, usuários, registros por tabela, arquivos, numeradores, bloqueios e avisos;
+  - `modo=aplicar` apaga. Só roda com `ERP_AMBIENTE=producao` (na homologação a demonstração é a base de testes) e vale também depois de `finish`.
+- **Credencial:** `SETUP_TOKEN`, ou o token próprio e temporário `REMOCAO_DEMO_TOKEN`, que só abre esta etapa. O prefixo `REMOCAO_` é reservado: nenhuma tela de integração o aceita como credencial. Envie no cabeçalho `x-setup-token` (o endereço vai para os logs). Depois do uso, apague a variável e publique de novo.
+- **O que sai:**
+  - todo registro das empresas `isDemo` (qualquer tabela com `companyId`), com o conteúdo dos arquivos;
+  - a rede de certificação inteira (escopo `platform`), quando nenhum nó é de empresa real e nenhuma empresa real é a plataforma. As configurações da rede e da certificação voltam ao padrão;
+  - registros marcados `isDemo` fora de empresa real;
+  - os numeradores das empresas, filiais e registros apagados;
+  - os rastros da plataforma sobre elas: solicitações do Interos, vínculos, revisões e observações da migração;
+  - os usuários da demonstração, com sessões, logins pendentes e preferências. Contam como demonstração:
+    - os marcados `isDemo`;
+    - os com e-mail `@demo.intercert.local`;
+    - os criados por um usuário da demonstração. Na falta de quem criou, vale quem convidou, porque o convite reenviado troca `invitedBy`. Exemplo: logins criados por visitantes do acesso rápido no período de teste, que não têm a marca mas teriam senha válida.
+
+    Nunca o administrador geral. Cada usuário é relido antes de sair: quem virou administrador ou ganhou empresa real durante a execução fica, e a remoção não termina.
+  - por último, as próprias empresas.
+- **O que fica:**
+  - empresas reais;
+  - usuários reais, que perdem só as referências às empresas, filiais e perfis apagados. Exceção: a lista antiga de filiais (`branchIds`, vazia = todas) que só tinha filiais da demonstração não é esvaziada, senão abriria todas as filiais da empresa real. A pessoa continua sem filial liberada até o administrador definir;
+  - o histórico de login de pessoas reais, que fica sem empresa (o login é registrado na primeira empresa da lista da pessoa);
+  - chamados da tela de login (`companyId = "public"`);
+  - conteúdo global e o marco da instalação;
+  - o registro diário de funcionamento (`keepalive`);
+  - numeradores globais da rede sem o escopo `platform` na chave (ex.: `network:node`, `cert_closing`), que seguem de onde pararam. Os com o escopo na chave (ex.: `cert_voucher_package:platform`) saem com a rede;
+  - o histórico das migrações.
+- **Falha fechada (nada é apagado) quando:**
+  - um registro de empresa real aponta para a demonstração, ou o contrário (campos `…CompanyId` e `company_relations`);
+  - há registro `isDemo` dentro de empresa real;
+  - uma empresa marcada como demonstração tem sinal de empresa real: ligada ao Interos, implantada por ele ou com licença aplicada;
+  - um usuário da demonstração está ligado a empresa real. Exemplo: login criado na demonstração e depois vinculado pelo Interos como administrador de empresa real; a senha pode ter sido definida por um visitante;
+  - não sobraria administrador real ativo com senha.
+- **Retomável e repetível:**
+  - a aplicação para num ponto seguro antes do limite da função e devolve `done: false`; repita até `done: true`;
+  - as empresas saem por último, só depois de conferir que nenhuma tabela ainda tem registro delas;
+  - arquivo cujo conteúdo não sai do armazenamento (ex.: Blob desconectado) mantém o registro, e a remoção não termina até isso ser resolvido;
+  - erro no meio: os numeradores do que já saiu saem, e a execução fica registrada como `falhou`;
+  - repetir depois de concluída não apaga nada.
+- **Registro:** cada execução fica em `migration_runs`, tipo `remocao-demonstracao`, com o relatório. Uma linha de resumo, sem nomes, vai para os logs da função. Na simulação, os numeradores contados são os das empresas, filiais e do escopo da rede; a aplicação também tira os de caixas, terminais e demais registros apagados.
+- **Consequências:**
+  - a empresa da plataforma da demonstração sai junto. Até a Intercert real ser cadastrada e marcada como plataforma, a rede de certificação e a equipe de certificação ficam sem efeito;
+  - sem nenhuma empresa, o login com senha correta não abre sessão e explica na tela. Ao administrador: as empresas chegam pelo Interos. Aos demais: procurar o administrador. Essa recusa não conta para o bloqueio por tentativas.

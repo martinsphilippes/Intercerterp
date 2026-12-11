@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/server/bootstrap", () => ({ ensureBootstrap: async () => undefined }));
 import crypto from "node:crypto";
@@ -180,10 +180,32 @@ describe("regra de acesso e alterações", () => {
     await applyChanges(store, { companyId: A.id, changes: [{ module: "vendas.pdv", action: "disable" }], cascade: true, mode: "enforced" }, who);
     const doc = await loadCompanyModules(store, A.id);
     expect(doc!.modules["vendas.pdv"].state).toBe("draining");
-    // devoluções: política drain de 90 dias mesmo sem pendência própria? sem pendência → desligado em consulta
     const ctxA = systemCtx(store, A.id);
     await expect(assertActionModule(ctxA, A, "vendas.pdv", "finalizeCartAction")).rejects.toBeInstanceOf(ModuleUnavailableError);
     await expect(assertActionModule(ctxA, A, "vendas.pdv", "cancelCartAction")).resolves.toBeUndefined();
+  });
+
+  it("correção 5: desligar o PDV com vendas no prazo do CDC deixa as devoluções em conclusão por 90 dias (pendência declarada)", async () => {
+    const recent = await store.create("sales", { companyId: A.id, branchId: null, status: "completed", total: 9990, completedAt: new Date(Date.now() - 10 * 86400000).toISOString() });
+    await store.create("sales", { companyId: A.id, branchId: null, status: "completed", total: 1500, completedAt: new Date(Date.now() - 120 * 86400000).toISOString() });
+    const r = await applyChanges(store, { companyId: A.id, changes: [{ module: "vendas.pdv", action: "disable" }], cascade: true, mode: "enforced" }, who);
+    const ret = r.simulation.impacts.find((i) => i.module === "vendas.devolucoes")!;
+    // a cascata com o PDV respeita a política das devoluções: pendência e obrigação declaradas na simulação/aplicação
+    expect(ret).toMatchObject({ cascadedFrom: "vendas.pdv", to: "draining", policy: "drain" });
+    expect(ret.blockers).toEqual([expect.objectContaining({ key: "sales.cdc_return_window", count: 1 })]); // só a venda no prazo
+    expect(ret.obligations.join(" ")).toMatch(/90 dias/);
+    const doc = (await loadCompanyModules(store, A.id))!;
+    expect(doc.modules["vendas.devolucoes"].state).toBe("draining");
+    expect(Date.parse(doc.modules["vendas.devolucoes"].drainUntil!)).toBeGreaterThan(Date.now() + 89 * 86400000);
+    // a devolução de uma venda anterior continua aceita; venda nova no PDV, não
+    const ctxA = systemCtx(store, A.id);
+    await expect(assertActionModule(ctxA, A, "vendas.devolucoes", "processReturnAction")).resolves.toBeUndefined();
+    await expect(assertActionModule(ctxA, A, "vendas.pdv", "finalizeCartAction")).rejects.toBeInstanceOf(ModuleUnavailableError);
+    // enquanto houver venda no prazo, não desliga; quando a última sai do prazo, termina sozinho
+    expect((await finalizePendingDeactivations(store, A.id)).finalized).not.toContain("vendas.devolucoes");
+    await store.update("sales", recent.id, { completedAt: new Date(Date.now() - 91 * 86400000).toISOString() });
+    expect((await finalizePendingDeactivations(store, A.id)).finalized).toContain("vendas.devolucoes");
+    expect((await loadCompanyModules(store, A.id))!.modules["vendas.devolucoes"].state).toBe("disabled");
   });
 
   it("lotes: com produto controlado por lote o desligamento fica agendado e o módulo segue operando", async () => {
@@ -300,12 +322,28 @@ describe("operações do Interos: idempotência e agendamento", () => {
 });
 
 describe("API /api/interos/v1 (servidor a servidor)", () => {
-  const token = crypto.randomBytes(32).toString("base64url");
-  const readToken = crypto.randomBytes(32).toString("base64url");
-  const h = (t: string) => crypto.createHash("sha256").update(t).digest("hex");
+  // registro único de credenciais (INTEROS_CREDENCIAIS): token `<id>.<segredo>`, o ERP guarda só o hash do segredo
+  const secret = crypto.randomBytes(32).toString("base64url");
+  const readSecret = crypto.randomBytes(32).toString("base64url");
+  const pilotSecret = crypto.randomBytes(32).toString("base64url");
+  const token = `interos-test.${secret}`;
+  const readToken = `interos-ro.${readSecret}`;
+  const pilotToken = `interos-piloto.${pilotSecret}`;
+  const h = (t: string) => `sha256:${crypto.createHash("sha256").update(t).digest("hex")}`;
   beforeEach(async () => {
-    process.env.INTEROS_CLIENTS = JSON.stringify([{ id: "interos-test", tokenSha256: h(token), scopes: ["erp.modules.read", "erp.modules.write"] }, { id: "interos-ro", tokenSha256: h(readToken), scopes: ["erp.modules.read"] }]);
+    process.env.INTEROS_CREDENCIAIS = JSON.stringify([
+      { id: "interos-test", escopos: ["erp.modules.read", "erp.modules.write"], hash: h(secret) },
+      { id: "interos-ro", escopos: ["erp.modules.read"], hash: h(readSecret) },
+      // credencial do piloto: só a empresa B
+      { id: "interos-piloto", escopos: ["erp.modules.read", "erp.modules.write"], hash: h(pilotSecret), empresas: [B.id] },
+    ]);
+    // a credencial sem lista só alcança empresas ligadas ao Interos (criadas pelo provisionamento ou vinculadas com o código)
+    await store.update("companies", A.id, { interosAccountId: "acc-mod-alfa" });
+    await store.update("companies", B.id, { interosAccountId: "acc-mod-beta" });
     await takeBaseline(store, A.id);
+  });
+  afterEach(() => {
+    delete process.env.INTEROS_CREDENCIAIS;
   });
   const call = (url: string, init: RequestInit & { token?: string } = {}) => new Request(`http://erp.local${url}`, { ...init, headers: { authorization: `Bearer ${init.token ?? token}`, "content-type": "application/json", ...(init.headers ?? {}) } });
 
@@ -347,8 +385,15 @@ describe("API /api/interos/v1 (servidor a servidor)", () => {
     expect(r2.headers.get("idempotent-replayed")).toBe("true");
     expect((await r2.json()).data.operationId).toBe(op.operationId);
     const stale = await apply(call("/x", { method: "POST", body, headers: { ...headers, "idempotency-key": "k-2026-11-26-0002" } }), params);
-    expect(stale.status).toBe(422); // operação registrada como rejected (versão 1 já não vale)
-    expect((await stale.json()).data.error.code).toBe("version_conflict");
+    // correção 13: conflito de versão responde 409 no envelope de erro do contrato (a operação recusada vai nos detalhes)
+    expect(stale.status).toBe(409);
+    const staleBody = await stale.json();
+    expect(staleBody.error.code).toBe("version_conflict");
+    expect(staleBody.error.details.operation.status).toBe("rejected");
+    // empresa inexistente: 404 company_not_found (não 422 baseline_required), sem registrar operação
+    const ghost = await apply(call("/x", { method: "POST", body, headers: { ...headers, "idempotency-key": "k-2026-11-26-0003" } }), { params: Promise.resolve({ companyId: "naoexiste" }) });
+    expect(ghost.status).toBe(404);
+    expect((await ghost.json()).error.code).toBe("company_not_found");
 
     const opr = await (await import("@/app/api/interos/v1/operations/[operationId]/route")).GET(call(`/x`), { params: Promise.resolve({ operationId: op.operationId }) });
     expect((await opr.json()).data.status).toBe("applied");
@@ -362,8 +407,52 @@ describe("API /api/interos/v1 (servidor a servidor)", () => {
     expect(missing.status).toBe(404);
   });
 
+  it("credencial restrita às empresas do piloto: outra empresa responde 403 company_not_allowed em leitura, simulação e aplicação", async () => {
+    await takeBaseline(store, B.id);
+    const forA = { params: Promise.resolve({ companyId: A.id }) };
+    const forB = { params: Promise.resolve({ companyId: B.id }) };
+    const mods = await import("@/app/api/interos/v1/companies/[companyId]/modules/route");
+    const sim = (await import("@/app/api/interos/v1/companies/[companyId]/modules/simulate/route")).POST;
+    const apply = (await import("@/app/api/interos/v1/companies/[companyId]/modules/apply/route")).POST;
+    const hist = (await import("@/app/api/interos/v1/companies/[companyId]/modules/history/route")).GET;
+    const base = await import("@/app/api/interos/v1/companies/[companyId]/modules/baseline/route");
+    const change = JSON.stringify({ changes: [{ module: "fiscal.sped", action: "disable" }], reason: "Piloto" });
+    const writeHeaders = { "idempotency-key": "k-piloto-0001", "x-interos-actor": "ana@interos" };
+    const denied = [
+      await mods.GET(call("/x", { token: pilotToken }), forA),
+      await sim(call("/x", { method: "POST", body: change, token: pilotToken }), forA),
+      await apply(call("/x", { method: "POST", body: change, headers: writeHeaders, token: pilotToken }), forA),
+      await hist(call("/x", { token: pilotToken }), forA),
+      await base.GET(call("/x", { token: pilotToken }), forA),
+    ];
+    for (const r of denied) {
+      expect(r.status).toBe(403);
+      expect((await r.json()).error.code).toBe("company_not_allowed");
+    }
+    // nada mudou na empresa A
+    expect((await loadCompanyModules(store, A.id))!.version).toBe(1);
+    // a empresa do piloto funciona normalmente
+    expect((await mods.GET(call("/x", { token: pilotToken }), forB)).status).toBe(200);
+    expect((await sim(call("/x", { method: "POST", body: change, token: pilotToken }), forB)).status).toBe(200);
+    const applied = await apply(call("/x", { method: "POST", body: change, headers: writeHeaders, token: pilotToken }), forB);
+    expect(applied.status).toBe(201);
+    // a lista de empresas só mostra as do piloto
+    const list = await (await import("@/app/api/interos/v1/companies/route")).GET(call("/x", { token: pilotToken }));
+    expect((await list.json()).data.map((c: any) => c.companyId)).toEqual([B.id]);
+  });
+
+  it("credencial com escopos de duas famílias é recusada (escopos separados)", async () => {
+    const mixedSecret = crypto.randomBytes(32).toString("base64url");
+    process.env.INTEROS_CREDENCIAIS = JSON.stringify([
+      { id: "interos-test", escopos: ["erp.modules.read"], hash: h(secret) },
+      { id: "interos-mista", escopos: ["erp.modules.read", "provisionamento:escrita"], hash: h(mixedSecret) },
+    ]);
+    expect(authenticateInteros(`Bearer interos-mista.${mixedSecret}`, "erp.modules.read")).toMatchObject({ ok: false, status: 401 });
+    expect(authenticateInteros(`Bearer ${token}`, "erp.modules.read")).toMatchObject({ ok: true });
+  });
+
   it("sem credenciais configuradas a integração responde 503", async () => {
-    delete process.env.INTEROS_CLIENTS;
+    delete process.env.INTEROS_CREDENCIAIS;
     const r = await (await import("@/app/api/interos/v1/catalog/route")).GET(call("/x"));
     expect(r.status).toBe(503);
   });

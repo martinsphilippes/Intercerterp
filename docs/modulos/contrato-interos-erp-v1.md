@@ -29,20 +29,28 @@ Integração de gestão de módulos por empresa contratante.
 ## Autenticação (servidor a servidor)
 
 ```
-Authorization: Bearer <token>
+Authorization: Bearer <id>.<segredo>
 ```
 
-- O ERP guarda **só o SHA-256** do token, na variável `INTEROS_CLIENTS`:
-  ```json
-  [{"id":"interos-prod","tokenSha256":"<64 hex>","scopes":["erp.modules.read","erp.modules.write"]}]
-  ```
-- A credencial é gerada com `npx tsx scripts/modules/new-interos-token.ts interos-prod erp.modules.read,erp.modules.write`. O comando imprime o token uma única vez; ele deve ser entregue ao Interos por canal seguro.
+- Mesmo registro e mesmo formato das outras APIs do Interos no ERP (`INTEROS_CREDENCIAIS`, só o hash do segredo):
+  `docs/interos/credenciais.md`. O registro separado `INTEROS_CLIENTS` foi retirado.
+- A credencial é gerada com `node scripts/interos/credencial.mjs <id> erp.modules.read [erp.modules.write]`. O comando
+  mostra o token uma única vez.
 - **Rotação:** cadastre a credencial nova junto com a antiga, troque no Interos e só então remova a antiga.
 - Use credenciais distintas para homologação e produção, com um `id` próprio cada (aparece no registro das operações).
 - Escopos:
   - `erp.modules.read`: leitura e simulação;
-  - `erp.modules.write`: aplicar, gravar a linha de base e cancelar operação agendada.
-- A comparação do token é feita em tempo constante. Respostas: 401 para token ausente ou inválido, 403 para escopo insuficiente, 503 para integração não configurada.
+  - `erp.modules.write`: aplicar, gravar a linha de base e cancelar operação agendada. **Legado:** a licença v2 é o
+    caminho de gravação do Interos; a credencial de licenças do Interos não leva este escopo.
+- **Empresas permitidas** (`empresas` na credencial): leitura, simulação, aplicação, linha de base e histórico de uma
+  empresa fora da lista respondem `403 company_not_allowed`, antes de qualquer leitura ou gravação, e uma operação dela
+  responde `404 operation_not_found`. A lista `GET /companies` só traz as empresas da credencial.
+- **Credencial sem `empresas`**: só as empresas ligadas ao Interos (criadas pelo provisionamento ou vinculadas com o
+  código do administrador). Uma empresa não vinculada responde `404 company_not_found`, igual a uma inexistente, e fica
+  fora de `GET /companies` (`docs/interos/credenciais.md` §4).
+- Credencial com `assinatura`: toda gravação exige `X-Interos-Signature` (mesmo formato da v2).
+- A comparação do token é feita em tempo constante. Respostas: 401 para token ausente ou inválido, 403 para escopo
+  insuficiente ou empresa não permitida, 503 para integração não configurada.
 - Uma operação só é visível para o cliente (`id`) que a criou.
 
 ## Envelope
@@ -226,11 +234,12 @@ Cancela uma operação `scheduled`. Qualquer outro estado devolve 409 `invalid_s
 | 400 | `invalid_request`, `reason_required`, `actor_required`, `idempotency_key_required`, `idempotency_key_invalid` | Requisição malformada |
 | 401 | `unauthenticated` | Token ausente ou inválido |
 | 403 | `insufficient_scope` | Escopo insuficiente |
-| 404 | `company_not_found`, `operation_not_found` | Empresa ou operação inexistente (ou operação de outro cliente) |
+| 404 | `company_not_found`, `operation_not_found` | Empresa ou operação inexistente, empresa não vinculada ao Interos (credencial sem `empresas`) ou operação de outro cliente |
 | 409 | `version_conflict`, `idempotency_mismatch`, `invalid_state` | Concorrência e idempotência |
 | 422 | `changes_rejected` (com `details.errors[]`), `baseline_required` | Lote inválido |
 | 500 | `internal_error` | Falha inesperada; repita com a mesma `Idempotency-Key` |
-| 503 | `integration_not_configured` | `INTEROS_CLIENTS` ausente |
+| 403 | `company_not_allowed` | Empresa fora de `empresas` da credencial |
+| 503 | `integration_not_configured` | `INTEROS_CREDENCIAIS` ausente |
 
 Códigos em `details.errors[].code` (também em `simulate.errors`):
 

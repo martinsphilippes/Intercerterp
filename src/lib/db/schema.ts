@@ -2,7 +2,7 @@
  * Esquema único do ERP Intercert.
  *
  * Fonte de verdade para:
- *  - provisionamento das tabelas no Appwrite (scripts/appwrite-setup.ts);
+ *  - criação das tabelas no Postgres (src/lib/db/postgres/ddl.ts; automática, ou `npm run db:setup`);
  *  - validação/coerção e índices únicos no armazenamento local (dev/testes);
  *  - backup/restauração (lista de coleções).
  *
@@ -77,8 +77,15 @@ export const COLLECTIONS: CollectionDef[] = [
       // tipo: "retail" (empresa operacional — padrão quando ausente), "accounting" (escritório contábil com carteira de clientes)
       // ou "certification" (parceiro da rede de certificação — Master, Regional ou Revenda, §43)
       kind: s(20),
+      // multiempresa (docs/multiempresa): empresa da plataforma (Intercert: rede, equipe de certificação e atendimento);
+      // conta do Interos que contratou a empresa (uma conta ↔ uma empresa); módulos contratados; suspensão por contrato
+      // (status "suspended") com histórico; código de vínculo gerado pelo administrador (só o hash, uso único)
+      isPlatform: bool, interosAccountId: s(100), interosLinkedAt: dt, contract: json, suspension: json, suspensionHistory: json,
+      statusBeforeSuspension: s(20), linkCodeHash: s(128), linkCodeExpiresAt: dt, linkCodeCreatedBy: id(), linkCodeUsedAt: dt,
+      // hash do código já usado no vínculo: o reenvio do MESMO vínculo pela mesma conta responde 200 (idempotente)
+      linkCodeUsedHash: s(128),
     },
-    indexes: [u("u_cnpj", "cnpj")],
+    indexes: [u("u_cnpj", "cnpj"), u("u_interos_account", "interosAccountId")],
   },
   {
     id: "branches",
@@ -99,8 +106,6 @@ export const COLLECTIONS: CollectionDef[] = [
       inviteExpiresAt: dt, resetTokenHash: s(128), resetExpiresAt: dt, lastAccessAt: dt, firstAccessAt: dt,
       suspendedReason: s(300), phone: s(40), isDemo: bool, createdBy: id(),
       inviteSentAt: dt, inviteDelivery: s(300), invitedBy: id(), suspendedAt: dt,
-      // atributos organizacionais (decisão do titular, 26/11/2026): aplicam modelos de perfil; o perfil segue sendo o único contêiner de permissões
-      jobTitle: s(120), department: s(120), jobFunction: s(120),
       // perfil por empresa: { [companyId]: roleId } (roleId = perfil legado/da empresa de origem)
       roleByCompany: json,
       // vendedores (CAD-05/VEN-05): sem acesso ao sistema (cadastro só para atribuir vendas; login sempre recusado),
@@ -109,6 +114,12 @@ export const COLLECTIONS: CollectionDef[] = [
       // §44 — autenticação em duas etapas (TOTP): segredo cifrado (AES-256-GCM), cadastro pendente (antes da confirmação),
       // códigos de recuperação só como hash (uso único) e último intervalo aceito (impede reaproveitar o mesmo código)
       totpEnabled: bool, totpSecretEnc: s(400), totpPendingEnc: s(400), totpEnabledAt: dt, totpRecoveryHashes: strings, totpLastStep: int,
+      // multiempresa: cargo e filiais por empresa (separados do perfil de acesso); sessões emitidas antes deste instante
+      // deixam de valer ("encerrar todas as sessões")
+      jobTitleByCompany: json, branchIdsByCompany: json, sessionsValidAfter: dt,
+      // atributos organizacionais POR EMPRESA (decisão do titular, 26/11/2026): aplicam o perfil pela regra da empresa;
+      // o perfil segue sendo o único contêiner de permissões
+      departmentByCompany: json, jobFunctionByCompany: json,
     },
     indexes: [u("u_email", "email"), k("i_login", "login"), k("i_auth", "authId")],
   },
@@ -1417,6 +1428,13 @@ export const COLLECTIONS: CollectionDef[] = [
       companyId: id(true), licenseVersion: int, snapshot: json, commercialStatus: s(30), display: s(20), limits: json, effective: json,
       rejectedItems: json, warnings: json, appliedAt: dt, appliedRuntimeVersion: int, nextTransitionAt: dt, clientId: s(80),
       lastSyncAt: dt, lastSyncResult: s(300), lastSnapshotAt: dt, staleNotifiedAt: dt, lock: int, lockedAt: dt,
+      // unidades não vendáveis que a empresa já tinha (direito preservado; o teto da empresa desliga e a reativação devolve)
+      preservedAccess: json,
+      // transições locais (fim de teste, agendamentos, vigência): [{ at, licenseVersion, companyState, changes }], últimas 100
+      transitions: json,
+      // última CONFIRMAÇÃO do Interos (retrato recebido — novo ou repetido —, consulta do Interos ou pull bem-sucedido):
+      // base do sync.stale (empresa estável não envelhece só porque o Interos não manda licença nova)
+      lastConfirmedAt: dt,
     },
     indexes: [u("u_company", "companyId")],
   },
@@ -1435,7 +1453,8 @@ export const COLLECTIONS: CollectionDef[] = [
   {
     id: "upsell_requests",
     label: "Solicitações de contratação feitas no ERP (encaminhadas ao Interos)",
-    fields: { companyId: id(true), branchId: id(), userId: id(), userName: s(200), code: s(20), module: s(80), note: s(500), status: s(20), sentAt: dt },
+    // userName: legado (não é mais gravado — LGPD); ao Interos vão o identificador pseudônimo e o perfil
+    fields: { companyId: id(true), branchId: id(), userId: id(), userName: s(200), requesterRole: s(80), code: s(20), module: s(80), note: s(500), status: s(20), sentAt: dt },
     indexes: [k("i_company", "companyId")],
   },
   {
@@ -1443,6 +1462,60 @@ export const COLLECTIONS: CollectionDef[] = [
     label: "Arquivos",
     fields: { ...ctx, name: s(250), mime: s(120), sizeBytes: int, sha256: s(80), storageId: s(120), bucket: s(60), entityType: s(40), entityId: id(), kind: s(40) },
     indexes: [k("i_entity", "entityType", "entityId")],
+  },
+  // ─── Multiempresa e interface de serviço do Interos (docs/multiempresa) — tabelas DA PLATAFORMA: nenhum Store
+  // restrito a uma empresa lê ou grava nelas (PLATFORM_ONLY em scoped-store.ts); o acesso é só pelos serviços próprios.
+  {
+    id: "service_requests",
+    label: "Interface de serviço — solicitações (idempotência, trilha e contadores de consulta)",
+    fields: {
+      kind: s(20), clientId: s(64, true), idempotencyKey: s(128), operation: s(80), method: s(10), path: s(300), requestHash: s(64),
+      status: s(20), httpStatus: int, response: json, error: txt, targetCompanyId: id(), attempts: int, lockedUntil: dt,
+      firstRequestId: s(100), lastRequestId: s(100), receivedAt: dt, completedAt: dt, day: date, count: int,
+    },
+    indexes: [k("i_client_date", "clientId", "receivedAt"), k("i_target", "targetCompanyId")],
+  },
+  {
+    id: "tenant_provisionings",
+    label: "Multiempresa — implantações de empresas contratantes pelo Interos (etapas retomáveis)",
+    fields: {
+      accountId: s(100, true), targetCompanyId: id(), operation: s(20), status: s(20), steps: json, lastError: txt, attempts: int, input: json,
+      adminUserId: id(), clientId: s(64), lastRequestId: s(100), startedAt: dt, finishedAt: dt,
+    },
+    indexes: [u("u_account", "accountId"), k("i_target", "targetCompanyId")],
+  },
+  {
+    id: "company_relations",
+    label: "Multiempresa — vínculos explícitos entre empresas (escritório contábil, certificação, rede), com escopos e consentimento",
+    fields: {
+      fromCompanyId: id(true), toCompanyId: id(true), type: s(30, true), scopes: strings, status: s(20), consent: json, validFrom: dt, validUntil: dt,
+      source: s(60), sourceId: id(), notes: s(500), createdBy: s(100), revokedAt: dt, revokedBy: s(100), history: json,
+    },
+    indexes: [u("u_pair_type", "fromCompanyId", "toCompanyId", "type"), k("i_from", "fromCompanyId"), k("i_to", "toCompanyId")],
+  },
+  {
+    id: "tenancy_reviews",
+    label: "Multiempresa — registros com empresa ambígua encaminhados para revisão na migração",
+    fields: {
+      collection: s(60, true), recordId: id(true), reason: s(300), candidates: strings, status: s(20), resolvedCompanyId: id(), resolvedBy: s(100),
+      resolvedAt: dt, runId: id(), detectedAt: dt,
+    },
+    indexes: [u("u_record", "collection", "recordId"), k("i_status", "status")],
+  },
+  {
+    id: "tenancy_violations",
+    label: "Multiempresa — tentativas de acesso entre empresas barradas ou observadas pela camada de dados",
+    fields: {
+      mode: s(20), op: s(20), collection: s(60), scopeCompanyId: id(), targetCompanyId: id(), recordId: id(), caller: s(500), count: int, day: date,
+      firstAt: dt, lastAt: dt,
+    },
+    indexes: [k("i_day", "day")],
+  },
+  {
+    id: "migration_runs",
+    label: "Multiempresa — execuções da migração (simulação e aplicação) com o relatório de conferência",
+    fields: { kind: s(40), mode: s(20), status: s(20), startedAt: dt, finishedAt: dt, report: json, requestedBy: s(100) },
+    indexes: [k("i_kind_date", "kind", "startedAt")],
   },
 ];
 

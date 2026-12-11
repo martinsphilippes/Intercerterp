@@ -1,33 +1,43 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual, randomBytes } from "node:crypto";
-import { configuredBackend, appwriteConfig, getStore, findOne, detId } from "@/lib/db";
+import { configuredBackend, getStore, findOne, detId } from "@/lib/db";
 
 /**
  * Instalação automatizada (sem a tela de primeiro acesso), em etapas retomáveis:
- *   ?step=provision — cria tabelas/índices/buckets (repita até done=true)
+ *   ?step=provision — cria no Postgres as tabelas, colunas e índices que faltam (a primeira consulta já faz isso sozinha)
  *   ?step=demo      — carrega a empresa de demonstração (idempotente; repita se o tempo acabar)
  *   ?step=owner     — cria o administrador geral (e-mail informado; senha gerada e devolvida UMA vez)
- *   ?step=finish    — encerra a instalação: a rota deixa de funcionar (exceto provision e demo-update, idempotentes)
+ *   ?step=modules-baseline — linha de base dos módulos das empresas sem estado (modo legacy; aditiva e idempotente)
+ *   ?step=finish    — encerra a instalação: a rota deixa de funcionar (exceto provision, demo-update, multiempresa e
+ *                     modules-baseline, idempotentes)
  *   ?step=diagnostico — região, tempo de resposta e tamanho do banco, esquema aplicado, arquivos, chave de cifra, avisos e notas (só leitura)
- * Exige o SETUP_TOKEN (cabeçalho x-setup-token ou ?token=). Depois de "finish" responde 410.
+ *   ?step=remover-demonstracao — tira a demonstração do banco de PRODUÇÃO (regras-assumidas §54): ?modo=simular (padrão,
+ *                     só lê) ou ?modo=aplicar (repita até done=true); permitida também depois de "finish"
+ * Exige o SETUP_TOKEN (cabeçalho x-setup-token ou ?token=). A remoção da demonstração aceita também o token próprio e
+ * temporário REMOCAO_DEMO_TOKEN (só para essa etapa; apague a variável depois do uso). Depois de "finish" responde 410.
  */
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
 const DONE_ID = detId("installation", "completed");
 
-function tokenOk(req: NextRequest) {
-  const expected = process.env.SETUP_TOKEN;
+function tokenMatches(req: NextRequest, expected: string | undefined) {
   if (!expected) return false;
   const got = Buffer.from(req.headers.get("x-setup-token") ?? req.nextUrl.searchParams.get("token") ?? "");
   const exp = Buffer.from(expected);
   return got.length === exp.length && timingSafeEqual(got, exp);
 }
 
+function tokenOk(req: NextRequest) {
+  if (tokenMatches(req, process.env.SETUP_TOKEN)) return true;
+  // token próprio da remoção da demonstração: não abre nenhuma outra etapa
+  return req.nextUrl.searchParams.get("step") === "remover-demonstracao" && tokenMatches(req, process.env.REMOCAO_DEMO_TOKEN);
+}
+
 export async function GET(req: NextRequest) {
   if (!tokenOk(req)) return NextResponse.json({ ok: false, error: "Token de instalação inválido." }, { status: 401 });
   const backend = configuredBackend();
-  if (backend !== "appwrite" && backend !== "postgres") return NextResponse.json({ ok: false, error: "Somente com banco Postgres ou Appwrite configurado." }, { status: 400 });
+  if (backend !== "postgres") return NextResponse.json({ ok: false, error: "Somente com banco Postgres configurado." }, { status: 400 });
   const step = req.nextUrl.searchParams.get("step") ?? "";
   const started = Date.now();
   try {
@@ -40,7 +50,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-async function runStep(req: NextRequest, backend: "postgres" | "appwrite", step: string, started: number): Promise<NextResponse> {
+async function runStep(req: NextRequest, backend: "postgres", step: string, started: number): Promise<NextResponse> {
   const store = getStore();
 
   if (step === "diagnostico") {
@@ -51,63 +61,60 @@ async function runStep(req: NextRequest, backend: "postgres" | "appwrite", step:
     const warnings: string[] = []; // o que precisa de correção
     const notes: string[] = []; // o que está certo, mas convém saber
     const out: Record<string, unknown> = { ok: true, step, backend, functionRegion: process.env.VERCEL_REGION ?? null, files: getFileStorage().kind, blobConnected: blobConfigured(), secretKey: secretKeySource(), warnings, notes };
-    if (backend === "postgres" && !blobConfigured())
+    if (!blobConfigured())
       notes.push("Arquivos (XML, anexos, cópias de segurança) guardados no próprio banco: não há Blob conectado. Serve para começar; ao contratar os planos pagos, conecte o Blob privado (Storage → Blob) e os arquivos novos passam a ir para ele.");
-    if (out.secretKey === "appwrite") warnings.push("A chave que cifra a autenticação em duas etapas ainda vem da chave do Appwrite: defina AUTH_ENCRYPTION_KEY antes de remover as variáveis APPWRITE_*.");
     if (out.secretKey === "missing") warnings.push("AUTH_ENCRYPTION_KEY não definida: a autenticação em duas etapas não funciona até a variável existir.");
-    if (backend === "postgres") {
-      const { pgDriver, postgresUrl, postgresEndpoint } = await import("@/lib/db/postgres/driver");
-      const { schemaApplied, searchNormalizationWorks } = await import("@/lib/db/postgres/ddl");
-      // do endereço só saem a região (ex.: sa-east-1) e se é o endereço com agrupador de conexões
-      const endpoint = postgresEndpoint();
-      out.dbRegion = endpoint.region;
-      out.pooled = endpoint.pooled;
-      // funções longe do banco: cada consulta atravessa a distância — a correção é a região em vercel.json ("regions")
-      const { functionsNearDatabase, vercelRegionFor } = await import("@/lib/server/deploy-config");
-      out.sameRegion = functionsNearDatabase(process.env.VERCEL_REGION, endpoint.region);
-      if (out.sameRegion === false) {
-        const target = vercelRegionFor(endpoint.region);
-        warnings.push(`As funções rodam em ${process.env.VERCEL_REGION} e o banco em ${endpoint.region}: cada consulta paga essa distância.${target ? ` Fixe "regions": ["${target}"] em vercel.json.` : ""}`);
+    const { pgDriver, postgresUrl, postgresEndpoint } = await import("@/lib/db/postgres/driver");
+    const { schemaApplied, searchNormalizationWorks } = await import("@/lib/db/postgres/ddl");
+    // do endereço só saem a região (ex.: sa-east-1) e se é o endereço com agrupador de conexões
+    const endpoint = postgresEndpoint();
+    out.dbRegion = endpoint.region;
+    out.pooled = endpoint.pooled;
+    // funções longe do banco: cada consulta atravessa a distância — a correção é a região em vercel.json ("regions")
+    const { functionsNearDatabase, vercelRegionFor } = await import("@/lib/server/deploy-config");
+    out.sameRegion = functionsNearDatabase(process.env.VERCEL_REGION, endpoint.region);
+    if (out.sameRegion === false) {
+      const target = vercelRegionFor(endpoint.region);
+      warnings.push(`As funções rodam em ${process.env.VERCEL_REGION} e o banco em ${endpoint.region}: cada consulta paga essa distância.${target ? ` Fixe "regions": ["${target}"] em vercel.json.` : ""}`);
+    }
+    const driver = pgDriver(postgresUrl());
+    try {
+      const t0 = Date.now();
+      const v = await driver.query("SELECT current_setting('server_version') AS version, current_setting('server_encoding') AS encoding, pg_database_size(current_database()) AS bytes");
+      out.firstQueryMs = Date.now() - t0; // inclui abrir a conexão (e acordar o banco, se estava ocioso)
+      // ida e volta de uma consulta mínima com a conexão já aberta: mediana de 7 (é o custo fixo de cada consulta de tela)
+      const trips: number[] = [];
+      for (let i = 0; i < 7; i++) {
+        const t = Date.now();
+        await driver.query("SELECT 1");
+        trips.push(Date.now() - t);
       }
-      const driver = pgDriver(postgresUrl());
-      try {
-        const t0 = Date.now();
-        const v = await driver.query("SELECT current_setting('server_version') AS version, current_setting('server_encoding') AS encoding, pg_database_size(current_database()) AS bytes");
-        out.firstQueryMs = Date.now() - t0; // inclui abrir a conexão (e acordar o banco, se estava ocioso)
-        // ida e volta de uma consulta mínima com a conexão já aberta: mediana de 7 (é o custo fixo de cada consulta de tela)
-        const trips: number[] = [];
-        for (let i = 0; i < 7; i++) {
-          const t = Date.now();
-          await driver.query("SELECT 1");
-          trips.push(Date.now() - t);
-        }
-        trips.sort((a, b) => a - b);
-        out.queryMs = trips[3];
-        out.queryMsRange = [trips[0], trips[6]];
-        out.serverVersion = v.rows[0]?.version ?? null;
-        out.encoding = v.rows[0]?.encoding ?? null;
-        out.dbSizeMb = Math.round((Number(v.rows[0]?.bytes ?? 0) / 1048576) * 10) / 10;
-        out.schemaApplied = await schemaApplied(driver);
-        if (out.schemaApplied) {
-          // a busca sem acento do banco concorda com a da aplicação? (só em banco UTF-8)
-          out.searchOk = await searchNormalizationWorks(driver);
-          if (!out.searchOk) warnings.push(`A busca sem acento não funciona neste banco (codificação ${out.encoding}; o sistema exige UTF8).`);
-          // quanto do banco é conteúdo de arquivo (sem Blob, ou gravado no banco porque o Blob recusou)
-          out.dbFiles = await databaseFileUsage();
-        }
-      } catch (e) {
-        const { dbOutageOf } = await import("@/lib/db/outage");
-        out.ok = false;
-        out.outage = dbOutageOf(e)?.kind ?? null;
-        out.error = (e as Error).message;
-      } finally {
-        await driver.end().catch(() => undefined);
+      trips.sort((a, b) => a - b);
+      out.queryMs = trips[3];
+      out.queryMsRange = [trips[0], trips[6]];
+      out.serverVersion = v.rows[0]?.version ?? null;
+      out.encoding = v.rows[0]?.encoding ?? null;
+      out.dbSizeMb = Math.round((Number(v.rows[0]?.bytes ?? 0) / 1048576) * 10) / 10;
+      out.schemaApplied = await schemaApplied(driver);
+      if (out.schemaApplied) {
+        // a busca sem acento do banco concorda com a da aplicação? (só em banco UTF-8)
+        out.searchOk = await searchNormalizationWorks(driver);
+        if (!out.searchOk) warnings.push(`A busca sem acento não funciona neste banco (codificação ${out.encoding}; o sistema exige UTF8).`);
+        // quanto do banco é conteúdo de arquivo (sem Blob, ou gravado no banco porque o Blob recusou)
+        out.dbFiles = await databaseFileUsage();
       }
+    } catch (e) {
+      const { dbOutageOf } = await import("@/lib/db/outage");
+      out.ok = false;
+      out.outage = dbOutageOf(e)?.kind ?? null;
+      out.error = (e as Error).message;
+    } finally {
+      await driver.end().catch(() => undefined);
     }
     return NextResponse.json(out, { status: out.ok ? 200 : 503 });
   }
 
-  if (step === "provision" && backend === "postgres") {
+  if (step === "provision") {
     // Postgres: tabelas, colunas e índices que faltam, numa transação (o mesmo que a primeira consulta de cada versão faz sozinha)
     const { provisionPostgres } = await import("@/lib/db/postgres/ddl");
     const { pgDriver, postgresUrl } = await import("@/lib/db/postgres/driver");
@@ -121,13 +128,6 @@ async function runStep(req: NextRequest, backend: "postgres" | "appwrite", step:
     }
   }
 
-  if (step === "provision") {
-    const { provisionAppwrite } = await import("@/lib/db/provision");
-    const log: string[] = [];
-    const r = await provisionAppwrite(appwriteConfig(), (m) => log.push(m), { deadline: Date.now() + 240000 });
-    return NextResponse.json({ ok: true, step, ...r, log: log.slice(-8), ms: Date.now() - started });
-  }
-
   // habilitação de módulos (docs/modulos/lancamento-gradual.md): linha de base de todas as empresas sem estado. Aditiva e
   // idempotente — grava o estado em modo "legacy" (nada muda para ninguém); permitida também depois de "finish"
   if (step === "modules-baseline") {
@@ -136,8 +136,35 @@ async function runStep(req: NextRequest, backend: "postgres" | "appwrite", step:
     return NextResponse.json({ ok: true, step, companies, ms: Date.now() - started });
   }
 
+  // remoção da demonstração (regras-assumidas §54): só no banco de produção — na homologação a demonstração é a base de
+  // testes. Permitida depois de "finish"; "simular" (padrão) só lê; "aplicar" para num ponto seguro antes do limite
+  // da função (done=false: repita a chamada)
+  if (step === "remover-demonstracao") {
+    const { erpEnvironment } = await import("@/lib/auth/quick-access");
+    if (erpEnvironment() !== "producao")
+      return NextResponse.json({ ok: false, step, error: "Só no ambiente de produção (ERP_AMBIENTE=producao): na homologação a demonstração é a base de testes." }, { status: 409 });
+    const mode = req.nextUrl.searchParams.get("modo") === "aplicar" ? "aplicar" : "simular";
+    const { removeDemo } = await import("@/domain/seed/removal");
+    const report = await removeDemo(store, { mode, requestedBy: "rota de instalação", deadline: started + 150000 });
+    return NextResponse.json({ ok: report.podeAplicar, step, ...report, ms: Date.now() - started }, { status: report.podeAplicar ? 200 : 409 });
+  }
+
   // a partir daqui o banco precisa estar provisionado
   const completed = await store.get("operations", DONE_ID).catch(() => null);
+
+  if (step === "multiempresa") {
+    // migração multiempresa (docs/multiempresa/migracao.md): "simular" (padrão) não altera nada; "aplicar" preenche o que é
+    // inequívoco, encaminha o ambíguo para revisão e registra os vínculos — sempre com o retrato antes/depois
+    const mode = req.nextUrl.searchParams.get("modo") === "aplicar" ? "aplicar" : "simular";
+    const { runTenancyMigration } = await import("@/domain/tenancy/migration");
+    const report = await runTenancyMigration(store, { mode, requestedBy: "rota de instalação" });
+    const summary = { runId: report.runId, modo: report.mode, isolamento: report.isolamento, conferencia: report.conferencia, preenchidos: report.preenchidos.length, revisao: report.revisao.length, plataforma: report.plataforma, equipeDemonstracao: report.equipeDemonstracao, perfisComOperacaoDePlataforma: report.perfisComOperacaoDePlataforma.length, credenciaisCompartilhadas: report.credenciaisCompartilhadas, vinculos: report.vinculos, empresas: Object.keys(report.antes.byCompany).length };
+    return NextResponse.json({ ok: report.conferencia.ok, step, ...summary, detalhe: req.nextUrl.searchParams.get("detalhe") === "1" ? report : undefined, ms: Date.now() - started });
+  }
+
+  // credenciais de demonstração só no ambiente de teste (multiempresa: produção tem empresas contratantes reais)
+  if ((step === "demo" || step === "demo-update") && (await import("@/lib/auth/quick-access")).erpEnvironment() === "producao")
+    return NextResponse.json({ ok: false, error: "Ambiente de produção (ERP_AMBIENTE=producao): a demonstração só pode ser carregada no ambiente de teste." }, { status: 409 });
 
   if (step === "demo-update") {
     // atualização da DEMONSTRAÇÃO após uma nova versão (módulos novos, idempotente): só quando a empresa de demonstração existe
@@ -209,5 +236,5 @@ async function runStep(req: NextRequest, backend: "postgres" | "appwrite", step:
     return NextResponse.json({ ok: true, step, completed: true });
   }
 
-  return NextResponse.json({ ok: false, error: "Etapa inválida (provision | demo | demo-update | status | check-login | owner | finish | diagnostico)." }, { status: 400 });
+  return NextResponse.json({ ok: false, error: "Etapa inválida (provision | demo | demo-update | multiempresa | modules-baseline | remover-demonstracao | status | check-login | owner | finish | diagnostico)." }, { status: 400 });
 }

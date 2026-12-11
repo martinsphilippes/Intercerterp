@@ -13,7 +13,7 @@ import { loadParameters } from "./params";
 import { PARAM_GROUPS, describeSchedule } from "./catalog";
 import { ParamsForm } from "./params-form";
 import { AttributeRolesForm } from "./attribute-roles-form";
-import { attributeRoleRules } from "@/domain/users";
+import { attributeRoleRules, attributesIn } from "@/domain/users";
 
 export const metadata = { title: "Parâmetros" };
 
@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const roles = (await listAll(s.ctx.store, "roles", { filters: [["eq", "companyId", s.ctx.companyId]] })).filter((r) => r.active !== false).map((r) => ({ value: r.id, label: r.name }));
   const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
   const companyUsers = scope === "company" ? (await listAll(s.ctx.store, "users")).filter((u) => (u.companyIds ?? []).includes(s.ctx.companyId)) : [];
-  const matches = rules.map((r) => companyUsers.filter((u) => norm(u[r.attribute]) === norm(r.value)).length);
+  const matches = rules.map((r) => companyUsers.filter((u) => norm(attributesIn(u, s.ctx.companyId)[r.attribute]) === norm(r.value)).length);
   return (
     <>
       <PageHeader

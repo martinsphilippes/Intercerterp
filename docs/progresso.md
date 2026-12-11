@@ -58,14 +58,15 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
 - [x] **Demonstração no banco novo e acesso conferido (13/11):** carregada pela rota de instalação em 67 s numa chamada (9 empresas, 23 usuários, 49 vendas, 55 documentos fiscais, 63 arquivos no banco; banco em 24 MB). No endereço de teste da branch: tela de login com os 21 acessos rápidos (computador e celular), entrada pelo acesso rápido, XML baixado do banco e varredura como administrador — 287 páginas, 173 padrões de rota, todas 200, sem erro de console nem de hidratação. Suíte: 955 de 955 em memória, Postgres embutido e PostgreSQL 18.7 de verdade. O rastreador (`scripts/dev/crawl.mjs`) passou a entrar pelo acesso rápido e a sair pelo proxy, para varrer uma publicação.
 - [x] **Acesso rápido fixo na tela de login (13/11):** decisão do titular — os logins de acesso ficam na tela inicial até ele mandar tirar. Registrada no código, nas regras (§47), no README e na variável `SHOW_DEMO_LOGIN` da Vercel. Como a senha está na tela e qualquer visitante entra como Administração, os usuários da lista ficam protegidos enquanto o acesso rápido estiver ligado: não são inativados nem suspensos, não trocam senha, e-mail ou login, não viram administrador geral, não usam autenticação em duas etapas, não recebem link de “Esqueci minha senha” e não são bloqueados por tentativas erradas — nem pelo administrador geral (`tests/quick-access-pin.test.ts`, com contraprova de cada trava).
 - [x] **Publicado em produção (13/11, PR #1, autorizado pelo titular):** endereço oficial no banco novo, em São Paulo. A produção tem banco próprio (a integração do Neon separa a publicação de teste em outra ramificação): começou vazio e a demonstração foi carregada nele em 65 s. Conferido no endereço oficial: 21 acessos rápidos na tela inicial (computador e celular), entrada pelos botões, XML baixado do banco, sete senhas erradas sem travar o botão, varredura — 287 páginas, todas 200, sem erro.
-- [ ] **Depende do titular:** (a) informar o e-mail do administrador geral; (b) ~~autorizar a publicação em produção~~ feito; (c) remover as variáveis `APPWRITE_*` na Vercel e apagar o projeto no console do Appwrite (`docs/pendencias-externas.md`, item 1). Depois: publicar, conferir a produção, renovar o `SETUP_TOKEN`; por fim, retirar o código do Appwrite. Opcional nos planos pagos: conectar o Blob privado.
+- [ ] **Depende do titular:** (a) ~~informar o e-mail do administrador geral~~ feito em 26/11 (conta criada na produção pelo passo `owner`, com troca de senha no primeiro acesso); (b) ~~autorizar a publicação em produção~~ feito; (c) ~~remover as variáveis `APPWRITE_*` na Vercel e apagar o projeto no console do Appwrite~~ feito pelo titular em 26/11 (o código do Appwrite saiu no PR #5). Ainda recomendado: renovar o `SETUP_TOKEN`. Opcional nos planos pagos: conectar o Blob privado.
+- [x] **Appwrite retirado do código (26/11/2026; o titular desligou o serviço):** saíram banco, login, arquivos, e-mail pelo Appwrite Messaging, provisionamento, restauração em “nova base Appwrite”, `npm run appwrite:setup` e a dependência `node-appwrite`; Postgres, memória, login próprio, arquivos (banco/Blob) e e-mail (Resend) sem mudança. As variáveis `APPWRITE_*` que restam na Vercel são ignoradas — falta o titular apagá-las (`docs/pendencias-externas.md`, item 1; §48). Suíte: 1698 de 1698 em memória e 1692 no Postgres (mais 6 só de memória); tsc, lint e build limpos.
 
 ## Pendente (depende de terceiros)
 - Credenciais dos provedores (Focus NFe, Mercado Pago, e-mail, TEF, banco).
 
 ## Como retomar
 1. `npm install` · `npm test` · `MEMORY_TX_MODE=deferred npm test` · `npx tsc --noEmit` · `npx next lint`.
-2. Appwrite local (opcional): variáveis em `.env.local`, `npm run appwrite:setup`, `npm run seed`.
+2. Postgres local (opcional): `DATABASE_URL` em `.env.local`, `npm run db:setup`, `npm run seed`.
 3. `npm run build && npm start` · `node scripts/dev/crawl.mjs` · `node scripts/dev/evidence.mjs` · `node scripts/docs/build-matrix.mjs`.
 
 ## Comércio digital — Telas 49–64 (guia v2.0) · 18/11/2026
@@ -76,6 +77,67 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
 - [x] Documentação: especificação e lacunas (`docs/referencia/telas/comercio-digital.md`), matriz (Telas 49–64), regras §49, pendências 13–17.
 - [x] Verificação: suíte completa 979/979 (memória) e testes do comércio digital no PostgreSQL; build de produção limpo; compra de ponta a ponta no navegador (produto → carrinho com cupom → checkout → Pix → pagamento simulado), simulador de retorno (evento repetido sem nova baixa), NF-e, expedição, conciliação, monitor e prévia; varredura do ERP com o build de produção: 333 páginas, 208 padrões de rota, 0 problemas. Achados corrigidos na verificação: demonstração com 30 dias de histórico sem saldo (reposição rastreável e cenários isolados), parâmetros de URL vazios (banco, simulador, expedição), uma linha do monitor por produto, código IBGE completado pelo CEP no servidor.
 - [x] **Publicado em produção (18/11, PR #2, autorizado pelo titular):** publicação pronta em 3 min, em São Paulo; as 11 tabelas novas foram criadas sozinhas no primeiro acesso (diagnóstico: esquema aplicado, consultas de 4 ms, banco com 29 MB). Demonstração atualizada pela rota de instalação (`step=demo-update`, uma chamada, 11,8 s): Loja Modelo publicada, 11 produtos no catálogo (10 na vitrine — o Cinto fica de fora por falta de peso, de propósito), 7 pedidos IC-1041 a IC-1047 nos estados previstos, 3 carrinhos abandonados. Conferência no endereço oficial **só de leitura** (sem compra nem aprovação de teste, para não sujar a demonstração; o fluxo de escrita foi conferido na publicação de teste com banco real): 21 acessos rápidos na tela inicial (computador e celular); vitrine, produto, carrinho, 5 páginas institucionais, `robots.txt` e `sitemap.xml` com resposta 200, loja inexistente 404, celular em 2 colunas sem rolagem lateral, sem service worker do ERP na vitrine; 14 telas de gestão com resposta 200 (mediana ~1 s medida daqui), 7 pedidos na lista, monitor com 1 falha (Cinto), banco com 4 transações, “Ver loja” levando à vitrine. Varredura completa do ERP em produção como Administração: 337 páginas, 209 padrões de rota (42 do comércio digital e da vitrine), todas com resposta 200, sem tela de erro, erro de página ou de console (mediana 1,0 s e 95% abaixo de 1,4 s, medidos daqui). Erros de execução na Vercel: só o aviso já conhecido do modo SSL do cliente `pg`.
+- [x] **Duas melhorias pedidas pelo titular, publicadas em produção (18/11, PR #3):** (1) a miniatura da loja na Central, no editor e nos modelos mostra os produtos, preços, categorias e a ordem da vitrine (antes: produtos ilustrativos que não existiam no catálogo), com o produto da oferta no modelo Campanha, exemplos rotulados só para loja sem produto à venda e foto que não abre voltando para a ilustração da categoria; (2) a conexão do banco escreve `sslmode=verify-full` — mesma conexão de hoje, sem o aviso que aparecia como erro no painel da Vercel e sem afrouxar na próxima versão do cliente `pg` (§48, §49). Verificação: suíte 983/983, testes do comércio digital e do SSL também no PostgreSQL, build limpo, varredura local de 333 páginas sem problema; foto real e foto com erro simulado conferidas no navegador; na publicação de teste e na produção (só leitura): miniatura com os produtos reais nas três telas (computador e celular), vitrine, 21 acessos rápidos e telas de gestão sem erro. Nos registros da Vercel, a última ocorrência do aviso de SSL é de antes da publicação; depois dela, nenhum aviso nem erro.
+
+## Multiempresa e Interos · 26/11/2026
+- [x] **Mapeamento antes de alterar** (`docs/multiempresa/mapeamento/01..06`):
+  - 132 coleções;
+  - 297 portas sem escopo classificadas;
+  - identidade e permissões, rotinas, arquivos e APIs;
+  - hierarquias entre empresas (escritório contábil, rede, certificação);
+  - indicadores para a Torre;
+  - inventário de telas e APIs, com os achados corrigidos.
+- [x] **Isolamento no servidor** (`docs/multiempresa/arquitetura.md`):
+  - Store restrito à empresa em todo contexto, com condição de dono dentro do SQL;
+  - tabelas da plataforma fora do alcance das empresas;
+  - modos estrito, observar e legado;
+  - plataforma explícita (`isPlatform`) e vínculos explícitos entre empresas (`company_relations`);
+  - módulos por contrato e suspensão em dois modos;
+  - credenciais de demonstração só no ambiente de teste (`ERP_AMBIENTE`).
+- [x] **Administração pelo cliente** (`docs/multiempresa/administracao.md`):
+  - convites, perfis por módulo, tela, ação e escopo;
+  - cargo e filiais por empresa;
+  - encerrar sessões e recuperação iniciada pelo administrador;
+  - último administrador por empresa;
+  - impacto antes de salvar perfil compartilhado;
+  - ninguém concede nem assume acesso maior que o próprio.
+- [x] **Interface de serviço do Interos v1** (`docs/interos/contrato-interos-erp-v1.md`):
+  - provisionamento retomável e idempotente: criar, vincular por código, unidade, módulos, administradores, convites,
+    suspender, reativar, retomar;
+  - Torre de Controle só de leitura, com 13 rotas e os números das telas;
+  - 46 exemplos reais conferidos a cada execução da suíte.
+- [x] **Migração verificável** (`docs/multiempresa/migracao.md`): simular e aplicar, retrato antes e depois, fila de
+  revisão para o ambíguo, rollback em três níveis.
+- [x] **Homologação** (`docs/multiempresa/homologacao.md` e `homologacao-previa.md`):
+  - **automatizada:** 620 verificações com duas contratantes criadas pelo Interos, passando em memória e no Postgres:
+    - regressão de 10 fluxos por empresa: PDV, venda, devolução, pedido com NF-e, compra, financeiro, fiscal,
+      notificação, cópia de segurança e loja;
+    - matriz de 291 tentativas de acesso cruzado por sentido;
+    - com o isolamento desligado, ela falha.
+  - **na prévia publicada:** 80 de 80 verificações, com migração, convites pela tela, administração pelo cliente
+    (filial e login da própria empresa, sem criar empresa), acesso cruzado por telas, APIs, arquivos, exportações,
+    busca, Torre e provisionamento, e suspensão. A varredura abriu 336 páginas sem problema e
+    os 21 acessos rápidos continuam na tela de login.
+  - **achados corrigidos:**
+    - suspensão valendo só depois de até 15 s em outras instâncias;
+    - numeração de RPS aceitando filial de outra empresa;
+    - referências de filial, arquivo e destinatário não conferidas;
+    - assumir a conta de quem tem mais acesso.
+  - **suíte inteira:** 1696 testes em memória e 1690 no Postgres (mais 6 só de memória), build de produção limpo.
+- [x] **Publicado em produção (26/11/2026, autorizado pelo titular):**
+  - **PR #4:** multiempresa. A migração foi aplicada na produção com conferência idêntica antes e depois
+    (`docs/multiempresa/migracao.md` §7).
+  - **PR #5:** retirada do Appwrite.
+  - **PR #6:** correção da tela Ajuda, achada na verificação da própria publicação.
+  - **Conferência final:** 21 acessos rápidos, interface do Interos em `503` (sem credenciais até o aceite),
+    varredura de 336 páginas e 208 padrões de rota sem problema, nenhum erro de execução.
+  - **Credenciais da equipe do Interos** entregues ao titular; valem só na homologação.
+- [x] **Administrador geral (26/11/2026):** conta do e-mail informado pelo titular criada na produção pelo passo
+  `owner` da instalação, com senha inicial entregue ao titular por arquivo. A troca da própria senha no primeiro acesso
+  foi publicada no PR #7 (Minha conta › Segurança).
+- [ ] **Depende do titular e do Interos:** aceite da homologação, credenciais de produção, decisão sobre
+  `ERP_AMBIENTE=producao` e próximas versões do contrato (`docs/pendencias-externas.md`, itens 18–21).
+
 
 ## Modularização por empresa contratante e integração Interos (26/11)
 
@@ -115,3 +177,24 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
   - ~~tela da regra "perfil por cargo"~~ (feita em 11/12: Parâmetros + opção no cadastro de usuário);
   - configurar `INTEROS_*` e homologar com o Interos real;
   - homologar Focus/SEFAZ e Banco Intercert.
+
+## Integração Interos unificada — pendências do Interos (26/11)
+
+- [x] Uma versão com as quatro APIs (merge da modularização sobre o multiempresa; 12 conflitos resolvidos).
+- [x] Um esquema de credencial: registro único, famílias de escopo, empresas do piloto, assinatura e rotação (`docs/interos/credenciais.md`).
+- [x] v1 de módulos respeita as empresas da credencial (403 `company_not_allowed`, com teste).
+- [x] As 15 correções de comportamento, cada uma com teste de regressão (`docs/interos/pendencias-integracao.md` §2).
+- [x] Vocabulário único: unidades v2 como referência, com a tradução publicada no catálogo; o provisionamento nasce com a habilitação traduzida.
+- [x] Catálogo v2 com `companyKinds` por unidade e dependências "basta um".
+- [x] Homologação com o Interos real (27/11): o Interos criou a empresa e a licença inicial foi aplicada na mesma
+  versão; alteração de módulo aplicada, avisos entregues na hora, Torre pelo mesmo endereço; suíte 1812/1812 e build
+  limpos (`docs/interos/pendencias-integracao.md` §9).
+- [ ] Validação do catálogo v2 pelo titular (versão `2.0.0` sem "proposta").
+- [x] Publicação na homologação (26/11) e credenciais de homologação (27/11; a de licenças restrita às empresas do
+  piloto); homologação com empresas de teste (`docs/interos/pendencias-integracao.md` §10).
+- [x] Credencial de licenças sem lista alcança só as empresas ligadas ao Interos; a não vinculada responde 404, como
+  inexistente (correção 16, com teste).
+- [x] Exibição por unidade (fase A, 27/11): `displays` no retrato vence o padrão da empresa só para a unidade; menu,
+  "módulo indisponível" e "Solicitar contratação" seguem a unidade (correção 17, com teste).
+- [ ] Fase B: tirar e esconder funções de dentro das unidades (prioridade marcada pelos validadores na planilha).
+- [ ] Credenciais de produção depois da aprovação, as três sem lista.

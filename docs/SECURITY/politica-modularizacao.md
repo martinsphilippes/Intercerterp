@@ -34,8 +34,8 @@ O controle não se resume a esconder menu.
 
 ## Credenciais
 
-- Escritas da v2 exigem HMAC (`X-Interos-Signature`), com segredo por cliente indicado em `signingSecretEnv`, e `X-Interos-Event-Id` único (anti-repetição por 7 dias). A credencial pode ser restrita a uma lista de empresas (`companyIds`).
-- Tokens do Interos ficam só no servidor (`INTEROS_CLIENTS` guarda apenas o hash SHA-256). Nunca vão para o navegador.
+- Escritas da v2 exigem HMAC (`X-Interos-Signature`), com segredo por credencial indicado em `assinatura` (`INTEROS_CREDENCIAIS`), e `X-Interos-Event-Id` único (anti-repetição por 7 dias). A credencial pode ser restrita a uma lista de empresas (`companyIds`).
+- Tokens do Interos ficam só no servidor (`INTEROS_CREDENCIAIS`, registro único das três APIs, guarda apenas o hash SHA-256 do segredo; `docs/interos/credenciais.md`). Nunca vão para o navegador.
 - O segredo da assinatura de eventos é separado do token; cada cliente tem o seu.
 - Rotação sem janela de indisponibilidade: cadastrar a nova credencial, trocar no Interos e remover a antiga.
 - Integrações de terceiros guardam só o nome da variável de ambiente, nunca o valor (padrão existente da Central de integrações).

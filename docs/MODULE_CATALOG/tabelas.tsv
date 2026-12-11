@@ -139,3 +139,9 @@ company_licenses	53.05	plataforma.administracao	licença vigente (retrato do Int
 license_history	53.05	plataforma.administracao	histórico de licenças
 interos_events	53.06	plataforma.administracao	eventos recebidos (anti-repetição)
 upsell_requests	53.07	plataforma.administracao	solicitações de contratação
+service_requests	53.02	plataforma.administracao	trilha e idempotência da interface de serviço (provisionamento e Torre)
+tenant_provisionings	34.01	plataforma.administracao	etapas da implantação de cada conta do Interos
+company_relations	34.01	plataforma.administracao	vínculos explícitos entre empresas (contábil, rede)
+tenancy_reviews	34.01	plataforma.administracao	fila de revisão da migração multiempresa
+tenancy_violations	34.01	plataforma.administracao	acessos que o isolamento estrito bloquearia (modo observar)
+migration_runs	34.01	plataforma.administracao	relatório de cada execução da migração multiempresa

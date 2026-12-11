@@ -1,4 +1,4 @@
-import { handle, ok } from "../_lib";
+import { handle, ok } from "../_modules";
 import { catalogDocument } from "@/lib/modules/export";
 
 export const dynamic = "force-dynamic";

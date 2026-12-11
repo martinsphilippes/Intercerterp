@@ -4,19 +4,26 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, DefinitionList } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Notice } from "@/components/ui/empty";
+import { ActionButton } from "@/components/ui/action-form";
 import { formatDateTime } from "@/lib/dates";
+import { isQuickAccessUser } from "@/lib/auth/quick-access";
 import { twoFactorState, userRequiresTwoFactor } from "@/domain/two-factor";
+import { openSessions } from "@/domain/users";
 import { TwoFactorPanel } from "./panel";
+import { revokeOtherSessionsAction } from "./actions";
+import { PasswordForm } from "./password-form";
 
 export const metadata = { title: "Segurança da conta" };
 export const dynamic = "force-dynamic";
 
-/** Minha conta › Segurança (§44): autenticação em duas etapas com aplicativo autenticador (TOTP). */
+/** Minha conta › Segurança (§44): senha, autenticação em duas etapas com aplicativo autenticador (TOTP) e sessões. */
 export default async function Page() {
   const s = await requireSession();
   const u = (await getStore().get("users", s.user.id))!;
   const st = twoFactorState(u);
   const required = await userRequiresTwoFactor(getStore(), u);
+  const sessions = await openSessions(getStore(), u);
+  const quick = isQuickAccessUser(u);
   return (
     <>
       <PageHeader title="Segurança da conta" crumbs={[{ label: "Minha conta" }, { label: "Segurança" }]} description={`${u.name} · ${u.login ? `login ${u.login} · ` : ""}${u.email}`} />
@@ -33,6 +40,32 @@ export default async function Page() {
             />
           )}
           <TwoFactorPanel enabled={st.enabled} required={required} recoveryLeft={st.recoveryLeft} />
+        </Card>
+        <Card title="Senha" className="lg:col-start-1">
+          {quick ? (
+            <p className="text-sm text-slate-600">Acesso da demonstração: a senha é a da tela de login e não pode ser trocada.</p>
+          ) : (
+            <>
+              <p className="mb-3 text-sm text-slate-600">Troque a senha quando quiser — e sempre no primeiro acesso com uma senha inicial recebida de outra pessoa. As outras sessões abertas são encerradas; esta continua.</p>
+              <PasswordForm />
+            </>
+          )}
+        </Card>
+        <Card title="Sessões" className="lg:col-start-1">
+          <DefinitionList
+            items={[
+              { label: "Sessões abertas (incluindo esta)", value: String(sessions.count) },
+              { label: "Encerradas pela última vez", value: u.sessionsValidAfter ? formatDateTime(u.sessionsValidAfter) : "—" },
+            ]}
+          />
+          <p className="mt-3 text-sm text-slate-600">Entrou em outro computador ou celular e não saiu? Encerre as outras sessões: esta continua aberta e os outros dispositivos precisarão entrar de novo.</p>
+          <div className="mt-3">
+            {quick ? (
+              <p className="text-xs text-slate-500">Acesso da demonstração: o mesmo usuário é usado por outros visitantes, então as sessões dele não são encerradas por aqui.</p>
+            ) : (
+              <ActionButton action={revokeOtherSessionsAction} label="Encerrar as outras sessões" confirm="Encerrar todas as outras sessões? Esta continua aberta." disabled={sessions.count <= 1} />
+            )}
+          </div>
         </Card>
         <Card title="Como funciona">
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600">
