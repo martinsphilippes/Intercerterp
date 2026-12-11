@@ -215,5 +215,7 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
 - [x] Fase 4: NFS-e Padrão Nacional direto na Sefin Nacional (provedor `nfse_nacional`, ou a NFS-e do próprio SEFAZ
   direto): DPS v1.01 assinada e validada no XSD oficial, consulta pela DPS antes de reenviar, cancelamento e101101,
   DANFSe do ERP (`docs/fiscal/sefaz-direto.md` §13).
-- [ ] Homologação real (SEFAZ-SP e produção restrita da NFS-e) e liberação do catálogo — fase 5 (`docs/fiscal/sefaz-direto.md` §10).
+- [ ] Homologação real (SEFAZ-SP e produção restrita da NFS-e) e liberação do catálogo — fase 5 (`docs/fiscal/sefaz-direto.md` §14).
+  Cadeias TLS de todos os servidores do piloto conferidas em 11/12/2026 (`scripts/fiscal/verificar-tls.mts`); falta
+  executar o roteiro com o A1 da empresa piloto.
 

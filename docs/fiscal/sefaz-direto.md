@@ -158,7 +158,7 @@ Para a homologação real na SEFAZ-SP (fase 5, ou antes, para testar a fase 1):
 4. Opcional: `INTERCERT_RESPTEC_CNPJ`, `_CONTATO`, `_EMAIL` e `_FONE` na Vercel, para o grupo `infRespTec`
    (responsável técnico). Algumas UFs exigem; SP aceita sem ele em homologação.
 5. Para a NFC-e: **ID do CSC** em Conexão e **CSC** no quadro "CSC da NFC-e" (cofre), gerados no portal da SEFAZ-SP. Em homologação SP usa QR v3 e dispensa o CSC; na produção (QR v2) ele é obrigatório.
-6. Para a NFS-e (fase 4, §13): **município do prestador** (IBGE) e a adesão dele ao padrão nacional — o "Testar conexão" mostra; IM só se houver cadastro no CNC do município.
+6. Para a NFS-e (fase 4, §13): **município do prestador** (IBGE) e a adesão dele ao padrão nacional — o "Testar conexão" mostra quando a Conexão é "NFS-e Padrão Nacional"; IM só se houver cadastro no CNC do município.
 
 ## 10. Próximas fases
 
@@ -382,3 +382,64 @@ orientação e nada é enviado: o padrão municipal continua exigindo a Focus.
 - Padrão da NFS-e = "nacional" e "NFS-e Padrão Nacional" ou "SEFAZ direto" em Conexão. O certificado e a senha são os
   mesmos da fase 1.
 - Código de tributação nacional (6 dígitos) nos serviços, quando o desdobro não for "00".
+
+## 14. Fase 5 — homologação real e liberação da produção
+
+A produção continua **bloqueada** (`SEFAZ_PRODUCTION_RELEASED` e `NFSE_NACIONAL_PRODUCTION_RELEASED` = `false`) e o
+catálogo v2 continua **EXT** em 04.01, 04.02 e 04.03 até o roteiro abaixo terminar com sucesso e ser registrado.
+
+### O que já foi conferido sem o certificado (11/12/2026)
+
+`npx tsx scripts/fiscal/verificar-tls.mts` confere a cadeia TLS de cada servidor cadastrado com o mesmo pacote de
+autoridades que o ERP usa (`trustedCas()`), sem enviar nada além do aperto de mão TLS:
+
+| Resultado | Servidores |
+|---|---|
+| **Aceita: todos os do piloto** | `homologacao.nfe.fazenda.sp.gov.br`, `homologacao.nfce.fazenda.sp.gov.br`, `nfce.fazenda.sp.gov.br`, `sefin.producaorestrita.nfse.gov.br`, `adn.producaorestrita.nfse.gov.br`, `sefin.nfse.gov.br`, `adn.nfse.gov.br` |
+| Aceita (outras UFs) | 33 servidores de AM, GO, MG, MS, MT, PE, PR, RS, SVRS, SVAN e AN de homologação |
+| Recusada | `www.nfe.fazenda.gov.br` (Ambiente Nacional, produção: eventos do AN). O servidor manda a cadeia até "ISRG Root YR" sem a ponte para a raiz antiga, e o Node desta versão ainda não tem essa raiz. **Não afeta o piloto**: os eventos da NF-e de SP vão para a própria SEFAZ-SP. Conferir de novo antes de usar o AN em produção. |
+| Sem resposta fora do Brasil | `nfe.fazenda.sp.gov.br` e BA (derrubam conexões de IP estrangeiro); `nfe.sefaz.go.gov.br` exige o certificado do cliente antes de terminar. O ERP roda em São Paulo (`gru1`), então isso não o atinge; o "Testar conexão" em produção confirma. |
+
+### Cuidado: a prévia grava no banco da produção
+
+As prévias da Vercel usam o **mesmo banco** da produção (`POSTGRES_URL` nos dois ambientes). Enquanto as PRs das
+fases 1 a 5 não forem incorporadas, a produção **não conhece** os provedores `sefaz` e `nfse_nacional`: uma filial
+configurada com eles aparece na produção como **"pendente de configuração"** e não emite por lá.
+
+- Fazer o teste numa filial que **não esteja emitindo** na produção, ou combinar um horário sem vendas.
+- Anotar o provedor anterior da filial (Conexão) e voltar a ele ao terminar, se as PRs ainda não tiverem sido
+  incorporadas.
+- As notas de homologação ficam no mesmo banco, marcadas como homologação ("SEM VALOR FISCAL" no DANFE).
+
+### Roteiro (na prévia, pela tela; nada pelo chat)
+
+Pré-requisitos do §9: emitente com IE habilitada em SP, A1 enviado com a senha guardada cifrada, Conexão = **SEFAZ
+direto** e ambiente = **Homologação**. Os resultados esperados são os da SEFAZ; qualquer outro código vai para o
+registro com a mensagem mostrada na tela.
+
+| # | Ação | Onde | Esperado |
+|---|---|---|---|
+| 1 | Testar conexão | Fiscal → Configurações → Conexão | "aceito" com o status do serviço da SEFAZ-SP (107). A situação do convênio da NFS-e aparece no teste quando a Conexão é "NFS-e Padrão Nacional"; com "SEFAZ direto", o passo 9 a revela |
+| 2 | Emitir NF-e de R$ 1,00 para um CNPJ de teste | Fiscal → NF-e → Emitir | **Autorizada** (100), chave de 44 dígitos, DANFE com a tarja de homologação |
+| 3 | Consultar a mesma NF-e | botão Consultar no documento | continua Autorizada, sem nova nota |
+| 4 | Carta de correção | botão Carta de correção | evento registrado (135) |
+| 5 | Cancelar a NF-e (justificativa ≥ 15 caracteres) | botão Cancelar | **Cancelada** (135/155) |
+| 6 | Inutilizar um número livre da série | Fiscal → NF-e → Inutilizar numeração | homologada (102) |
+| 7 | Venda no PDV com NFC-e | PDV | NFC-e **Autorizada**; ler o QR Code do DANFCE com o celular e conferir que abre a consulta da SEFAZ-SP |
+| 8 | Cancelar a NFC-e | Fiscal → NFC-e → documento → Cancelar | **Cancelada** |
+| 9 | NFS-e (município aderente, padrão "nacional") | Fiscal → NFS-e → Emitir | **Autorizada**, chave de 50 dígitos |
+| 10 | Cancelar a NFS-e | botão Cancelar | **Cancelada** (evento 101101) |
+
+Cada passo fica na auditoria ("Teste de conexão fiscal", emissões e eventos). O registro em `docs/validacao.md`
+(cenário 13) cita a data, os códigos devolvidos e as chaves **sem** dados do destinatário.
+
+### Depois do roteiro (só com todos os passos aceitos)
+
+1. `SEFAZ_PRODUCTION_RELEASED = true` (NF-e e NFC-e) e `NFSE_NACIONAL_PRODUCTION_RELEASED = true` (NFS-e), cada um só
+   se a sua parte passou.
+2. Catálogo v2: EXT → OP em 04.01 (NF-e), 04.02 (NFC-e) e 04.03 (NFS-e), e nos dependentes que foram exercitados. O
+   catálogo do INTEROS não é alterado.
+3. Registro em `docs/validacao.md` (cenário 13) e no item 3 de `docs/pendencias-externas.md`.
+
+Um passo recusado volta para correção no código, com teste automatizado que reproduza o retorno real, antes de
+repetir o roteiro.
