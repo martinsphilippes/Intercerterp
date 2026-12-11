@@ -54,6 +54,10 @@ export async function seed(refs: DemoRefs): Promise<unknown> {
   const cashier = await refs.ctxFor("cashier", "matriz");
   const terminalId = refs.terminals.cx1.id;
   if (!(await store.get("sales", detId("sale", "demo-kit-sale-1")))) {
+    // os cadernos que sobram na Matriz estão reservados para o pedido da Escola: sem completar o saldo, a carga de 45
+    // dias registrava a venda do kit só numa segunda carga
+    const { ensureDemoStock } = await import("../demo-stock");
+    await ensureDemoStock(refs, cashier, { "caderno-u": 2, "caneta-u": 1 }, { idemPrefix: "demo-kit-stock", reason: "Entrada de demonstração para a venda do kit" });
     try {
       if (!(await currentSession(cashier, terminalId))) await openSession(cashier, { terminalId, openingFund: 20000 });
       const sale = await finalizeSale(cashier, { idemKey: "demo-kit-sale-1", terminalId, items: [{ skuId: kit.sku.id, qty: QTY }], payments: [{ methodId: refs.methods.pix.id, amount: 8990, reference: "E2EDEMOKIT0001" }], notes: "Venda de kit (demonstração): baixa de 2 cadernos e 1 caixa de canetas" });

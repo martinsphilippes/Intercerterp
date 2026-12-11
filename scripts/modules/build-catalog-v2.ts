@@ -1,5 +1,7 @@
 /**
- * Catálogo hierárquico v2 (PROPOSTA — Fase 3): Produto → Módulo (NN) → Submódulo (NN.SS) → Recurso (NN.SS.RR) → Permissão.
+ * Catálogo hierárquico v2 (Fase 3; versão 2.0.0 validada pelo titular em 11/12/2026): Produto → Módulo (NN) →
+ * Submódulo (NN.SS) → Recurso (NN.SS.RR) → Permissão. Mudança no conteúdo comercial das unidades pede versão nova
+ * (ver o teste "versão publicada" em tests/modules-catalog-v2.test.ts).
  *
  * Entradas (todas versionadas no repositório):
  *  - docs/MODULE_CATALOG/taxonomia-referencia.txt — taxonomia mínima do titular (literal)
@@ -22,7 +24,7 @@ import { CONTRACT_MODULES, CONTRACT_MODULE_V1_KEYS } from "../../src/domain/tena
 const ROOT = path.join(__dirname, "../..");
 const DIR = path.join(ROOT, "docs/MODULE_CATALOG");
 const CREATED = "2026-11-26";
-export const CATALOG_V2_VERSION = "2.0.0-proposta";
+export const CATALOG_V2_VERSION = "2.0.0";
 
 export type DevStatus = "OP" | "PARC" | "FALHA" | "DEV" | "PLAN" | "NAO" | "EXT" | "DESC";
 export const DEV_STATUS_LABEL: Record<DevStatus, string> = {
@@ -321,7 +323,7 @@ export function catalogV2Document() {
   return {
     catalog: "catalogo-modulos-erp-v2",
     catalogVersion: CATALOG_V2_VERSION,
-    status: "proposta — aguarda validação do titular antes de substituir o catálogo v1 em runtime",
+    status: "Validado pelo titular em 11/12/2026: 67 de 67 unidades comerciais conferidas, sem ajustes",
     product: { code: "ERP", name: "ERP Intercert", slug: "erp_intercert" },
     hierarchy: ["Produto", "Módulo (NN)", "Submódulo (NN.SS)", "Recurso (NN.SS.RR)", "Permissão (perfil)"],
     devStatus: DEV_STATUS_LABEL,

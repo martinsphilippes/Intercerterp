@@ -1,3 +1,4 @@
+import { detId } from "@/lib/db";
 import { QTY } from "@/lib/money";
 import type { DemoRefs } from "../base";
 
@@ -46,6 +47,13 @@ export async function seed(refs: DemoRefs): Promise<unknown> {
   if (approved.status === "draft" || approved.status === "sent") await approveQuote(admin, approved.id);
   out.quoteApproved = approved.number;
 
+  // o pedido reserva 15 cadernos e 3 canecas e fatura 8 cadernos no PDV: o saldo vem antes do pedido (a reserva é feita
+  // sobre o disponível na criação). Só na primeira carga: depois o pedido já existe e a reserva é dele.
+  if (!(await store.get("sales_documents", detId("sdoc", refs.company.id, "demo-order-partial")))) {
+    const { ensureDemoStock } = await import("../demo-stock");
+    const added = await ensureDemoStock(refs, admin, { "caderno-u": 15, "caneca-u": 3 }, { idemPrefix: "demo-order-stock", reason: "Entrada de demonstração para o pedido da Escola Saber Mais" });
+    if (Object.keys(added).length) out.orderStock = added;
+  }
   const order = await createSalesDocument(
     admin,
     "order",

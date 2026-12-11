@@ -22,11 +22,16 @@ export async function seed(refs: DemoRefs): Promise<unknown> {
   };
   const pick = async (key: string, want: number) => Math.min(want, Math.max(0, (await avail(key)) - 1000));
   const out: Record<string, unknown> = {};
+  // o histórico longo esvazia a Matriz (meia e caderno são os mais vendidos): sem completar o saldo, a carga de 45 dias
+  // criava a transferência com menos itens e pulava a recebida com avaria, que só aparecia numa segunda carga
+  const { ensureDemoStock } = await import("../demo-stock");
+  const reason = "Entrada de demonstração para as transferências à filial";
 
   // 1) em trânsito
   const tid = sd.id("transfers", "demo-in-transit");
   let t = await store.get("transfers", tid);
   if (!t) {
+    await ensureDemoStock(refs, matriz, { "caderno-u": 7, "caneca-u": 5, "bone-u": 4 }, { idemPrefix: "demo-transfer-stock", reason });
     const items = [
       { skuId: refs.skus["caderno-u"].id, qty: await pick("caderno-u", 6000) },
       { skuId: refs.skus["caneca-u"].id, qty: await pick("caneca-u", 4000) },
@@ -43,6 +48,7 @@ export async function seed(refs: DemoRefs): Promise<unknown> {
   const pid = sd.id("transfers", "demo-partial");
   let p = await store.get("transfers", pid);
   if (!p) {
+    await ensureDemoStock(refs, matriz, { "meia-u": 7 }, { idemPrefix: "demo-transfer-stock", reason });
     const items = [{ skuId: refs.skus["meia-u"].id, qty: await pick("meia-u", 6000) }].filter((i) => i.qty > 0);
     if (items.length) p = await createTransfer(matriz, { toBranchId: refs.branches.shopping.id, items, responsibleId: refs.users.stockist.id, expectedAt: addDays(today(), -1) }, { id: pid });
   }
