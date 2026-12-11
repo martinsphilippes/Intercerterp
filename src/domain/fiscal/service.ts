@@ -108,6 +108,8 @@ export async function getFiscalConfig(store: Store, companyId: string, branchId:
 /** Mensagem acionável quando o provedor não pode ser iniciado por falta de credencial. */
 export function credentialMessage(cfg: Doc | null) {
   if (!cfg) return "Configuração fiscal não cadastrada.";
+  // caminho SEFAZ direto (aditivo): a credencial é o certificado A1 da própria empresa
+  if (cfg.provider === "sefaz") return "Certificado A1 não carregado: envie o .pfx em Fiscal → Configurações → Certificado e grave a senha cifrada.";
   if (cfg.tokenRef === "") return "Vínculo de credencial removido: vincule a variável do token na Central de integrações.";
   // nome gravado antes da validação (ex.: segredo do sistema): tratado como não configurado — a variável nunca é lida
   const refProblem = cfg.provider === "focusnfe" ? fiscalTokenRefProblem(cfg.tokenRef || "FOCUSNFE_TOKEN") : null;

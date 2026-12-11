@@ -17,7 +17,9 @@ import { formatDoc } from "@/lib/core/text";
 import { can, canDo } from "@/lib/permissions";
 import { getFiscalConfig, measuredStatus, PRESENCE_LABEL } from "@/domain/fiscal/service";
 import { certificateDaysLeft, CRT_LABEL, issuerChecklist, numberingStatus, REGIME_LABEL, taxGroupUsage } from "@/domain/fiscal/config";
-import { deleteTaxGroupAction, saveCompleteSettingsAction, saveConfigAction, saveIssuerAction, saveNatureAction, saveReformAdherenceAction, saveSimplesCreditAction, saveTaxGroupAction, setNumberAction, testConnectionAction, uploadCertificateAction } from "../actions";
+import { deleteTaxGroupAction, saveCompleteSettingsAction, saveConfigAction, saveIssuerAction, saveNatureAction, saveReformAdherenceAction, saveSimplesCreditAction, saveTaxGroupAction, setNumberAction, testConnectionAction, uploadCertificateAction, removeCertPasswordAction } from "../actions";
+import { fiscalSecretStatus } from "@/domain/fiscal/sefaz/secrets";
+import { WEBSERVICES_SOURCE } from "@/domain/fiscal/sefaz/endpoints";
 import { featureOn } from "@/lib/server/features";
 import { CompleteGroupFields, NatureGroupField, ReformGroupFields } from "../../produtos/cadastros/aux-forms";
 import { getSetting } from "@/lib/core/settings";
@@ -80,6 +82,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const tokenDefined = cfg?.tokenRef && !tokenProblem ? Boolean(process.env[cfg.tokenRef]) : false;
   const cscDefined = cfg?.cscTokenRef && !cscProblem ? Boolean(process.env[cfg.cscTokenRef]) : false;
   const certPassDefined = cfg?.certificate?.passwordRef && !certPassProblem ? Boolean(process.env[cfg.certificate.passwordRef]) : false;
+  const vault = await fiscalSecretStatus(s.ctx.store, s.ctx.companyId, branch?.id ?? null, "cert_password");
   return (
     <>
       <PageHeader
@@ -91,7 +94,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       />
       <p className="mb-3 text-xs text-slate-500">{scopeNote}</p>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Ambiente de emissão" value={envLabel} hint={cfg?.provider === "focusnfe" ? "Focus NFe" : cfg?.provider === "simulated" ? "Documentos sem validade fiscal" : "Defina o provedor"} href="/fiscal/configuracoes?tab=conexao" tone={cfg?.provider === "simulated" ? "warn" : "default"} />
+        <Stat label="Ambiente de emissão" value={envLabel} hint={cfg?.provider === "focusnfe" ? "Focus NFe" : cfg?.provider === "sefaz" ? "SEFAZ direto (sem custo de provedor)" : cfg?.provider === "simulated" ? "Documentos sem validade fiscal" : "Defina o provedor"} href="/fiscal/configuracoes?tab=conexao" tone={cfg?.provider === "simulated" ? "warn" : "default"} />
         <Stat label="Certificado digital" value={!cfg?.certificate ? "Não carregado" : days! < 0 ? "A1 vencido" : "A1 válido"} hint={cfg?.certificate ? `Expira em ${formatDate(cfg.certificate.validTo)} (${days} dia(s))` : "Necessário no provedor para assinatura"} href="/fiscal/configuracoes?tab=certificado" tone={!cfg?.certificate ? "warn" : days! < 0 ? "bad" : days! <= 30 ? "warn" : "good"} />
         <Stat label="Documentos ativos" value={`${enabledDocs.length} de 3`} hint={enabledDocs.join(", ") || "Nenhum habilitado"} href="/fiscal/configuracoes?tab=documentos" />
         <Stat label="Última verificação" value={cfg?.lastTestAt ? formatDateTime(cfg.lastTestAt) : "Nunca"} hint={cfg?.lastTestAt ? (cfg.lastTestResult ?? "—") : "Sem teste registrado — execute o teste de conexão"} href="/fiscal/configuracoes?tab=conexao" tone={["operational", "simulated"].includes(measuredStatus(cfg)) ? "good" : measuredStatus(cfg) === "error" ? "bad" : "warn"} />
@@ -166,15 +169,31 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
             ) : (
               <p className="text-sm text-slate-500">Nenhum certificado carregado nesta configuração.</p>
             )}
-            <p className="mt-3 text-xs text-slate-500">A assinatura dos documentos é feita pelo provedor (Focus NFe) com o certificado cadastrado no painel dele; aqui o sistema guarda a cópia e monitora a validade (alerta automático 30 e 7 dias antes).</p>
+            <p className="mt-3 text-xs text-slate-500">
+              {cfg?.provider === "sefaz"
+                ? "No caminho SEFAZ direto, o próprio sistema assina cada documento com este certificado; a validade é monitorada (alerta automático 30 e 7 dias antes)."
+                : "A assinatura dos documentos é feita pelo provedor (Focus NFe) com o certificado cadastrado no painel dele; aqui o sistema guarda a cópia e monitora a validade (alerta automático 30 e 7 dias antes)."}
+            </p>
+            <p className="mt-2 text-sm">
+              Senha no cofre fiscal (cifrada):{" "}
+              {vault.defined ? (
+                <span>
+                  <Badge tone={vault.readable ? "good" : "bad"}>{vault.readable ? "guardada" : "ilegível — grave de novo"}</Badge> {vault.scope === "company" && branch ? "(da empresa)" : ""} {vault.sealedAt ? `em ${formatDateTime(vault.sealedAt)}` : ""}
+                  {canCfgCert && <span className="ml-2 inline-block align-middle"><ActionButton action={removeCertPasswordAction.bind(null, branch ? "branch" : "company")} label="Remover do cofre" confirm="Remover a senha do cofre? O caminho SEFAZ direto deixa de assinar até uma nova senha ser gravada." /></span>}
+                </span>
+              ) : (
+                <Badge tone="warn">não guardada</Badge>
+              )}
+            </p>
           </Card>
           {canEdit && (
             <Card title="Carregar/renovar certificado (.pfx)">
               <ActionForm action={uploadCertificateAction} className="space-y-3" resetOnSuccess>
                 <input type="hidden" name="scope" value={branch ? "branch" : "company"} />
                 <Field label="Arquivo .pfx/.p12" required><Input type="file" name="file" accept=".pfx,.p12" required /></Field>
-                <Field label="Senha do certificado" hint="Usada só agora para ler titular e validade — não é gravada." required><Input type="password" name="password" autoComplete="off" required /></Field>
-                <Field label="Variável de ambiente que guarda a senha" hint="Somente o NOME é gravado (ex.: CERT_A1_SENHA)." required><Input name="passwordRef" defaultValue={cfg?.certificate?.passwordRef ?? "CERT_A1_SENHA"} required /></Field>
+                <Field label="Senha do certificado" hint="Lê titular e validade. Com a opção abaixo, fica guardada cifrada; sem ela, não é gravada." required><Input type="password" name="password" autoComplete="off" required /></Field>
+                <Checkbox name="sealPassword" label="Guardar a senha cifrada no cofre fiscal desta empresa (necessário para o SEFAZ direto; dispensa variável na Vercel)" defaultChecked />
+                <Field label="Variável de ambiente que guarda a senha (opcional com o cofre)" hint="Somente o NOME é gravado (ex.: CERT_A1_SENHA)."><Input name="passwordRef" defaultValue={cfg?.certificate?.passwordRef ?? "CERT_A1_SENHA"} /></Field>
                 <div className="flex justify-end">{submit("Ler e salvar certificado")}</div>
               </ActionForm>
             </Card>
@@ -290,12 +309,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                 <input type="hidden" name="section" value="connection" />
                 <input type="hidden" name="scope" value={branch ? "branch" : "company"} />
                 <FormGrid cols={2}>
-                  <Field label="Provedor"><Select name="provider" defaultValue={cfg.provider ?? "simulated"} options={[{ value: "focusnfe", label: "Focus NFe" }, { value: "simulated", label: "Simulação (sem validade fiscal)" }]} /></Field>
+                  <Field label="Provedor"><Select name="provider" defaultValue={cfg.provider ?? "simulated"} options={[{ value: "focusnfe", label: "Focus NFe" }, { value: "simulated", label: "Simulação (sem validade fiscal)" }, { value: "sefaz", label: "SEFAZ direto (sem custo de provedor)" }]} /></Field>
                   <Field label="Ambiente" hint="Homologação e produção são contextos distintos no provedor."><Select name="environment" defaultValue={cfg.environment ?? "homologacao"} options={[{ value: "homologacao", label: "Homologação (testes)" }, { value: "producao", label: "Produção (validade fiscal)" }]} /></Field>
                   <Field label="Variável de ambiente do token" hint={<span>Somente o NOME. {cfg.tokenRef ? <RefBadge problem={tokenProblem} defined={Boolean(tokenDefined)} /> : null}</span>}><Input name="tokenRef" defaultValue={cfg.tokenRef ?? "FOCUSNFE_TOKEN"} /></Field>
                   <Field label="CSC da NFC-e — ID (idToken)"><Input name="cscId" defaultValue={cfg.cscId ?? ""} /></Field>
                   <Field label="CSC da NFC-e — variável do código" hint={<span>Somente o NOME. {cfg.cscTokenRef ? <RefBadge problem={cscProblem} defined={Boolean(cscDefined)} definedLabel="definida" missingLabel="não definida" /> : null}</span>}><Input name="cscTokenRef" defaultValue={cfg.cscTokenRef ?? "NFCE_CSC"} /></Field>
                 </FormGrid>
+                {cfg.provider === "sefaz" && (
+                  <Notice tone="info">
+                    SEFAZ direto: a NF-e é assinada com o certificado A1 desta empresa e enviada à SEFAZ da UF do emitente, sem provedor pago. O token da Focus fica guardado
+                    para consultar e cancelar as notas já emitidas por ela. Fase atual: NF-e em homologação; NFC-e, cancelamento, CC-e, inutilização e produção entram nas
+                    próximas fases. Endereços dos web services: {WEBSERVICES_SOURCE.date}.
+                  </Notice>
+                )}
                 {canEdit && <div className="flex justify-end gap-2">{discard}{submit("Salvar conexão")}</div>}
               </ActionForm>
             ) : (

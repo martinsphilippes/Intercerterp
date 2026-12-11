@@ -1,0 +1,1883 @@
+{
+  "_source": "NFePHP sped-nfe (storage/wsnfe_4.00_mod55.xml, wsnfe_4.00_mod65.xml, autorizadores.json), branch master; Portal Nacional da NF-e indisponível (HTTP 503) na data da geração",
+  "_date": "2026-12-11",
+  "_notice": "Conferir com o Portal Nacional da NF-e antes de cada publicação. Gerado por scripts/fiscal/build-sefaz-endpoints.mjs.",
+  "authorizers": {
+    "55": {
+      "AC": "SVRS",
+      "AL": "SVRS",
+      "AM": "AM",
+      "AP": "SVRS",
+      "BA": "BA",
+      "CE": "SVRS",
+      "DF": "SVRS",
+      "ES": "SVRS",
+      "GO": "GO",
+      "MA": "SVAN",
+      "MG": "MG",
+      "MS": "MS",
+      "MT": "MT",
+      "PA": "SVRS",
+      "PB": "SVRS",
+      "PE": "PE",
+      "PI": "SVRS",
+      "PR": "PR",
+      "RJ": "SVRS",
+      "RN": "SVRS",
+      "RO": "SVRS",
+      "RR": "SVRS",
+      "RS": "RS",
+      "SC": "SVRS",
+      "SE": "SVRS",
+      "SP": "SP",
+      "TO": "SVRS"
+    },
+    "65": {
+      "AC": "SVRS",
+      "AL": "SVRS",
+      "AM": "AM",
+      "AP": "SVRS",
+      "BA": "SVRS",
+      "CE": "SVRS",
+      "DF": "SVRS",
+      "ES": "SVRS",
+      "GO": "GO",
+      "MA": "SVRS",
+      "MG": "MG",
+      "MS": "MS",
+      "MT": "MT",
+      "PA": "SVRS",
+      "PB": "SVRS",
+      "PE": "SVRS",
+      "PI": "SVRS",
+      "PR": "PR",
+      "RJ": "SVRS",
+      "RN": "SVRS",
+      "RO": "SVRS",
+      "RR": "SVRS",
+      "RS": "RS",
+      "SC": "SVRS",
+      "SE": "SVRS",
+      "SP": "SP",
+      "TO": "SVRS"
+    }
+  },
+  "services": {
+    "55": {
+      "AM": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://homnfe.sefaz.am.gov.br/services2/services/NfeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://homnfe.sefaz.am.gov.br/services2/services/NfeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://homnfe.sefaz.am.gov.br/services2/services/NfeConsulta4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://homnfe.sefaz.am.gov.br/services2/services/NfeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://homnfe.sefaz.am.gov.br/services2/services/RecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://homnfe.sefaz.am.gov.br/services2/services/NfeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe.sefaz.am.gov.br/services2/services/NfeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe.sefaz.am.gov.br/services2/services/NfeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe.sefaz.am.gov.br/services2/services/NfeConsulta4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe.sefaz.am.gov.br/services2/services/NfeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe.sefaz.am.gov.br/services2/services/RecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe.sefaz.am.gov.br/services2/services/NfeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "AN": {
+        "homologacao": {
+          "RecepcaoEvento": {
+            "url": "https://hom1.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          }
+        },
+        "producao": {
+          "RecepcaoEvento": {
+            "url": "https://www.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          }
+        }
+      },
+      "BA": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://hnfe.sefaz.ba.gov.br/webservices/NFeAutorizacao4/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://hnfe.sefaz.ba.gov.br/webservices/NFeRetAutorizacao4/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://hnfe.sefaz.ba.gov.br/webservices/NFeConsultaProtocolo4/NFeConsultaProtocolo4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://hnfe.sefaz.ba.gov.br/webservices/NFeStatusServico4/NFeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://hnfe.sefaz.ba.gov.br/webservices/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://hnfe.sefaz.ba.gov.br/webservices/NFeInutilizacao4/NFeInutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe.sefaz.ba.gov.br/webservices/NFeAutorizacao4/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe.sefaz.ba.gov.br/webservices/NFeRetAutorizacao4/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe.sefaz.ba.gov.br/webservices/NFeConsultaProtocolo4/NFeConsultaProtocolo4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe.sefaz.ba.gov.br/webservices/NFeStatusServico4/NFeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe.sefaz.ba.gov.br/webservices/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe.sefaz.ba.gov.br/webservices/NFeInutilizacao4/NFeInutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "GO": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://homolog.sefaz.go.gov.br/nfe/services/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://homolog.sefaz.go.gov.br/nfe/services/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://homolog.sefaz.go.gov.br/nfe/services/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://homolog.sefaz.go.gov.br/nfe/services/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://homolog.sefaz.go.gov.br/nfe/services/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://homolog.sefaz.go.gov.br/nfe/services/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe.sefaz.go.gov.br/nfe/services/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe.sefaz.go.gov.br/nfe/services/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe.sefaz.go.gov.br/nfe/services/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe.sefaz.go.gov.br/nfe/services/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe.sefaz.go.gov.br/nfe/services/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe.sefaz.go.gov.br/nfe/services/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "MG": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://hnfe.fazenda.mg.gov.br/nfe2/services/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://hnfe.fazenda.mg.gov.br/nfe2/services/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://hnfe.fazenda.mg.gov.br/nfe2/services/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://hnfe.fazenda.mg.gov.br/nfe2/services/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://hnfe.fazenda.mg.gov.br/nfe2/services/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://hnfe.fazenda.mg.gov.br/nfe2/services/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe.fazenda.mg.gov.br/nfe2/services/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe.fazenda.mg.gov.br/nfe2/services/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe.fazenda.mg.gov.br/nfe2/services/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe.fazenda.mg.gov.br/nfe2/services/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe.fazenda.mg.gov.br/nfe2/services/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe.fazenda.mg.gov.br/nfe2/services/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "MS": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://hom.nfe.sefaz.ms.gov.br/ws/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://hom.nfe.sefaz.ms.gov.br/ws/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://hom.nfe.sefaz.ms.gov.br/ws/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://hom.nfe.sefaz.ms.gov.br/ws/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://hom.nfe.sefaz.ms.gov.br/ws/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://hom.nfe.sefaz.ms.gov.br/ws/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe.sefaz.ms.gov.br/ws/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe.sefaz.ms.gov.br/ws/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe.sefaz.ms.gov.br/ws/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe.sefaz.ms.gov.br/ws/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe.sefaz.ms.gov.br/ws/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe.sefaz.ms.gov.br/ws/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "MT": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://homologacao.sefaz.mt.gov.br/nfews/v2/services/NfeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://homologacao.sefaz.mt.gov.br/nfews/v2/services/NfeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://homologacao.sefaz.mt.gov.br/nfews/v2/services/NfeConsulta4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://homologacao.sefaz.mt.gov.br/nfews/v2/services/NfeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://homologacao.sefaz.mt.gov.br/nfews/v2/services/RecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://homologacao.sefaz.mt.gov.br/nfews/v2/services/NfeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe.sefaz.mt.gov.br/nfews/v2/services/NfeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe.sefaz.mt.gov.br/nfews/v2/services/NfeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe.sefaz.mt.gov.br/nfews/v2/services/NfeConsulta4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe.sefaz.mt.gov.br/nfews/v2/services/NfeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe.sefaz.mt.gov.br/nfews/v2/services/RecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe.sefaz.mt.gov.br/nfews/v2/services/NfeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "PE": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://nfehomolog.sefaz.pe.gov.br/nfe-service/services/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfehomolog.sefaz.pe.gov.br/nfe-service/services/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfehomolog.sefaz.pe.gov.br/nfe-service/services/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfehomolog.sefaz.pe.gov.br/nfe-service/services/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfehomolog.sefaz.pe.gov.br/nfe-service/services/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfehomolog.sefaz.pe.gov.br/nfe-service/services/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe.sefaz.pe.gov.br/nfe-service/services/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe.sefaz.pe.gov.br/nfe-service/services/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe.sefaz.pe.gov.br/nfe-service/services/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe.sefaz.pe.gov.br/nfe-service/services/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe.sefaz.pe.gov.br/nfe-service/services/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe.sefaz.pe.gov.br/nfe-service/services/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "PR": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://homologacao.nfe.sefa.pr.gov.br/nfe/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://homologacao.nfe.sefa.pr.gov.br/nfe/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacao",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://homologacao.nfe.sefa.pr.gov.br/nfe/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://homologacao.nfe.sefa.pr.gov.br/nfe/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://homologacao.nfe.sefa.pr.gov.br/nfe/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://homologacao.nfe.sefa.pr.gov.br/nfe/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe.sefa.pr.gov.br/nfe/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe.sefa.pr.gov.br/nfe/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacao",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe.sefa.pr.gov.br/nfe/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe.sefa.pr.gov.br/nfe/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe.sefa.pr.gov.br/nfe/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe.sefa.pr.gov.br/nfe/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "RS": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe-homologacao.sefazrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe-homologacao.sefazrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe-homologacao.sefazrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe-homologacao.sefazrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe-homologacao.sefazrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe-homologacao.sefazrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe.sefazrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe.sefazrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe.sefazrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe.sefazrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe.sefazrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe.sefazrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "SP": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://homologacao.nfe.fazenda.sp.gov.br/ws/nfeautorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://homologacao.nfe.fazenda.sp.gov.br/ws/nferetautorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://homologacao.nfe.fazenda.sp.gov.br/ws/nfeconsultaprotocolo4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://homologacao.nfe.fazenda.sp.gov.br/ws/nfestatusservico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://homologacao.nfe.fazenda.sp.gov.br/ws/nferecepcaoevento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://homologacao.nfe.fazenda.sp.gov.br/ws/nfeinutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe.fazenda.sp.gov.br/ws/nfeautorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe.fazenda.sp.gov.br/ws/nferetautorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe.fazenda.sp.gov.br/ws/nfeconsultaprotocolo4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe.fazenda.sp.gov.br/ws/nfestatusservico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe.fazenda.sp.gov.br/ws/nferecepcaoevento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe.fazenda.sp.gov.br/ws/nfeinutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "SVAN": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://hom.sefazvirtual.fazenda.gov.br/NFeAutorizacao4/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://hom.sefazvirtual.fazenda.gov.br/NFeRetAutorizacao4/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://hom.sefazvirtual.fazenda.gov.br/NFeConsultaProtocolo4/NFeConsultaProtocolo4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://hom.sefazvirtual.fazenda.gov.br/NFeStatusServico4/NFeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://hom.sefazvirtual.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://hom.sefazvirtual.fazenda.gov.br/NFeInutilizacao4/NFeInutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://www.sefazvirtual.fazenda.gov.br/NFeAutorizacao4/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://www.sefazvirtual.fazenda.gov.br/NFeRetAutorizacao4/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://www.sefazvirtual.fazenda.gov.br/NFeConsultaProtocolo4/NFeConsultaProtocolo4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://www.sefazvirtual.fazenda.gov.br/NFeStatusServico4/NFeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://www.sefazvirtual.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://www.sefazvirtual.fazenda.gov.br/NFeInutilizacao4/NFeInutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "SVRS": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe-homologacao.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe-homologacao.svrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe-homologacao.svrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe-homologacao.svrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe-homologacao.svrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe-homologacao.svrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe.svrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe.svrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe.svrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe.svrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe.svrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "SVCAN": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://hom.sefazvirtual.fazenda.gov.br/NFeAutorizacao4/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://hom.sefazvirtual.fazenda.gov.br/NFeRetAutorizacao4/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://hom.sefazvirtual.fazenda.gov.br/NFeConsultaProtocolo4/NFeConsultaProtocolo4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://hom.sefazvirtual.fazenda.gov.br/NFeStatusServico4/NFeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://hom.sefazvirtual.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://hom.sefazvirtual.fazenda.gov.br/NFeInutilizacao4/NFeInutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://www.sefazvirtual.fazenda.gov.br/NFeAutorizacao4/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://www.sefazvirtual.fazenda.gov.br/NFeRetAutorizacao4/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://www.sefazvirtual.fazenda.gov.br/NFeConsultaProtocolo4/NFeConsultaProtocolo4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://www.sefazvirtual.fazenda.gov.br/NFeStatusServico4/NFeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://www.sefazvirtual.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://www.sefazvirtual.fazenda.gov.br/NFeInutilizacao4/NFeInutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "SVCRS": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe-homologacao.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe-homologacao.svrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe-homologacao.svrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe-homologacao.svrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe-homologacao.svrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe-homologacao.svrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe.svrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe.svrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe.svrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe.svrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe.svrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      }
+    },
+    "65": {
+      "AM": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://homnfce.sefaz.am.gov.br/nfce-services/services/NfeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://homnfce.sefaz.am.gov.br/nfce-services/services/NfeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://homnfce.sefaz.am.gov.br/nfce-services/services/NfeConsulta4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://homnfce.sefaz.am.gov.br/nfce-services/services/NfeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://homnfce.sefaz.am.gov.br/nfce-services/services/RecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://homnfce.sefaz.am.gov.br/nfce-services/services/NfeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfce.sefaz.am.gov.br/nfce-services/services/NfeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfce.sefaz.am.gov.br/nfce-services/services/NfeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfce.sefaz.am.gov.br/nfce-services/services/NfeConsulta4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfce.sefaz.am.gov.br/nfce-services/services/NfeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfce.sefaz.am.gov.br/nfce-services/services/RecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfce.sefaz.am.gov.br/nfce-services/services/NfeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "GO": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://homolog.sefaz.go.gov.br/nfe/services/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://homolog.sefaz.go.gov.br/nfe/services/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://homolog.sefaz.go.gov.br/nfe/services/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://homolog.sefaz.go.gov.br/nfe/services/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://homolog.sefaz.go.gov.br/nfe/services/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://homolog.sefaz.go.gov.br/nfe/services/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfe.sefaz.go.gov.br/nfe/services/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfe.sefaz.go.gov.br/nfe/services/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfe.sefaz.go.gov.br/nfe/services/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfe.sefaz.go.gov.br/nfe/services/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfe.sefaz.go.gov.br/nfe/services/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfe.sefaz.go.gov.br/nfe/services/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "MG": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://hnfce.fazenda.mg.gov.br/nfce/services/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://hnfce.fazenda.mg.gov.br/nfce/services/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://hnfce.fazenda.mg.gov.br/nfce/services/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://hnfce.fazenda.mg.gov.br/nfce/services/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://hnfce.fazenda.mg.gov.br/nfce/services/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://hnfce.fazenda.mg.gov.br/nfce/services/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfce.fazenda.mg.gov.br/nfce/services/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfce.fazenda.mg.gov.br/nfce/services/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfce.fazenda.mg.gov.br/nfce/services/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfce.fazenda.mg.gov.br/nfce/services/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfce.fazenda.mg.gov.br/nfce/services/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfce.fazenda.mg.gov.br/nfce/services/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "MT": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeConsulta4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://homologacao.sefaz.mt.gov.br/nfcews/services/RecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfce.sefaz.mt.gov.br/nfcews/services/NfeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfce.sefaz.mt.gov.br/nfcews/services/NfeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfce.sefaz.mt.gov.br/nfcews/services/NfeConsulta4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfce.sefaz.mt.gov.br/nfcews/services/NfeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfce.sefaz.mt.gov.br/nfcews/services/RecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfce.sefaz.mt.gov.br/nfcews/services/NfeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "MS": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://hom.nfce.sefaz.ms.gov.br/ws/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://hom.nfce.sefaz.ms.gov.br/ws/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://hom.nfce.sefaz.ms.gov.br/ws/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://hom.nfce.sefaz.ms.gov.br/ws/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://hom.nfce.sefaz.ms.gov.br/ws/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://hom.nfce.sefaz.ms.gov.br/ws/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfce.sefaz.ms.gov.br/ws/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfce.sefaz.ms.gov.br/ws/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfce.sefaz.ms.gov.br/ws/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfce.sefaz.ms.gov.br/ws/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfce.sefaz.ms.gov.br/ws/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfce.sefaz.ms.gov.br/ws/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "PR": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfce.sefa.pr.gov.br/nfce/NFeAutorizacao4",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfce.sefa.pr.gov.br/nfce/NFeRetAutorizacao4",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacao",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfce.sefa.pr.gov.br/nfce/NFeConsultaProtocolo4",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfce.sefa.pr.gov.br/nfce/NFeStatusServico4",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfce.sefa.pr.gov.br/nfce/NFeRecepcaoEvento4",
+            "operation": "NFeRecepcaoEvento",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfce.sefa.pr.gov.br/nfce/NFeInutilizacao4",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "RS": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://nfce-homologacao.sefazrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfce-homologacao.sefazrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfce-homologacao.sefazrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfce-homologacao.sefazrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfce-homologacao.sefazrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfce-homologacao.sefazrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfce.sefazrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfce.sefazrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfce.sefazrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfce.sefazrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfce.sefazrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfce.sefazrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "SP": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://homologacao.nfce.fazenda.sp.gov.br/ws/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://homologacao.nfce.fazenda.sp.gov.br/ws/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://homologacao.nfce.fazenda.sp.gov.br/ws/NFeConsultaProtocolo4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://homologacao.nfce.fazenda.sp.gov.br/ws/NFeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://homologacao.nfce.fazenda.sp.gov.br/ws/NFeRecepcaoEvento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://homologacao.nfce.fazenda.sp.gov.br/ws/NFeInutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfce.fazenda.sp.gov.br/ws/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfce.fazenda.sp.gov.br/ws/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfce.fazenda.sp.gov.br/ws/NFeConsultaProtocolo4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfce.fazenda.sp.gov.br/ws/NFeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfce.fazenda.sp.gov.br/ws/NFeRecepcaoEvento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfce.fazenda.sp.gov.br/ws/NFeInutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      },
+      "SVRS": {
+        "homologacao": {
+          "NfeAutorizacao": {
+            "url": "https://nfce-homologacao.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfce-homologacao.svrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfce-homologacao.svrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfce-homologacao.svrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfce-homologacao.svrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfce-homologacao.svrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        },
+        "producao": {
+          "NfeAutorizacao": {
+            "url": "https://nfce.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx",
+            "operation": "NFeAutorizacao4",
+            "method": "nfeAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeRetAutorizacao": {
+            "url": "https://nfce.svrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx",
+            "operation": "NFeRetAutorizacao4",
+            "method": "nfeRetAutorizacaoLote",
+            "version": "4.00"
+          },
+          "NfeConsultaProtocolo": {
+            "url": "https://nfce.svrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx",
+            "operation": "NFeConsultaProtocolo4",
+            "method": "nfeConsultaNF",
+            "version": "4.00"
+          },
+          "NfeStatusServico": {
+            "url": "https://nfce.svrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx",
+            "operation": "NFeStatusServico4",
+            "method": "nfeStatusServicoNF",
+            "version": "4.00"
+          },
+          "RecepcaoEvento": {
+            "url": "https://nfce.svrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx",
+            "operation": "NFeRecepcaoEvento4",
+            "method": "nfeRecepcaoEvento",
+            "version": "1.00"
+          },
+          "NfeInutilizacao": {
+            "url": "https://nfce.svrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx",
+            "operation": "NFeInutilizacao4",
+            "method": "nfeInutilizacaoNF",
+            "version": "4.00"
+          }
+        }
+      }
+    }
+  }
+}

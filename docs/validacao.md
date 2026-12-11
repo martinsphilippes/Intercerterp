@@ -58,6 +58,7 @@ Data da validação: 06/10/2026. Este documento registra **o que foi executado e
 Observações:
 - Cenário 6: Pix confirmado/pendente/falha validado com o provedor de **simulação** (rotulado) e contrato do Mercado Pago com servidor falso; nenhuma cobrança real foi emitida.
 - Cenário 13: autorização SEFAZ real **não** foi executada (sem token Focus); os estados vêm do provedor de simulação rotulado e do contrato da Focus contra servidor falso.
+- Cenário 13 (11/12/2026, caminho SEFAZ direto, fase 1): contrato do provedor `sefaz` contra uma SEFAZ falsa com TLS mútuo (`tests/sefaz-provider.test.ts`): status do serviço, autorização com assinatura conferida por biblioteca independente, rejeição → correção → XML novo, queda de conexão depois da autorização → consulta → reenvio do mesmo XML → duplicidade → uma nota só, troca de provedor sem perder consulta/cancelamento, produção bloqueada, cofre sem segredo em claro. **Homologação real na SEFAZ-SP: pendente** (depende do certificado A1 da empresa piloto; roteiro em `docs/fiscal/sefaz-direto.md` §9).
 - Cenário 18: backup real gerado no Appwrite local (1.264 registros / 28 arquivos, SHA-256 verificado) e restaurado em base nova; os testes automatizados repetem a geração, a adulteração detectada e a retenção.
 
 ## 4. Revisão adversarial e correções

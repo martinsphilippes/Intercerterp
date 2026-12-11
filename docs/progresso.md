@@ -198,3 +198,15 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
   "módulo indisponível" e "Solicitar contratação" seguem a unidade (correção 17, com teste).
 - [ ] Fase B: tirar e esconder funções de dentro das unidades (prioridade marcada pelos validadores na planilha).
 - [ ] Credenciais de produção depois da aprovação, as três sem lista.
+
+## Emissão sem custo de provedor — SEFAZ direto, fase 1 (11/12)
+
+- [x] Decisões do titular: segredos cifrados por empresa (cofre fiscal), UF piloto SP, um PR por fase.
+- [x] Provedor `sefaz` (NF-e 55): XML 4.00 a partir do payload da Focus, chave com DV, assinatura XMLDSig, SOAP 1.2 com
+  TLS mútuo e cadeia ICP-Brasil, autorização/recibo/consulta/status, idempotência por chave, nfeProc guardado.
+- [x] Cofre fiscal (`fiscal_secrets`) e opção "guardar a senha cifrada" no envio do certificado.
+- [x] Registro só aditivo (provedores, catálogo de integrações, tela); Focus e Simulação inalterados; nenhum teste
+  existente alterado.
+- [x] Testes: 13 unitários e 7 de contrato com servidor SOAP falso (TLS mútuo), também no Postgres; suíte inteira verde.
+- [ ] Homologação real na SEFAZ-SP (certificado da empresa piloto) e fases 2 a 5 (`docs/fiscal/sefaz-direto.md` §10).
+
