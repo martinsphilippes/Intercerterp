@@ -156,7 +156,7 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
   - 1033/1033 testes (memória), dos quais 50 são novos;
   - 1033/1033 também na suíte inteira sobre o Postgres;
   - typecheck, lint e build limpos.
-- [ ] Pendente: tabela de catálogo inicial do titular (não recebida), homologação com Postgres no ambiente de homologação (a local, em memória, foi feita) e credencial `INTEROS_CLIENTS` em produção.
+- [ ] Pendente: tabela de catálogo inicial do titular (não recebida), homologação com Postgres no ambiente de homologação (a local, em memória, foi feita) e credencial `INTEROS_CLIENTS` em produção (superado: o registro passou a ser `INTEROS_CREDENCIAIS`, homologado em 27/11; ver "Integração Interos unificada").
 
 ## Modularização integral — Fases 6 a 10 (26/11)
 
@@ -175,7 +175,7 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
 - [x] Verificação: suíte completa verde em memória; testes de licença, habilitação e catálogo v2 também no Postgres; typecheck e lint limpos.
 - [ ] Pendente:
   - ~~tela da regra "perfil por cargo"~~ (feita em 11/12: Parâmetros + opção no cadastro de usuário);
-  - configurar `INTEROS_*` e homologar com o Interos real;
+  - ~~configurar `INTEROS_*` e homologar com o Interos real~~ (feito na integração unificada, 27/11: `INTEROS_CREDENCIAIS`, `INTEROS_EVENTS_URL` e `INTEROS_OUTBOUND_SECRET`);
   - homologar Focus/SEFAZ e Banco Intercert.
 
 ## Integração Interos unificada — pendências do Interos (26/11)
