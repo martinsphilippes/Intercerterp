@@ -27,6 +27,8 @@ import { buildNfeXml, NFE_NS, NfeXmlError, nfeText, type Emitter, type Responsib
  * (conexão não estabelecida, ou 108/109 serviço paralisado), a NFC-e é emitida off-line com nova chave e transmitida
  * depois, automaticamente, pela consulta do serviço fiscal (resultado "processando" + contingência, como na Focus).
  *
+ * Fase 4: NFS-e — delegada ao provedor NFS-e Padrão Nacional (Sefin Nacional, DPS), com o mesmo A1 e cofre.
+ *
  * Eventos e inutilização seguem a mesma regra de idempotência: o pedido assinado e o envio ficam gravados no estado
  * ANTES da transmissão; depois de um tempo esgotado, consulta-se a SEFAZ (eventos) ou reenvia-se o MESMO pedido
  * (inutilização — a SEFAZ responde 563 quando a faixa já foi inutilizada) — nunca dois eventos para o mesmo pedido.
@@ -40,9 +42,11 @@ import { buildNfeXml, NFE_NS, NfeXmlError, nfeText, type Emitter, type Responsib
 /** Produção liberada só depois da homologação real (fase 5). Até lá, o provedor recusa o ambiente de produção. */
 export const SEFAZ_PRODUCTION_RELEASED = false;
 
-const PHASE_MSG: Record<string, string> = {
-  nfse: "NFS-e não é emitida pelo provedor SEFAZ direto: use o provedor NFS-e Padrão Nacional (fase 4), Focus NFe ou Simulação.",
-};
+/** NFS-e: o caminho SEFAZ direto emite pelo padrão nacional (Sefin Nacional), com o mesmo A1 e cofre — ver nfse-nacional. */
+async function nfseNacional(store: Store, cfg: Doc, deps: SefazDeps): Promise<FiscalProvider> {
+  const { NfseNacionalProvider } = await import("../nfse-nacional/provider");
+  return new NfseNacionalProvider(store, cfg, { credentials: deps.credentials, now: deps.now });
+}
 
 export interface SefazDeps {
   transport?: SoapTransport;
@@ -252,7 +256,7 @@ export class SefazProvider implements FiscalProvider {
   // ───────────────────────────── contrato FiscalProvider
 
   async send(model: FiscalModel, ref: string, payload: Record<string, any>): Promise<ProviderResult> {
-    if (model === "nfse") return { status: "error", statusCode: "FASE", message: PHASE_MSG.nfse };
+    if (model === "nfse") return (await nfseNacional(this.store, this.cfg, this.deps)).send(model, ref, payload);
     if (this.environment === "producao" && !SEFAZ_PRODUCTION_RELEASED)
       return { status: "error", statusCode: "HOMOLOGACAO", message: "SEFAZ direto em produção só depois da homologação real aprovada. Use o ambiente de homologação nesta filial." };
     let st: State | null = null;
@@ -391,7 +395,7 @@ export class SefazProvider implements FiscalProvider {
   }
 
   async query(model: FiscalModel, ref: string): Promise<ProviderResult> {
-    if (model === "nfse") return { status: "error", statusCode: "FASE", message: PHASE_MSG.nfse };
+    if (model === "nfse") return (await nfseNacional(this.store, this.cfg, this.deps)).query(model, ref);
     try {
       let st = await this.load(ref);
       if (!st) return { status: "error", statusCode: "404", httpStatus: 404, message: "Referência nunca transmitida pelo caminho SEFAZ direto." };
@@ -437,7 +441,7 @@ export class SefazProvider implements FiscalProvider {
   }
 
   async cancel(model: FiscalModel, ref: string, justification: string): Promise<ProviderResult> {
-    if (model === "nfse") return { status: "error", statusCode: "FASE", message: PHASE_MSG.nfse };
+    if (model === "nfse") return (await nfseNacional(this.store, this.cfg, this.deps)).cancel(model, ref, justification);
     try {
       let st = await this.load(ref);
       if (!st) return { status: "error", statusCode: "404", httpStatus: 404, message: "Referência nunca transmitida pelo caminho SEFAZ direto." };
@@ -589,6 +593,7 @@ export class SefazProvider implements FiscalProvider {
 
   /** XML autorizado (nfeProc) guardado no estado; o service copia para o armazenamento de arquivos do ERP. */
   async download(path: string): Promise<Buffer> {
+    if (path.startsWith("nfsen:")) return (await nfseNacional(this.store, this.cfg, this.deps)).download(path);
     if (!path.startsWith("sefaz:")) throw new Error("Arquivo fiscal desconhecido para o caminho SEFAZ direto.");
     const d = await this.store.get("fiscal_sefaz_state", stateId(path.slice(6)));
     const st = d && d.companyId === this.cfg.companyId ? (d as State) : null;

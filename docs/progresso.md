@@ -212,5 +212,8 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
   qualquer reenvio; DANFE do ERP com tarja de homologação; fim da cópia dupla do XML (`docs/fiscal/sefaz-direto.md` §11).
 - [x] Fase 3: NFC-e direto na SEFAZ com QR Code v2/v3 conforme a UF, CSC no cofre, cancelamento, inutilização e
   contingência off-line segura (só quando é certo que a SEFAZ não recebeu o pedido) (`docs/fiscal/sefaz-direto.md` §12).
-- [ ] Homologação real na SEFAZ-SP (certificado da empresa piloto) e fases 4 e 5 (`docs/fiscal/sefaz-direto.md` §10).
+- [x] Fase 4: NFS-e Padrão Nacional direto na Sefin Nacional (provedor `nfse_nacional`, ou a NFS-e do próprio SEFAZ
+  direto): DPS v1.01 assinada e validada no XSD oficial, consulta pela DPS antes de reenviar, cancelamento e101101,
+  DANFSe do ERP (`docs/fiscal/sefaz-direto.md` §13).
+- [ ] Homologação real (SEFAZ-SP e produção restrita da NFS-e) e liberação do catálogo — fase 5 (`docs/fiscal/sefaz-direto.md` §10).
 

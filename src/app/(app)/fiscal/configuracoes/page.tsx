@@ -20,6 +20,7 @@ import { certificateDaysLeft, CRT_LABEL, issuerChecklist, numberingStatus, REGIM
 import { deleteTaxGroupAction, saveCompleteSettingsAction, saveConfigAction, saveIssuerAction, saveNatureAction, saveReformAdherenceAction, saveSimplesCreditAction, saveTaxGroupAction, setNumberAction, testConnectionAction, uploadCertificateAction, removeCertPasswordAction, saveCscAction, removeCscAction } from "../actions";
 import { fiscalSecretStatus } from "@/domain/fiscal/sefaz/secrets";
 import { WEBSERVICES_SOURCE } from "@/domain/fiscal/sefaz/endpoints";
+import { ENDPOINTS_SOURCE as NFSEN_SOURCE } from "@/domain/fiscal/nfse-nacional/rest";
 import { featureOn } from "@/lib/server/features";
 import { CompleteGroupFields, NatureGroupField, ReformGroupFields } from "../../produtos/cadastros/aux-forms";
 import { getSetting } from "@/lib/core/settings";
@@ -95,7 +96,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       />
       <p className="mb-3 text-xs text-slate-500">{scopeNote}</p>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Ambiente de emissão" value={envLabel} hint={cfg?.provider === "focusnfe" ? "Focus NFe" : cfg?.provider === "sefaz" ? "SEFAZ direto (sem custo de provedor)" : cfg?.provider === "simulated" ? "Documentos sem validade fiscal" : "Defina o provedor"} href="/fiscal/configuracoes?tab=conexao" tone={cfg?.provider === "simulated" ? "warn" : "default"} />
+        <Stat label="Ambiente de emissão" value={envLabel} hint={cfg?.provider === "focusnfe" ? "Focus NFe" : cfg?.provider === "sefaz" ? "SEFAZ direto (sem custo de provedor)" : cfg?.provider === "nfse_nacional" ? "NFS-e Padrão Nacional (sem custo de provedor)" : cfg?.provider === "simulated" ? "Documentos sem validade fiscal" : "Defina o provedor"} href="/fiscal/configuracoes?tab=conexao" tone={cfg?.provider === "simulated" ? "warn" : "default"} />
         <Stat label="Certificado digital" value={!cfg?.certificate ? "Não carregado" : days! < 0 ? "A1 vencido" : "A1 válido"} hint={cfg?.certificate ? `Expira em ${formatDate(cfg.certificate.validTo)} (${days} dia(s))` : "Necessário no provedor para assinatura"} href="/fiscal/configuracoes?tab=certificado" tone={!cfg?.certificate ? "warn" : days! < 0 ? "bad" : days! <= 30 ? "warn" : "good"} />
         <Stat label="Documentos ativos" value={`${enabledDocs.length} de 3`} hint={enabledDocs.join(", ") || "Nenhum habilitado"} href="/fiscal/configuracoes?tab=documentos" />
         <Stat label="Última verificação" value={cfg?.lastTestAt ? formatDateTime(cfg.lastTestAt) : "Nunca"} hint={cfg?.lastTestAt ? (cfg.lastTestResult ?? "—") : "Sem teste registrado — execute o teste de conexão"} href="/fiscal/configuracoes?tab=conexao" tone={["operational", "simulated"].includes(measuredStatus(cfg)) ? "good" : measuredStatus(cfg) === "error" ? "bad" : "warn"} />
@@ -171,8 +172,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
               <p className="text-sm text-slate-500">Nenhum certificado carregado nesta configuração.</p>
             )}
             <p className="mt-3 text-xs text-slate-500">
-              {cfg?.provider === "sefaz"
-                ? "No caminho SEFAZ direto, o próprio sistema assina cada documento com este certificado; a validade é monitorada (alerta automático 30 e 7 dias antes)."
+              {cfg?.provider === "sefaz" || cfg?.provider === "nfse_nacional"
+                ? "Nos caminhos sem provedor (SEFAZ direto e NFS-e Padrão Nacional), o próprio sistema assina cada documento com este certificado; a validade é monitorada (alerta automático 30 e 7 dias antes)."
                 : "A assinatura dos documentos é feita pelo provedor (Focus NFe) com o certificado cadastrado no painel dele; aqui o sistema guarda a cópia e monitora a validade (alerta automático 30 e 7 dias antes)."}
             </p>
             <p className="mt-2 text-sm">
@@ -310,7 +311,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                 <input type="hidden" name="section" value="connection" />
                 <input type="hidden" name="scope" value={branch ? "branch" : "company"} />
                 <FormGrid cols={2}>
-                  <Field label="Provedor"><Select name="provider" defaultValue={cfg.provider ?? "simulated"} options={[{ value: "focusnfe", label: "Focus NFe" }, { value: "simulated", label: "Simulação (sem validade fiscal)" }, { value: "sefaz", label: "SEFAZ direto (sem custo de provedor)" }]} /></Field>
+                  <Field label="Provedor"><Select name="provider" defaultValue={cfg.provider ?? "simulated"} options={[{ value: "focusnfe", label: "Focus NFe" }, { value: "simulated", label: "Simulação (sem validade fiscal)" }, { value: "sefaz", label: "SEFAZ direto (sem custo de provedor)" }, { value: "nfse_nacional", label: "NFS-e Padrão Nacional (sem custo de provedor)" }]} /></Field>
                   <Field label="Ambiente" hint="Homologação e produção são contextos distintos no provedor."><Select name="environment" defaultValue={cfg.environment ?? "homologacao"} options={[{ value: "homologacao", label: "Homologação (testes)" }, { value: "producao", label: "Produção (validade fiscal)" }]} /></Field>
                   <Field label="Variável de ambiente do token" hint={<span>Somente o NOME. {cfg.tokenRef ? <RefBadge problem={tokenProblem} defined={Boolean(tokenDefined)} /> : null}</span>}><Input name="tokenRef" defaultValue={cfg.tokenRef ?? "FOCUSNFE_TOKEN"} /></Field>
                   <Field label="CSC da NFC-e — ID (idToken)"><Input name="cscId" defaultValue={cfg.cscId ?? ""} /></Field>
@@ -321,6 +322,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                     SEFAZ direto: NF-e e NFC-e são assinadas com o certificado A1 desta empresa e enviadas à SEFAZ da UF do emitente, sem provedor pago. O token da Focus fica
                     guardado para consultar e cancelar as notas já emitidas por ela. Fase atual: NF-e e NFC-e (com cancelamento, CC-e, inutilização e contingência off-line) em
                     homologação; produção depois da homologação real. Para a NFC-e: ID do CSC acima e o CSC no cofre fiscal (quadro ao lado). Endereços dos web services: {WEBSERVICES_SOURCE.date}.
+                    {" "}A NFS-e sai pelo Padrão Nacional (Sefin Nacional) com o mesmo certificado, quando o padrão da NFS-e for &quot;nacional&quot; e o município tiver aderido.
+                  </Notice>
+                )}
+                {cfg.provider === "nfse_nacional" && (
+                  <Notice tone="info">
+                    NFS-e Padrão Nacional: a DPS é assinada com o certificado A1 desta empresa e enviada direto à Sefin Nacional (emissor público), sem provedor pago — só para
+                    municípios conveniados ao Sistema Nacional e com o padrão da NFS-e em &quot;nacional&quot;. Este caminho não emite NF-e nem NFC-e (para NF-e e NFS-e sem
+                    custo, use &quot;SEFAZ direto&quot;). O token da Focus fica guardado para consultar e cancelar as notas já emitidas por ela. Fase atual: produção restrita
+                    (homologação); produção depois da homologação real. Endereços: {NFSEN_SOURCE.date}.
                   </Notice>
                 )}
                 {canEdit && <div className="flex justify-end gap-2">{discard}{submit("Salvar conexão")}</div>}

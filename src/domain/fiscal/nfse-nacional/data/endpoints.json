@@ -1,0 +1,20 @@
+{
+  "source": {
+    "date": "2026-12-11",
+    "documents": [
+      "Manual dos Contribuintes — APIs do Emissor Público Nacional (Sefin Nacional) v1.0 — gov.br/nfse",
+      "Swagger da Sefin Nacional em Produção Restrita (host sefin.producaorestrita.nfse.gov.br, basePath /SefinNacional)",
+      "Swagger do ADN — Parametrização (basePath /parametrizacao): GET /{codigoMunicipio}/convenio",
+      "Esquemas XSD NFS-e v1.01 (pacote 20260209) — DPS_v1.01.xsd, pedRegEvento_v1.01.xsd"
+    ],
+    "notes": "Produção Restrita = ambiente de homologação (tpAmb 2). Os endereços de DANFSe e parâmetros municipais da Sefin respondem 501 (movidos para o ADN); a API de DANFSe do ADN foi suspensa (NT 008, 03/08/2026): o DANFSe é impresso pelo ERP."
+  },
+  "sefin": {
+    "producao": "https://sefin.nfse.gov.br/SefinNacional",
+    "homologacao": "https://sefin.producaorestrita.nfse.gov.br/SefinNacional"
+  },
+  "parametrizacao": {
+    "producao": "https://adn.nfse.gov.br/parametrizacao",
+    "homologacao": "https://adn.producaorestrita.nfse.gov.br/parametrizacao"
+  }
+}

@@ -73,6 +73,7 @@ fiscal_events	04.24	tec.fiscal	eventos fiscais
 fiscal_obligations	22.18	tec.fiscal	obrigações fiscais
 fiscal_sim_state	04.21	tec.fiscal	estado do provedor simulado
 fiscal_sefaz_state	04.01	tec.fiscal	estado de transmissão do caminho SEFAZ direto
+fiscal_nfsen_state	04.01	tec.fiscal	estado de transmissão da NFS-e nacional direta
 fiscal_secrets	02.11	tec.fiscal	cofre fiscal: senha do certificado e CSC cifrados
 integrations	24.23	plataforma.administracao	central de integrações (segredos por referência)
 integration_logs	19.23	plataforma.administracao	registro das integrações

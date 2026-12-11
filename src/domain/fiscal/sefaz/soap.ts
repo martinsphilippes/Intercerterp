@@ -67,7 +67,7 @@ export function cutElement(xml: string, tag: string): string | null {
 }
 
 let caBundle: string[] | null = null;
-async function trustedCas(): Promise<string[]> {
+export async function trustedCas(): Promise<string[]> {
   if (!caBundle) {
     const { ICP_BRASIL_PEM } = await import("./data/icp-brasil");
     const icp = ICP_BRASIL_PEM.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) ?? [];

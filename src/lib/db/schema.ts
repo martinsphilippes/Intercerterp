@@ -926,6 +926,13 @@ export const COLLECTIONS: CollectionDef[] = [
     indexes: [u("u_ref", "ref"), k("i_key", "accessKey")],
   },
   {
+    // NFS-e Padrão Nacional direta (Sefin Nacional): DPS assinada e Id gravados antes do envio (idempotência), XML da NFS-e
+    id: "fiscal_nfsen_state",
+    label: "NFS-e nacional direta (estado de transmissão por referência)",
+    fields: { ...ctx, ref: s(120, true), model: s(10), environment: s(20), dpsId: s(45), accessKey: s(50), status: s(20), data: json },
+    indexes: [u("u_ref", "ref"), k("i_dps", "dpsId"), k("i_key", "accessKey")],
+  },
+  {
     // cofre fiscal: senha do certificado A1 e CSC cifrados (AES-256-GCM) por empresa/filial; o valor nunca volta à tela
     id: "fiscal_secrets",
     label: "Cofre fiscal (segredos cifrados)",

@@ -18,6 +18,8 @@ export function printStamp(doc: Doc): string | null {
   if (doc.status === "cancelled") return "DOCUMENTO CANCELADO";
   // SEFAZ direto: o DANFE é o do próprio ERP — em homologação (tpAmb 2) a nota não tem valor fiscal
   if (doc.status === "authorized" && doc.provider === "sefaz" && doc.environment === "homologacao") return "EMITIDA EM HOMOLOGAÇÃO — SEM VALOR FISCAL";
+  // NFS-e Padrão Nacional direta: produção restrita (tpAmb 2) não tem valor fiscal
+  if (doc.status === "authorized" && doc.provider === "nfse_nacional" && doc.environment === "homologacao") return "EMITIDA EM HOMOLOGAÇÃO — SEM VALOR FISCAL";
   // SEFAZ direto: NFC-e off-line (tpEmis 9) é válida antes da autorização — o DANFCE já diz "EMITIDA EM CONTINGÊNCIA"
   if (doc.provider === "sefaz" && doc.model === "nfce" && doc.contingency && doc.status === "processing") return doc.environment === "homologacao" ? "EMITIDA EM HOMOLOGAÇÃO — SEM VALOR FISCAL" : null;
   if (doc.status === "authorized") return null;
@@ -254,6 +256,7 @@ export function Danfse({ doc, company, branch }: { doc: Doc; company: Doc; branc
           <div>Número da NFS-e: <b>{doc.number ?? "—"}</b></div>
           <div>Emissão: {dt(doc.authorizedAt ?? doc.issuedAt)}</div>
           <div>Código de verificação: <b>{doc.verificationCode ?? "—"}</b></div>
+          {/^\d{50}$/.test(String(doc.accessKey ?? "")) && <div className="break-all">Chave de acesso: <b className="font-mono">{doc.accessKey}</b></div>}
           <div>RPS nº {doc.rpsNumber ?? "—"} série {doc.rpsSeries ?? "—"}</div>
           <div>Competência: {formatDate(s.competence)}</div>
         </div>
@@ -283,6 +286,9 @@ export function Danfse({ doc, company, branch }: { doc: Doc; company: Doc; branc
           <tr><td>IR</td><td className="text-right">{formatMoney(s.withhold?.ir ? s.ir : 0)}</td><td>CSLL</td><td className="text-right">{formatMoney(s.withhold?.csll ? s.csll : 0)}</td><td><b>Valor líquido</b></td><td className="text-right"><b>{formatMoney(s.net)}</b></td></tr>
         </tbody>
       </table>
+      {/^\d{50}$/.test(String(doc.accessKey ?? "")) && !doc.isSimulated && (
+        <p className="mt-2 text-center text-[10px]">NFS-e Padrão Nacional — consulte a autenticidade pela chave de acesso em www.nfse.gov.br/ConsultaPublica</p>
+      )}
       {doc.isSimulated && <p className="mt-2 text-center font-bold">DOCUMENTO GERADO EM SIMULAÇÃO — SEM VALIDADE FISCAL</p>}
     </div>
   );

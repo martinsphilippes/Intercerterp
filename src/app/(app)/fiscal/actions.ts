@@ -265,7 +265,7 @@ export async function saveConfigAction(fd: FormData) {
       assert(data.nfeCancelHours > 0 && data.nfceCancelMinutes > 0, "Prazos de cancelamento devem ser positivos.");
     } else if (section === "connection") {
       const provider = fstr(fd, "provider");
-      assert(["focusnfe", "simulated", "sefaz"].includes(provider), "Provedor inválido.");
+      assert(["focusnfe", "simulated", "sefaz", "nfse_nacional"].includes(provider), "Provedor inválido.");
       const tokenRef = fstr(fd, "tokenRef") || "FOCUSNFE_TOKEN";
       assert(/^[A-Z][A-Z0-9_]{1,80}$/.test(tokenRef), "Informe o NOME da variável de ambiente do token (ex.: FOCUSNFE_TOKEN), nunca o token.");
       const cscTokenRef = fopt(fd, "cscTokenRef");

@@ -158,7 +158,7 @@ Para a homologação real na SEFAZ-SP (fase 5, ou antes, para testar a fase 1):
 4. Opcional: `INTERCERT_RESPTEC_CNPJ`, `_CONTATO`, `_EMAIL` e `_FONE` na Vercel, para o grupo `infRespTec`
    (responsável técnico). Algumas UFs exigem; SP aceita sem ele em homologação.
 5. Para a NFC-e: **ID do CSC** em Conexão e **CSC** no quadro "CSC da NFC-e" (cofre), gerados no portal da SEFAZ-SP. Em homologação SP usa QR v3 e dispensa o CSC; na produção (QR v2) ele é obrigatório.
-6. Para a NFS-e (fase 4): **município do prestador**, para conferir a adesão ao padrão nacional.
+6. Para a NFS-e (fase 4, §13): **município do prestador** (IBGE) e a adesão dele ao padrão nacional — o "Testar conexão" mostra; IM só se houver cadastro no CNC do município.
 
 ## 10. Próximas fases
 
@@ -166,7 +166,7 @@ Para a homologação real na SEFAZ-SP (fase 5, ou antes, para testar a fase 1):
 |---|---|
 | 2 | **Entregue** (§11). |
 | 3 | **Entregue** (§12). NF-e em SVC ficou para depois da homologação real. |
-| 4 | Provedor `nfse_nacional`: DPS assinada, compactada e em Base64 para o Sefin Nacional (Produção Restrita); consulta, cancelamento e DANFSe pelo ADN; município não aderente fica "pendente de configuração". |
+| 4 | **Entregue** (§13). DANFSe impresso pelo ERP (a API de DANFSe do ADN foi suspensa). |
 | 5 | Homologação real (NF-e: autorizar, consultar, cancelar, CC-e e inutilizar; NFC-e: autorizar e conferir QR; NFS-e: emitir e cancelar); registro em `docs/validacao.md` (cenário 13). Depois: liberar a produção no código e trocar EXT → OP no catálogo v2 (04.01, 04.02, 04.03 e dependentes homologados). |
 
 ## 11. Fase 2 — eventos, inutilização e DANFE
@@ -267,3 +267,118 @@ cancelar, emitir CC-e e inutilizar em SP.
 - **ID do CSC** (Conexão) e **CSC** (quadro "CSC da NFC-e", cifrado) gerados no portal da SEFAZ-SP — necessários
   para a produção (QR v2). Em homologação, SP usa QR v3 e dispensa o CSC.
 - NFC-e habilitada na filial (Conexão → documentos) e "Testar conexão".
+
+## 13. Fase 4 — NFS-e Padrão Nacional (Sefin Nacional)
+
+### Como escolher o caminho
+
+Cada filial continua com **um** provedor para todos os modelos:
+
+| Provedor da filial | NF-e / NFC-e | NFS-e |
+|---|---|---|
+| **SEFAZ direto (sem custo de provedor)** | SEFAZ da UF | Padrão Nacional (Sefin Nacional), com o mesmo A1 e o mesmo cofre |
+| **NFS-e Padrão Nacional (sem custo de provedor)** | recusadas com orientação (use SEFAZ direto) | Padrão Nacional |
+| Focus NFe / Simulação | inalterados | inalterados |
+
+O padrão da NFS-e da configuração precisa ser **"nacional"**. Com "municipal", a nota fica **rejeitada** com
+orientação e nada é enviado: o padrão municipal continua exigindo a Focus.
+
+### O que entrou
+
+- Código em `src/domain/fiscal/nfse-nacional/`:
+  - `dps.ts` monta a DPS v1.01 a partir do documento fiscal do ERP, o mesmo que gera o payload da Focus.
+  - `rest.ts` é o cliente JSON com TLS mútuo.
+  - `provider.ts` faz emissão, consulta, cancelamento e teste.
+- Endereços: `data/endpoints.json`, com fonte e data no próprio arquivo. Os endereços em uso são:
+  - Sefin: `sefin.producaorestrita.nfse.gov.br/SefinNacional` (homologação) e `sefin.nfse.gov.br/SefinNacional` (produção);
+  - ADN Parametrização (convênio do município): `adn.producaorestrita.nfse.gov.br/parametrizacao` e `adn.nfse.gov.br/parametrizacao`.
+- Emissão síncrona, `POST /nfse` com `dpsXmlGZipB64`. A DPS é assinada no `infDPS` (RSA-SHA1, C14N, a mesma
+  assinatura da NF-e). A resposta 201 traz a chave de 50 dígitos e o XML da NFS-e, que é guardado como os demais.
+- Cancelamento: evento **e101101** (`pedRegEvento` assinado) em `POST /nfse/{chave}/eventos`. O código do motivo vem
+  da justificativa: 1 erro na emissão, 2 serviço não prestado, 9 outros.
+- **DANFSe do próprio ERP**, com a chave de acesso e o endereço de consulta pública. Em produção restrita sai a tarja
+  "EMITIDA EM HOMOLOGAÇÃO — SEM VALOR FISCAL". A API de DANFSe do ADN foi suspensa (NT 008, 03/08/2026).
+- **Teste de conexão** em dois passos:
+  1. consulta o convênio do município do prestador (ADN);
+  2. lê uma DPS inexistente na Sefin, o que prova que o certificado foi aceito;
+  e avisa se o A1 vence em até 30 dias.
+- Tabela nova `fiscal_nfsen_state`, só aditiva: a chave tem 50 dígitos e o estado da NF-e comporta 44.
+- Na tela, a opção "NFS-e Padrão Nacional (sem custo de provedor)", tanto em Conexão quanto na Central de integrações.
+
+### Regras de idempotência
+
+- A DPS assinada e o seu Id ficam gravados **antes** do envio. O Id é "DPS" + município + tipo de inscrição + CNPJ +
+  série(5) + número(15). O número é o **RPS do ERP**, então retransmitir nunca muda o número.
+- Toda nova tentativa começa por `GET /dps/{id}`:
+  - se a NFS-e já foi gerada, recupera a chave e o XML por `GET /nfse/{chave}`, sem reenviar;
+  - se não foi (404), reenvia a **mesma** DPS.
+  
+  Se a Sefin responder **E0014** (DPS já usada), o provedor consulta em vez de falhar.
+- Rejeição (HTTP 400 com `erros[]`) vira "rejeitado" com o código (ex.: `E0312 — …`). Depois da correção, a DPS é
+  montada de novo com o mesmo número: nenhuma NFS-e foi gerada para ela.
+- Cancelamento: antes de reenviar um pedido sem resposta, consulta `GET /nfse/{chave}/eventos/101101/1`.
+- Cada nota segue com o provedor que a emitiu, mesmo depois de a filial trocar de caminho.
+
+### Regras de preenchimento (Anexo I — códigos de rejeição evitados)
+
+- **Prestador.** Como ele é o emitente (`tpEmit` 1), não leva nome nem endereço (E0121). A IM vai só quando
+  preenchida na filial e precisa existir no CNC do município (E0116/E0120).
+- **Regime tributário.**
+  - `opSimpNac` vem do regime da empresa: não optante = 1, MEI = 2, Simples ME/EPP = 3.
+  - `regApTribSN` = 1 só para ME/EPP (E0162/E0166).
+  - `regEspTrib` = 0.
+- **`pAliq`** depende do convênio do município de incidência, consultado no ADN (E0600, E0617–E0640):
+  - não optante: informada só se o convênio **não** estiver ativo;
+  - ME/EPP: informada só com ISS retido;
+  - MEI: nunca.
+- **Total aproximado de tributos.**
+  - Não optante e ME/EPP: `vTotTrib`, com o federal somando PIS, COFINS, INSS, IR e CSLL e o municipal igual ao ISS.
+  - MEI: `indTotTrib` 0 (E0710–E0713).
+- **Outros campos.**
+  - Retenções federais vão em `tribFed` (CP, IRRF, CSLL) só quando marcadas como retidas. PIS/COFINS
+    (`piscofins`, que exige CST) ficam fora nesta fase.
+  - `cTribNac` é o código nacional informado na NFS-e; sem ele, item e subitem da LC 116 seguidos de "00".
+    `cTribMun` vai só no formato do esquema (3 dígitos).
+  - Endereço do tomador só completo: município, CEP, logradouro e bairro.
+- **Datas.** `dhEmi` é gerado 60 s antes do envio, porque não pode ser posterior ao processamento (E0008). Uma
+  competência posterior à emissão é recusada antes do envio.
+
+### Testes
+
+- **Unitários** (`tests/nfse-nacional-unit.test.ts`):
+  - DPS de não optante, ME/EPP e MEI e o pedido de cancelamento, todos validados por `xmllint` contra os **XSD
+    oficiais v1.01** copiados sem alteração em `tests/fixtures/nfse-nacional`;
+  - assinatura conferida por biblioteca independente;
+  - GZip+Base64, Id da DPS e endereços.
+  
+  O pacote oficial tem um defeito no padrão da série (`^…$`, literais em XML Schema, ver o README da pasta). O teste
+  corrige só esse padrão numa cópia temporária.
+- **Contrato** (`tests/nfse-nacional-provider.test.ts`): Sefin e ADN falsos com TLS mútuo, passando pelo serviço
+  fiscal inteiro. Cenários:
+  - teste de conexão;
+  - emissão com DPS assinada e conferida, e eventos sem senha nem XML;
+  - queda de conexão depois de a Sefin gerar → consulta pela DPS → **uma nota só, sem reenvio**;
+  - rejeição E0312 → retransmissão com a mesma DPS;
+  - `pAliq` com convênio ativo e inativo;
+  - cancelamento com queda → consulta do evento → um pedido só;
+  - padrão municipal recusado sem envio;
+  - NFS-e pelo provedor SEFAZ direto;
+  - troca de provedor sem perder consulta e cancelamento.
+- Também no Postgres (`TEST_STORE=postgres`).
+
+### Ainda não validado (fase 5, homologação real em produção restrita)
+
+- Os nomes dos campos JSON seguem o Swagger da Produção Restrita, mas não foram exercitados contra o servidor real.
+- A interpretação de "convênio ativo" (`aderenteAmbienteNacional` ou `aderenteEmissorNacional` = 1).
+- Se a Sefin aceita a série sem zeros à esquerda.
+- O leiaute v1.02 (pacote de 08/12/2026, rota `/v2`) e o grupo IBS/CBS da DPS ficam para quando forem exigidos.
+  O leiaute 1.01 continua aceito.
+
+### Depende do titular (pela tela)
+
+- **Município do prestador** (código IBGE) correto na filial e a confirmação de que ele aderiu ao Sistema Nacional
+  NFS-e. O "Testar conexão" mostra a situação.
+- **IM** na filial somente se houver cadastro complementar no CNC do município.
+- Padrão da NFS-e = "nacional" e "NFS-e Padrão Nacional" ou "SEFAZ direto" em Conexão. O certificado e a senha são os
+  mesmos da fase 1.
+- Código de tributação nacional (6 dígitos) nos serviços, quando o desdobro não for "00".
