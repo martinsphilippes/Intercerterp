@@ -15,6 +15,8 @@ const dt = (v?: string | null) => (v ? new Intl.DateTimeFormat("pt-BR", { timeZo
 export function printStamp(doc: Doc): string | null {
   if (doc.isSimulated) return "SIMULAÇÃO — SEM VALOR FISCAL";
   if (doc.status === "cancelled") return "DOCUMENTO CANCELADO";
+  // SEFAZ direto: o DANFE é o do próprio ERP — em homologação (tpAmb 2) a nota não tem valor fiscal
+  if (doc.status === "authorized" && doc.provider === "sefaz" && doc.environment === "homologacao") return "EMITIDA EM HOMOLOGAÇÃO — SEM VALOR FISCAL";
   if (doc.status === "authorized") return null;
   if (doc.model === "nfce" && ["queued", "error", "processing"].includes(doc.status)) return "EMITIDA SEM AUTORIZAÇÃO — PENDENTE DE TRANSMISSÃO — SEM VALOR FISCAL";
   return "PRÉVIA — SEM VALOR FISCAL";

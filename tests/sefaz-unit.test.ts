@@ -233,3 +233,60 @@ describe("SOAP 1.2, cStat e endereços", () => {
     expect(endpointFor("55", "SP", "producao", "NfeAutorizacao", { svc: true }).authorizer).toBe("SVCAN");
   });
 });
+
+describe("SEFAZ direto — eventos e inutilização (fase 2)", () => {
+  const KEY = "52060433009911002506550120000007800267301615";
+
+  it("cancelamento: Id, ordem dos campos, protocolo e justificativa obrigatórios", async () => {
+    const { buildEventXml, eventId, EVENT_CANCEL } = await import("@/domain/fiscal/sefaz/xml-events");
+    expect(eventId("110111", KEY, 1)).toBe(`ID110111${KEY}01`);
+    expect(eventId("110111", KEY, 1)).toHaveLength(54);
+    const { xml, id } = buildEventXml({ accessKey: KEY, uf: "SP", environment: "homologacao", cnpj: "33009911002506", dhEvento: "2026-12-11T10:00:00-03:00", type: EVENT_CANCEL, sequence: 1, protocol: "135260000000001", justification: "Cliente desistiu da compra & devolveu" });
+    expect(id).toBe(`ID110111${KEY}01`);
+    expect(xml).toBe(
+      `<evento xmlns="http://www.portalfiscal.inf.br/nfe" versao="1.00"><infEvento Id="${id}"><cOrgao>35</cOrgao><tpAmb>2</tpAmb><CNPJ>33009911002506</CNPJ><chNFe>${KEY}</chNFe><dhEvento>2026-12-11T10:00:00-03:00</dhEvento><tpEvento>110111</tpEvento><nSeqEvento>1</nSeqEvento><verEvento>1.00</verEvento><detEvento versao="1.00"><descEvento>Cancelamento</descEvento><nProt>135260000000001</nProt><xJust>Cliente desistiu da compra &amp; devolveu</xJust></detEvento></infEvento></evento>`,
+    );
+    expect(() => buildEventXml({ accessKey: KEY, uf: "SP", environment: "homologacao", cnpj: "33009911002506", dhEvento: "x", type: EVENT_CANCEL, sequence: 1, protocol: "135260000000001", justification: "curta" })).toThrow(/15 a 255/);
+    expect(() => buildEventXml({ accessKey: KEY, uf: "SP", environment: "homologacao", cnpj: "33009911002506", dhEvento: "x", type: EVENT_CANCEL, sequence: 1, justification: "Justificativa suficientemente longa" })).toThrow(/Protocolo/);
+    expect(() => buildEventXml({ accessKey: KEY.slice(0, 43) + "0", uf: "SP", environment: "homologacao", cnpj: "33009911002506", dhEvento: "x", type: EVENT_CANCEL, sequence: 1, protocol: "135260000000001", justification: "Justificativa suficientemente longa" })).toThrow(/Chave/);
+  });
+
+  it("CC-e: texto fixo de condições de uso, sequência 1–20, assinatura verificável", async () => {
+    const { buildEventXml, CCE_CONDITIONS, EVENT_CCE } = await import("@/domain/fiscal/sefaz/xml-events");
+    const { xml, id } = buildEventXml({ accessKey: KEY, uf: "GO", environment: "producao", cnpj: "33009911002506", dhEvento: "2026-12-11T10:00:00-03:00", type: EVENT_CCE, sequence: 3, correction: "Corrige o endereço: Rua Nova, 10" });
+    expect(id).toBe(`ID110110${KEY}03`);
+    expect(xml).toContain("<cOrgao>52</cOrgao><tpAmb>1</tpAmb>");
+    expect(xml).toContain(`<descEvento>Carta de Correcao</descEvento><xCorrecao>Corrige o endereço: Rua Nova, 10</xCorrecao><xCondUso>${CCE_CONDITIONS}</xCondUso>`);
+    expect(CCE_CONDITIONS).not.toMatch(/[^\x20-\x7e]/);
+    expect(() => buildEventXml({ accessKey: KEY, uf: "GO", environment: "producao", cnpj: "33009911002506", dhEvento: "x", type: EVENT_CCE, sequence: 21, correction: "Texto suficientemente longo" })).toThrow(/1 e 20/);
+    const { pfx, certPem } = emitterPfx(makeCa(), "33009911002506", "segredo-a1");
+    const signed = signXml(xml, "infEvento", id, loadPfx(pfx, "segredo-a1"));
+    expect(signed).toMatch(/<\/infEvento><Signature xmlns="http:\/\/www.w3.org\/2000\/09\/xmldsig#">[\s\S]*<\/Signature><\/evento>$/);
+    expect(verifySignature(signed, certPem)).toBe(true);
+    expect(verifySignature(signed.replace("Rua Nova", "Rua Velha"), certPem)).toBe(false);
+  });
+
+  it("inutilização: Id de 43 caracteres, série e números sem zeros no corpo", async () => {
+    const { buildDisableXml, disableId } = await import("@/domain/fiscal/sefaz/xml-events");
+    const id = disableId({ uf: "SP", year: "26", cnpj: "11222333000181", model: "55", series: 1, from: 10, to: 12 });
+    expect(id).toBe("ID352611222333000181550010000000100000000" + "12");
+    expect(id).toHaveLength(43);
+    const { xml } = buildDisableXml({ uf: "SP", environment: "homologacao", cnpj: "11222333000181", year: "26", model: "55", series: 1, from: 10, to: 12, justification: "Falha de sistema pulou a numeração" });
+    expect(xml).toBe(
+      `<inutNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><infInut Id="${id}"><tpAmb>2</tpAmb><xServ>INUTILIZAR</xServ><cUF>35</cUF><ano>26</ano><CNPJ>11222333000181</CNPJ><mod>55</mod><serie>1</serie><nNFIni>10</nNFIni><nNFFin>12</nNFFin><xJust>Falha de sistema pulou a numeração</xJust></infInut></inutNFe>`,
+    );
+    expect(() => buildDisableXml({ uf: "SP", environment: "homologacao", cnpj: "11222333000181", year: "26", model: "55", series: 1, from: 12, to: 10, justification: "Falha de sistema pulou a numeração" })).toThrow(/Faixa/);
+  });
+
+  it("eventos devolvidos pela consulta de situação são lidos com tipo, sequência e protocolo", async () => {
+    const { eventsIn } = await import("@/domain/fiscal/sefaz/provider");
+    const proc = (t: string, seq: number, cStat: string, nProt: string) =>
+      `<procEventoNFe versao="1.00"><evento versao="1.00"><infEvento Id="x"><tpEvento>${t}</tpEvento><nSeqEvento>${seq}</nSeqEvento></infEvento></evento><retEvento versao="1.00"><infEvento><cStat>${cStat}</cStat><nProt>${nProt}</nProt></infEvento></retEvento></procEventoNFe>`;
+    const evs = eventsIn(`<retConsSitNFe><cStat>101</cStat>${proc("110110", 1, "135", "135260000000011")}${proc("110111", 1, "135", "135260000000012")}</retConsSitNFe>`);
+    expect(evs.map((e) => [e.type, e.seq, e.cStat, e.protocol])).toEqual([
+      ["110110", 1, "135", "135260000000011"],
+      ["110111", 1, "135", "135260000000012"],
+    ]);
+    expect(evs[0].xml).toMatch(/^<\?xml version="1.0" encoding="UTF-8"\?><procEventoNFe/);
+  });
+});

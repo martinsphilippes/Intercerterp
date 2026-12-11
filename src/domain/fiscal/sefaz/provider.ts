@@ -9,17 +9,23 @@ import { CSTAT_DUPLICATE, CSTAT_NOT_FOUND, mapCStat } from "./cstat";
 import { endpointFor, type SefazEnvironment, type SefazService } from "./endpoints";
 import { resolveFiscalSecret } from "./secrets";
 import { CertificateError, loadPfx, signXml, type SigningCredentials } from "./sign";
-import { callService, cutElement, httpsTransport, SoapTransportError, type SoapTransport } from "./soap";
-import { UF_CODE } from "./uf";
-import { buildNfeXml, NFE_NS, NfeXmlError, type Emitter, type ResponsibleTech } from "./xml-nfe";
+import { callService, cutElement, httpsTransport, parseXml, SoapTransportError, type SoapTransport } from "./soap";
+import { nfeDateTime, UF_CODE } from "./uf";
+import { buildDisableXml, buildEventXml, envEvento, EVENT_CANCEL, EVENT_CCE, procEvento, procInut } from "./xml-events";
+import { buildNfeXml, NFE_NS, NfeXmlError, nfeText, type Emitter, type ResponsibleTech } from "./xml-nfe";
 
 /**
  * Provedor "sefaz": NF-e (55) direto nos web services da SEFAZ da UF do emitente, sem provedor pago.
  * Recebe o MESMO payload da Focus (toProviderPayload) e devolve o mesmo contrato — service.ts não muda.
  *
- * Fase 1 (esta): NF-e — autorização (síncrona, com recibo quando a UF responder assim), consulta e status do serviço.
- * Fases seguintes: eventos (cancelamento, CC-e), inutilização e DANFE (2); NFC-e (3). Até lá esses métodos respondem
- * "não disponível" sem tocar a SEFAZ.
+ * Fase 1: NF-e — autorização (síncrona, com recibo quando a UF responder assim), consulta e status do serviço.
+ * Fase 2: eventos da NF-e (cancelamento 110111 e carta de correção 110110) e inutilização de numeração; o DANFE é o
+ * documento auxiliar do próprio ERP (dados do documento + chave + protocolo). NFC-e entra na fase 3 e, até lá,
+ * responde "não disponível" sem tocar a SEFAZ.
+ *
+ * Eventos e inutilização seguem a mesma regra de idempotência: o pedido assinado e o envio ficam gravados no estado
+ * ANTES da transmissão; depois de um tempo esgotado, consulta-se a SEFAZ (eventos) ou reenvia-se o MESMO pedido
+ * (inutilização — a SEFAZ responde 563 quando a faixa já foi inutilizada) — nunca dois eventos para o mesmo pedido.
  *
  * Idempotência: o XML assinado, a chave e o ambiente de cada referência ficam em `fiscal_sefaz_state` ANTES do envio.
  * Reenvio usa o mesmo XML (mesma chave): se a primeira tentativa chegou, a SEFAZ responde duplicidade (204/539) e o
@@ -33,7 +39,6 @@ export const SEFAZ_PRODUCTION_RELEASED = false;
 const PHASE_MSG: Record<string, string> = {
   nfce: "NFC-e pelo caminho SEFAZ direto entra na fase 3. Use Focus NFe ou Simulação para NFC-e nesta filial até lá.",
   nfse: "NFS-e não é emitida pelo provedor SEFAZ direto: use o provedor NFS-e Padrão Nacional (fase 4), Focus NFe ou Simulação.",
-  event: "Cancelamento, carta de correção e inutilização pelo caminho SEFAZ direto entram na fase 2.",
 };
 
 export interface SefazDeps {
@@ -140,7 +145,7 @@ export class SefazProvider implements FiscalProvider {
   private async load(ref: string): Promise<State | null> {
     const d = await this.store.get("fiscal_sefaz_state", stateId(ref));
     if (!d || d.companyId !== this.cfg.companyId) return null;
-    return d as State;
+    return compactState(this.store, d as State);
   }
 
   private async save(ref: string, patch: Record<string, any>): Promise<State> {
@@ -194,17 +199,25 @@ export class SefazProvider implements FiscalProvider {
     return this.save(st.ref, { status: result, data });
   }
 
+  private consultRaw(st: State) {
+    const tpAmb = st.environment === "producao" ? "1" : "2";
+    return this.call(st, "NfeConsultaProtocolo", `<consSitNFe xmlns="${NFE_NS}" versao="4.00"><tpAmb>${tpAmb}</tpAmb><xServ>CONSULTAR</xServ><chNFe>${st.accessKey}</chNFe></consSitNFe>`);
+  }
+
   /** NFeConsultaProtocolo4 pela chave gravada. */
   private async consult(st: State): Promise<State> {
-    const tpAmb = st.environment === "producao" ? "1" : "2";
-    const { inner, parsed } = await this.call(st, "NfeConsultaProtocolo", `<consSitNFe xmlns="${NFE_NS}" versao="4.00"><tpAmb>${tpAmb}</tpAmb><xServ>CONSULTAR</xServ><chNFe>${st.accessKey}</chNFe></consSitNFe>`);
+    const { inner, parsed } = await this.consultRaw(st);
     const r = parsed?.retConsSitNFe ?? {};
     const cStat = String(r.cStat ?? "");
     if (r.protNFe) {
       const protXml = cutElement(inner, "protNFe") ?? "";
       const after = await this.applyProt(st, protXml, r.protNFe, true);
       // cancelada depois de autorizada (101/151/155 na consulta): o protocolo de autorização fica, o estado vira cancelado
-      if (["101", "151", "155"].includes(cStat)) return this.save(st.ref, { status: "cancelled", data: { cStat, xMotivo: r.xMotivo ?? null, result: "cancelled" } });
+      if (["101", "151", "155"].includes(cStat)) {
+        const ev = eventsIn(inner).find((e) => e.type === EVENT_CANCEL && CSTAT_EVENT_REGISTERED.has(e.cStat));
+        const cancel = ev ? { ...(st.data?.cancel ?? {}), protocol: ev.protocol, procXml: ev.xml, done: true } : { ...(st.data?.cancel ?? {}), done: true };
+        return this.save(st.ref, { status: "cancelled", data: { cStat, xMotivo: r.xMotivo ?? null, result: "cancelled", cancel } });
+      }
       return after;
     }
     if (CSTAT_NOT_FOUND.has(cStat)) return this.save(st.ref, { status: "not_found", data: { cStat, xMotivo: r.xMotivo ?? null, result: "not_found" } });
@@ -308,24 +321,190 @@ export class SefazProvider implements FiscalProvider {
     }
   }
 
-  async cancel(): Promise<ProviderResult> {
-    return { status: "error", statusCode: "FASE", message: PHASE_MSG.event };
+  // ───────────────────────────── eventos (fase 2)
+
+  /** NFeRecepcaoEvento4 com um evento assinado; devolve o retorno do evento (ou do lote, quando o lote é recusado). */
+  private async sendEvent(st: State, signedEvento: string) {
+    const idLote = String(Date.now()).slice(-15);
+    const { inner, parsed } = await this.call(st, "RecepcaoEvento", envEvento(signedEvento, idLote));
+    const r = parsed?.retEnvEvento ?? {};
+    const ret = Array.isArray(r.retEvento) ? r.retEvento[0] : r.retEvento;
+    if (String(r.cStat ?? "") !== "128" || !ret) return { cStat: String(r.cStat ?? ""), xMotivo: String(r.xMotivo ?? "Lote de evento recusado"), protocol: null as string | null, procXml: null as string | null };
+    const inf = ret.infEvento ?? {};
+    const cStat = String(inf.cStat ?? "");
+    const registered = CSTAT_EVENT_REGISTERED.has(cStat);
+    return { cStat, xMotivo: String(inf.xMotivo ?? ""), protocol: registered ? String(inf.nProt ?? "") || null : null, procXml: registered ? procEvento(signedEvento, cutElement(inner, "retEvento") ?? "") : null };
   }
 
-  async correction(): Promise<ProviderResult & { sequence?: number }> {
-    return { status: "error", statusCode: "FASE", message: PHASE_MSG.event };
+  /** Eventos registrados na SEFAZ para a chave (consulta de situação). */
+  private async sefazEvents(st: State) {
+    const { inner } = await this.consultRaw(st);
+    return eventsIn(inner);
   }
 
-  async disable(): Promise<ProviderResult> {
-    return { status: "error", statusCode: "FASE", message: PHASE_MSG.event };
+  async cancel(model: FiscalModel, ref: string, justification: string): Promise<ProviderResult> {
+    if (model !== "nfe") return { status: "error", statusCode: "FASE", message: PHASE_MSG[model] };
+    try {
+      let st = await this.load(ref);
+      if (!st) return { status: "error", statusCode: "404", httpStatus: 404, message: "Referência nunca transmitida pelo caminho SEFAZ direto." };
+      if (st.status === "cancelled") return this.cancelResult(st);
+      // pedido anterior sem retorno (tempo esgotado): consulta antes de pedir de novo
+      if (st.data?.cancel?.sentAt && !st.data.cancel.done) {
+        st = await this.consult(st);
+        if (st.status === "cancelled") return this.cancelResult(st);
+      }
+      if (st.status !== "authorized" || !st.data?.protocol)
+        return { status: "error", statusCode: "ESTADO", message: `Somente NF-e autorizada pode ser cancelada (situação gravada: ${st.status}). Consulte a nota antes de cancelar.` };
+      const cred = await this.credentials();
+      const { xml, id } = buildEventXml({ accessKey: st.accessKey, uf: st.uf, environment: st.environment, cnpj: st.accessKey.slice(6, 20), dhEvento: nfeDateTime(this.now(), st.uf), type: EVENT_CANCEL, sequence: 1, protocol: st.data.protocol, justification });
+      const signed = signXml(xml, "infEvento", id, cred);
+      st = await this.save(ref, { data: { cancel: { sentAt: nowIso(), done: false, attempts: Number(st.data.cancel?.attempts ?? 0) + 1 } } });
+      const ev = await this.sendEvent(st, signed);
+      if (ev.procXml) {
+        st = await this.save(ref, { status: "cancelled", data: { result: "cancelled", cStat: ev.cStat, xMotivo: ev.xMotivo, cancel: { ...st.data.cancel, done: true, protocol: ev.protocol, procXml: ev.procXml } } });
+        return this.cancelResult(st);
+      }
+      // evento já registrado (duplicidade) ou nota já cancelada na base: a consulta confirma e traz o protocolo
+      if (CSTAT_EVENT_ALREADY.has(ev.cStat)) {
+        st = await this.consult(st);
+        if (st.status === "cancelled") return this.cancelResult(st);
+      }
+      if (CSTAT_UNAVAILABLE_EVENT.has(ev.cStat)) {
+        await this.save(ref, { data: { cancel: { ...st.data.cancel, done: false } } });
+        return { status: "error", statusCode: ev.cStat, message: `${ev.cStat} — ${ev.xMotivo}` };
+      }
+      await this.save(ref, { data: { cancel: { ...st.data.cancel, done: true, cStat: ev.cStat, xMotivo: ev.xMotivo } } });
+      return { status: "rejected", statusCode: ev.cStat, message: `${ev.cStat} — ${ev.xMotivo}`, accessKey: st.accessKey, raw: { cStat: ev.cStat, xMotivo: ev.xMotivo } };
+    } catch (e) {
+      return this.failure(e);
+    }
+  }
+
+  /** O protocolo do documento continua o da autorização (DANFE); o do cancelamento vai na mensagem e no evento. */
+  private cancelResult(st: State): ProviderResult {
+    const c = st.data?.cancel ?? {};
+    return {
+      status: "cancelled",
+      statusCode: st.data?.cStat ?? undefined,
+      message: `Cancelamento homologado${c.protocol ? ` — protocolo ${c.protocol}` : ""}.`,
+      accessKey: st.accessKey,
+      raw: { cStat: st.data?.cStat, xMotivo: st.data?.xMotivo, cancelProtocol: c.protocol ?? null, environment: st.environment },
+    };
+  }
+
+  async correction(ref: string, text: string): Promise<ProviderResult & { sequence?: number }> {
+    try {
+      let st = await this.load(ref);
+      if (!st) return { status: "error", statusCode: "404", httpStatus: 404, message: "Referência nunca transmitida pelo caminho SEFAZ direto." };
+      if (st.model !== "nfe") return { status: "error", statusCode: "FASE", message: "Carta de correção aplica-se somente à NF-e." };
+      if (st.status !== "authorized") return { status: "error", statusCode: "ESTADO", message: `Somente NF-e autorizada aceita carta de correção (situação gravada: ${st.status}).` };
+      const wanted = nfeText(text, 1000);
+      let seq = Number(st.data?.cceSeq ?? 0);
+      const pending = st.data?.ccePending as { seq: number; text: string } | null | undefined;
+      if (pending) {
+        // envio anterior sem retorno: a SEFAZ diz se aquela sequência foi registrada
+        const found = (await this.sefazEvents(st)).find((e) => e.type === EVENT_CCE && e.seq === pending.seq && CSTAT_EVENT_REGISTERED.has(e.cStat));
+        if (found) {
+          st = await this.registerCce(st, pending.seq, found.protocol, found.xml);
+          if (pending.text === wanted) return this.cceResult(pending.seq, found.protocol, "135");
+          seq = pending.seq;
+        } else seq = pending.seq - 1;
+      }
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const next = seq + 1;
+        if (next > 20) return { status: "rejected", statusCode: "LIMITE", message: "Limite de 20 cartas de correção por NF-e atingido." };
+        const cred = await this.credentials();
+        const { xml, id } = buildEventXml({ accessKey: st.accessKey, uf: st.uf, environment: st.environment, cnpj: st.accessKey.slice(6, 20), dhEvento: nfeDateTime(this.now(), st.uf), type: EVENT_CCE, sequence: next, correction: wanted });
+        const signed = signXml(xml, "infEvento", id, cred);
+        st = await this.save(ref, { data: { ccePending: { seq: next, text: wanted, sentAt: nowIso() } } });
+        const ev = await this.sendEvent(st, signed);
+        if (ev.procXml) {
+          await this.registerCce(st, next, ev.protocol, ev.procXml);
+          return this.cceResult(next, ev.protocol, ev.cStat, ev.xMotivo);
+        }
+        if (ev.cStat === "573") {
+          // sequência já usada (registrada por outro caminho): alinha pela SEFAZ e tenta a seguinte uma vez
+          const evs = (await this.sefazEvents(st)).filter((e) => e.type === EVENT_CCE && CSTAT_EVENT_REGISTERED.has(e.cStat));
+          seq = Math.max(next, ...evs.map((e) => e.seq));
+          st = await this.save(ref, { data: { cceSeq: seq, ccePending: null } });
+          continue;
+        }
+        if (!CSTAT_UNAVAILABLE_EVENT.has(ev.cStat)) st = await this.save(ref, { data: { ccePending: null } });
+        return { status: CSTAT_UNAVAILABLE_EVENT.has(ev.cStat) ? "error" : "rejected", statusCode: ev.cStat, message: `${ev.cStat} — ${ev.xMotivo}`, raw: { cStat: ev.cStat, xMotivo: ev.xMotivo } };
+      }
+      return { status: "rejected", statusCode: "573", message: "Sequência de carta de correção em conflito com a SEFAZ. Tente novamente." };
+    } catch (e) {
+      return this.failure(e);
+    }
+  }
+
+  private async registerCce(st: State, seq: number, protocol: string | null, procXml: string) {
+    const list = ((st.data?.cce ?? []) as Array<{ seq: number }>).filter((c) => c.seq !== seq);
+    return this.save(st.ref, { data: { cceSeq: Math.max(seq, Number(st.data?.cceSeq ?? 0)), ccePending: null, cce: [...list, { seq, protocol, procXml }].sort((a, b) => a.seq - b.seq) } });
+  }
+
+  private cceResult(sequence: number, protocol: string | null, cStat: string, xMotivo?: string): ProviderResult & { sequence: number } {
+    return { status: "authorized", sequence, protocol: protocol ?? undefined, statusCode: cStat, message: `CC-e nº ${sequence} registrada${xMotivo ? ` — ${xMotivo}` : ""}.` };
+  }
+
+  /** Inutilização de numeração (NFeInutilizacao4). Reenvio usa o MESMO pedido assinado: 563 = faixa já inutilizada. */
+  async disable(input: { cnpj: string; series: string; from: number; to: number; justification: string; model: "nfe" | "nfce" }): Promise<ProviderResult> {
+    if (input.model !== "nfe") return { status: "error", statusCode: "FASE", message: PHASE_MSG[input.model] };
+    if (this.environment === "producao" && !SEFAZ_PRODUCTION_RELEASED)
+      return { status: "error", statusCode: "HOMOLOGACAO", message: "SEFAZ direto em produção só depois da homologação real aprovada. Use o ambiente de homologação nesta filial." };
+    try {
+      const cnpj = onlyDigits(input.cnpj);
+      const ref = `inut-${input.model}-${cnpj}-${this.environment}-${Number(input.series)}-${input.from}-${input.to}`;
+      let st = await this.load(ref);
+      if (st?.status === "unused") return this.disableResult(st);
+      if (!st?.data?.signedXml || st.status === "rejected") {
+        const { emitter } = await this.emitter(cnpj);
+        const uf = emitter.address.uf;
+        const cred = await this.credentials();
+        if (cred.cnpj && cred.cnpj.slice(0, 8) !== cnpj.slice(0, 8)) throw new CertificateError(`O certificado A1 (CNPJ ${cred.cnpj}) não pertence ao emitente (${cnpj}).`);
+        const { xml, id } = buildDisableXml({ uf, environment: this.environment, cnpj, year: nfeDateTime(this.now(), uf).slice(2, 4), model: "55", series: Number(input.series), from: input.from, to: input.to, justification: input.justification });
+        st = await this.save(ref, { model: "nfe", environment: this.environment, uf, accessKey: null, status: "prepared", data: { signedXml: signXml(xml, "infInut", id, cred), sentAt: null, procXml: null, cStat: null, xMotivo: null, protocol: null } });
+      }
+      st = await this.save(ref, { status: "sent", data: { sentAt: nowIso(), attempts: Number(st!.data.attempts ?? 0) + 1 } });
+      const { inner, parsed } = await this.call(st, "NfeInutilizacao", st.data.signedXml);
+      const inf = parsed?.retInutNFe?.infInut ?? {};
+      const cStat = String(inf.cStat ?? "");
+      if (cStat === "102") {
+        st = await this.save(ref, { status: "unused", data: { cStat, xMotivo: inf.xMotivo ?? null, protocol: inf.nProt ?? null, procXml: procInut(st.data.signedXml, cutElement(inner, "retInutNFe") ?? ""), signedXml: null } });
+        return this.disableResult(st);
+      }
+      if (cStat === "563") {
+        // mesma faixa já inutilizada (pedido anterior homologado cujo retorno se perdeu)
+        st = await this.save(ref, { status: "unused", data: { cStat, xMotivo: `${inf.xMotivo ?? "Faixa já inutilizada"} — protocolo do pedido original na consulta da SEFAZ.`, protocol: null } });
+        return this.disableResult(st);
+      }
+      const result = mapCStat(cStat, "disable");
+      st = await this.save(ref, { status: result === "error" ? "sent" : "rejected", data: { cStat, xMotivo: inf.xMotivo ?? null } });
+      return { status: result === "error" ? "error" : "rejected", statusCode: cStat, message: `${cStat} — ${inf.xMotivo ?? ""}` };
+    } catch (e) {
+      return this.failure(e);
+    }
+  }
+
+  private disableResult(st: State): ProviderResult {
+    return { status: "unused", statusCode: st.data?.cStat ?? undefined, protocol: st.data?.protocol ?? undefined, message: `${st.data?.cStat ?? ""} — ${st.data?.xMotivo ?? "Inutilização homologada"}`, raw: { cStat: st.data?.cStat, environment: st.environment } };
+  }
+
+  private now(): Date {
+    return this.deps.now?.() ?? new Date();
   }
 
   /** XML autorizado (nfeProc) guardado no estado; o service copia para o armazenamento de arquivos do ERP. */
   async download(path: string): Promise<Buffer> {
     if (!path.startsWith("sefaz:")) throw new Error("Arquivo fiscal desconhecido para o caminho SEFAZ direto.");
-    const st = await this.load(path.slice(6));
-    if (!st?.data?.procXml) throw new Error("XML autorizado ainda não disponível para esta referência.");
-    return Buffer.from(st.data.procXml, "utf8");
+    const d = await this.store.get("fiscal_sefaz_state", stateId(path.slice(6)));
+    const st = d && d.companyId === this.cfg.companyId ? (d as State) : null;
+    if (st?.data?.procXml) return Buffer.from(st.data.procXml, "utf8");
+    if (st?.data?.xmlFileId) {
+      const meta = await this.store.get("files", st.data.xmlFileId);
+      if (meta) return getFileStorage().get(meta.bucket, meta.storageId);
+    }
+    throw new Error("XML autorizado ainda não disponível para esta referência.");
   }
 
   fileUrl(): string {
@@ -359,6 +538,45 @@ export class SefazProvider implements FiscalProvider {
     const msg = e instanceof Error ? e.message : String(e);
     return { status: "error", statusCode: "SEFAZ", message: `Falha no caminho SEFAZ direto: ${msg.slice(0, 300)}` };
   }
+}
+
+const CSTAT_EVENT_REGISTERED = new Set(["135", "136", "155"]);
+/** 573 duplicidade de evento; 218/420 NF-e já cancelada na base: confirmar pela consulta */
+const CSTAT_EVENT_ALREADY = new Set(["573", "218", "420"]);
+const CSTAT_UNAVAILABLE_EVENT = new Set(["108", "109", "999"]);
+
+/** Eventos (procEventoNFe) devolvidos pela consulta de situação, com o XML original de cada um. */
+export function eventsIn(inner: string): Array<{ type: string; seq: number; cStat: string; protocol: string | null; xml: string }> {
+  const out: Array<{ type: string; seq: number; cStat: string; protocol: string | null; xml: string }> = [];
+  for (const m of inner.matchAll(/<(?:[\w-]+:)?procEventoNFe[\s>][\s\S]*?<\/(?:[\w-]+:)?procEventoNFe>/g)) {
+    const p = parseXml(m[0])?.procEventoNFe ?? {};
+    const ev = p.evento?.infEvento ?? {};
+    const ret = p.retEvento?.infEvento ?? {};
+    out.push({ type: String(ev.tpEvento ?? ""), seq: Number(ev.nSeqEvento ?? 0), cStat: String(ret.cStat ?? ""), protocol: ret.nProt ? String(ret.nProt) : null, xml: `<?xml version="1.0" encoding="UTF-8"?>${m[0].replace(/^<(?:[\w-]+:)?procEventoNFe/, "<procEventoNFe").replace(/<\/(?:[\w-]+:)?procEventoNFe>$/, "</procEventoNFe>")}` });
+  }
+  return out;
+}
+
+/**
+ * Elimina a cópia dupla do XML: quando o documento fiscal já guardou o nfeProc em `files` (xmlFileId), o estado do
+ * provedor deixa de guardar `procXml` e passa a apontar para o arquivo. Roda sempre que o provedor lê o estado da nota
+ * (consulta, cancelamento, CC-e) e pode ser chamada em lote por `compactSefazStates`.
+ */
+async function compactState(store: Store, st: State): Promise<State> {
+  if (!st.data?.procXml || !["authorized", "denied", "cancelled"].includes(st.status)) return st;
+  const { listAll } = await import("@/lib/db");
+  const doc = (await listAll(store, "fiscal_documents", { filters: [["eq", "ref", st.ref], ["eq", "companyId", st.companyId]] }, 1))[0];
+  if (!doc?.xmlFileId || !(await store.get("files", doc.xmlFileId))) return st;
+  return (await store.update("fiscal_sefaz_state", st.id, { data: { ...st.data, procXml: null, xmlFileId: doc.xmlFileId } })) as unknown as State;
+}
+
+/** Compactação em lote (rotina ou manutenção manual): devolve quantos estados deixaram de guardar a cópia do XML. */
+export async function compactSefazStates(store: Store, companyId: string, limit = 500): Promise<number> {
+  const { listAll } = await import("@/lib/db");
+  const states = await listAll(store, "fiscal_sefaz_state", { filters: [["eq", "companyId", companyId], ["eq", "status", ["authorized", "denied", "cancelled"]]] }, limit);
+  let n = 0;
+  for (const st of states) if (st.data?.procXml && !(await compactState(store, st as State)).data?.procXml) n++;
+  return n;
 }
 
 /** Conferência rápida usada pelos testes e pela auditoria: chave gravada válida. */

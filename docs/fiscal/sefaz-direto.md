@@ -47,7 +47,10 @@
 | Idempotência: tempo esgotado ou duplicidade (204/539) consultam pela chave antes de reenviar | `sefaz/provider.ts` | Feito. O XML assinado e a chave ficam gravados **antes** do envio (`fiscal_sefaz_state`). O reenvio usa o mesmo XML, ou seja, a mesma chave: nunca existem duas notas. |
 | Guardar o nfeProc (XML + protocolo) | `applyResult` (já existente) → `files` | Feito: o provedor entrega o nfeProc pelo `download` e o serviço guarda o arquivo como faz para a Focus. |
 | `test()` = NFeStatusServico4 ("Testar conexão") | `sefaz/provider.ts` | Feito. Avisa quando o certificado vence em 30 dias ou menos. |
-| Eventos, inutilização e DANFE | — | **Fase 2.** Até lá, o provedor responde "entra na fase 2" sem tocar a SEFAZ. |
+| Cancelamento (110111) e carta de correção (110110) por NFeRecepcaoEvento4 | `sefaz/xml-events.ts`, `sefaz/provider.ts` | **Fase 2 — feito.** Evento assinado (`#ID<tpEvento><chave><seq>`); o procEventoNFe fica no estado da nota. |
+| Inutilização de numeração (NFeInutilizacao4) | `sefaz/xml-events.ts`, `sefaz/provider.ts` | **Fase 2 — feito** (NF-e). O ProcInutNFe fica no estado. NFC-e na fase 3. |
+| DANFE | `fiscal/_components/print-docs.tsx` (já existente) | **Fase 2 — feito.** O DANFE é o documento auxiliar do ERP (dados do documento, código de barras da chave e protocolo). Em homologação leva a tarja "EMITIDA EM HOMOLOGAÇÃO — SEM VALOR FISCAL" (só no SEFAZ direto; Focus e Simulação inalterados). |
+| Cópia dupla do XML | `sefaz/provider.ts` (`compactSefazStates`) | **Fase 2 — feito.** Quando o documento já guardou o nfeProc em `files`, o estado deixa de guardar a cópia. |
 | NFC-e, QR Code, DANFCE e contingência offline | — | **Fase 3.** |
 | NFS-e Padrão Nacional | — | **Fase 4.** |
 
@@ -125,8 +128,9 @@ Medido com o gerador desta fase (nfeProc com assinatura e protocolo):
   - acima de ~30% do limite (painel em Administração → Diagnóstico, `databaseFileUsage`), conectar o Blob privado
     (Vercel → Storage → Blob, acesso Private). Os arquivos novos passam a ir para lá automaticamente
     (`PostgresBackendFileStorage`);
-  - na fase 2, uma rotina limpa `procXml` do estado quando o documento já tem `xmlFileId`, o que elimina a cópia
-    dupla.
+  - desde a fase 2, o estado deixa de guardar `procXml` quando o documento já tem `xmlFileId` (a compactação roda
+    sempre que o provedor lê o estado da nota e pode ser chamada em lote por `compactSefazStates`). Ficam só o
+    procEventoNFe de cancelamento/CC-e e o ProcInutNFe, que não têm outra cópia (~3–4 KB cada).
 - **Retenção:** no mínimo 5 anos (prazo decadencial). Nada é apagado automaticamente.
 
 ## 8. XSD oficial
@@ -160,7 +164,46 @@ Para a homologação real na SEFAZ-SP (fase 5, ou antes, para testar a fase 1):
 
 | Fase | Conteúdo |
 |---|---|
-| 2 | Cancelamento (110111) e CC-e (110110) por NFeRecepcaoEvento4; inutilização; DANFE gerado pelo ERP (`fiscal/_components/print-*`); limpeza da cópia dupla do XML. |
+| 2 | **Entregue** (§11). |
 | 3 | NFC-e: QR Code v2 com CSC do cofre, DANFCE, contingência offline (tpEmis 9) com transmissão posterior; NF-e em SVC. |
 | 4 | Provedor `nfse_nacional`: DPS assinada, compactada e em Base64 para o Sefin Nacional (Produção Restrita); consulta, cancelamento e DANFSe pelo ADN; município não aderente fica "pendente de configuração". |
 | 5 | Homologação real (NF-e: autorizar, consultar, cancelar, CC-e e inutilizar; NFC-e: autorizar e conferir QR; NFS-e: emitir e cancelar); registro em `docs/validacao.md` (cenário 13). Depois: liberar a produção no código e trocar EXT → OP no catálogo v2 (04.01, 04.02, 04.03 e dependentes homologados). |
+
+## 11. Fase 2 — eventos, inutilização e DANFE
+
+### Regras
+
+| Situação | O que o provedor faz |
+|---|---|
+| Cancelar NF-e autorizada | Evento 110111, sequência 1, com o protocolo de autorização e a justificativa (15–255). 135/155 → cancelada; o procEventoNFe fica em `fiscal_sefaz_state.data.cancel`. O **protocolo do documento continua o da autorização** (é o que o DANFE mostra); o do cancelamento vai na mensagem e no evento do documento. |
+| Cancelamento sem resposta (tempo esgotado) | O envio fica gravado antes da transmissão. A tentativa seguinte **consulta a SEFAZ primeiro**; se o cancelamento já consta (cStat 101/151), aplica-o sem mandar outro evento. |
+| SEFAZ responde 573 (duplicidade), 218 ou 420 (já cancelada) | Consulta pela chave e aplica o cancelamento encontrado. |
+| CC-e | Evento 110110 com o texto fixo de condições de uso. Sequência própria por nota (1 a 20), guardada no estado. |
+| CC-e sem resposta | A sequência pendente fica gravada. Na tentativa seguinte, a consulta diz se ela foi registrada: se sim e o texto é o mesmo, devolve a CC-e registrada sem reenviar; se o texto é outro, usa a sequência seguinte. Se não foi registrada, reaproveita o número. |
+| CC-e com 573 (sequência já usada) | Alinha a sequência pelos eventos da consulta e tenta a seguinte uma vez. |
+| Inutilizar faixa | `inutNFe` assinado (`#ID<cUF><AA><CNPJ><mod><série 3><ini 9><fim 9>`), guardado antes do envio. 102 → inutilizada, com o ProcInutNFe no estado. |
+| Inutilização sem resposta | O **mesmo pedido assinado** é reenviado (mesmo Id, mesmo ano). Se o primeiro chegou, a SEFAZ responde 563 e a faixa é dada como inutilizada; o protocolo original fica na consulta do portal. |
+| 108/109/999 em evento | "Erro" (nova tentativa), sem marcar o pedido como concluído. |
+| NFC-e | Cancelamento e inutilização de NFC-e respondem "fase 3" sem tocar a SEFAZ. |
+
+As regras do serviço fiscal que já valiam para a Focus continuam valendo e não mudaram: prazo de cancelamento,
+limite de 20 CC-e, faixa de inutilização sem números usados, idempotência de inutilização já homologada.
+
+### Testes (servidor SOAP falso com TLS mútuo)
+
+- cancelamento com a conexão caindo depois do registro: a segunda tentativa consulta e **não manda outro evento**;
+  repetir o cancelamento não toca a SEFAZ; a assinatura do evento é conferida com biblioteca independente;
+- CC-e 1, 2, queda na 3, nova tentativa reconhece a 3 registrada sem reenviar, depois a 4;
+- inutilização com queda: o reenvio do mesmo pedido recebe 563 e a faixa fica inutilizada uma vez; NFC-e não chega
+  à SEFAZ;
+- DANFE: tarja de homologação só no SEFAZ direto; compactação da cópia do XML;
+- unitários: Id e ordem dos campos dos eventos e da inutilização, texto fixo da CC-e, leitura dos eventos na
+  consulta.
+
+O teste de troca de provedor da fase 1 esperava "entra na fase 2" no cancelamento de uma nota SEFAZ; agora confere
+que o cancelamento vai à SEFAZ (e não à Simulação da filial). Nenhum teste anterior ao caminho SEFAZ foi alterado.
+
+### Ainda não validado
+
+O formato dos eventos foi conferido contra o MOC, não contra a SEFAZ real. A homologação real (fase 5) inclui
+cancelar, emitir CC-e e inutilizar em SP.
