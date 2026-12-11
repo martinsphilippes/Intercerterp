@@ -101,7 +101,8 @@ Já está no catálogo:
 **Validado em 11/12.** O titular conferiu as 67 unidades comerciais, uma a uma, e aprovou todas sem ajustes. O catálogo
 saiu como `2.0.0`, sem "proposta":
 - `catalogVersion` no catálogo, o `ETag` de `GET /api/interos/v2/catalog` e `meta.catalogVersion` das respostas v2
-  passam a `2.0.0`. O Interos precisa importar o catálogo de novo;
+  passam a `2.0.0`, na homologação e, desde o PR #20, na produção. O Interos importou o catálogo de novo na
+  homologação no mesmo dia;
 - o conteúdo comercial é o mesmo que foi validado: só a versão e o status mudaram;
 - a versão agora fixa esse conteúdo. Mudar nome, vendável, pacote, classe, tipos de empresa ou dependência de uma
   unidade exige versão nova, e um teste barra a mudança sem ela. Exemplo: quando a NF-e for homologada e virar
@@ -221,8 +222,8 @@ mesmo resultado, visto do Interos: `docs/central-de-produtos.md`, seção 12.1, 
 Não repetidos nesta rodada: dois usuários na mesma empresa, desligar com pendência e aprovação, falha de assinatura e
 teste com data. Passaram na homologação local do Interos (26/11) e nos testes automáticos.
 
-**Para aprovar a homologação** ainda faltam a conferência conjunta do histórico de licença (§6, passo 5) e a validação do
-catálogo v2 pelo titular (§5).
+**Para aprovar a homologação** ainda faltam esses 4 cenários com o Interos real, como manda a ordem combinada com ele
+(passo 4), e a conferência conjunta do histórico de licença (§6, passo 5). O catálogo v2 foi validado em 11/12 (§5).
 
 Ficam na homologação do ERP:
 - a empresa `273b6b98…` e o administrador de teste dela. O Interos apagou o vínculo do lado dele, mas a empresa continua

@@ -234,5 +234,6 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
   versão e o status. O conteúdo comercial é idêntico ao validado.
 - [x] Teste "versão publicada" (`tests/modules-catalog-v2.test.ts`): o conteúdo comercial de cada versão publicada é
   fixo. Conteúdo novo exige versão nova, porque o Interos usa a versão como ETag do catálogo.
-- [ ] O Interos importa o catálogo `2.0.0`.
+- [x] Em produção pelo PR #20 (11/12).
+- [x] O Interos importou de novo o catálogo na homologação, já como `2.0.0` (confirmado ao titular em 11/12).
 - [ ] Fase 5 da SEFAZ: ao liberar NF-e, NFC-e e NFS-e no catálogo, subir a versão (o teste avisa).
