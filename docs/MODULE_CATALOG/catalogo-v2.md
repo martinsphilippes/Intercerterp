@@ -1,6 +1,6 @@
-# Catálogo de módulos v2 (2.0.0-proposta)
+# Catálogo de módulos v2 (2.0.0)
 
-> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. proposta — aguarda validação do titular antes de substituir o catálogo v1 em runtime.
+> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Validado pelo titular em 11/12/2026: 67 de 67 unidades comerciais conferidas, sem ajustes.
 
 | Módulos | Submódulos | Recursos | Operacionais | Parciais | Dependentes de integração | Futuros | Unidades comerciais | Aliases |
 |---|---|---|---|---|---|---|---|---|

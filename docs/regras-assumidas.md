@@ -1247,7 +1247,7 @@ Resposta às pendências do Interos (`docs/interos/pendencias-integracao.md`).
 - **Obrigação declarada.** As devoluções no prazo do CDC (90 dias) seguram o desligamento: função opcional em conclusão
   continua mesmo com o pai desligado.
 - **LGPD.** O Interos recebe quem pediu uma contratação como identificador pseudônimo e perfil, nunca o nome.
-- **Pendente do titular:** validar as 67 unidades do catálogo v2 para publicar a versão `2.0.0` (sem "proposta").
+- **Catálogo v2 validado** pelo titular em 11/12/2026 e publicado como `2.0.0` (ver §55).
 
 ## 54. Remoção da demonstração do banco de produção [Decisão do titular, 01/12/2026]
 
@@ -1295,3 +1295,15 @@ Resposta às pendências do Interos (`docs/interos/pendencias-integracao.md`).
 - **Consequências:**
   - a empresa da plataforma da demonstração sai junto. Até a Intercert real ser cadastrada e marcada como plataforma, a rede de certificação e a equipe de certificação ficam sem efeito;
   - sem nenhuma empresa, o login com senha correta não abre sessão e explica na tela. Ao administrador: as empresas chegam pelo Interos. Aos demais: procurar o administrador. Essa recusa não conta para o bloqueio por tentativas.
+
+## 55. Catálogo de módulos v2 validado: versão 2.0.0 [Decisão do titular, 11/12/2026]
+
+> Origem: pendência 5 do Interos. O titular conferiu as 67 unidades comerciais da proposta numa página de validação, com a decisão registrada unidade por unidade.
+
+- **Resultado:** 67 de 67 unidades aprovadas como estavam, sem ajustes. O catálogo sai como `2.0.0`, sem "proposta".
+- **Pontos confirmados** (a página os destacou para decisão):
+  - 02.09 (substituição tributária), 02.14 (IBS e CBS), 12.01 (loja virtual) e, por tabela, 12.09 (cupons promocionais) continuam dependendo da emissão de NF-e ou NFC-e. Até a emissão ser homologada, só empresas que já emitem as contratam;
+  - 18.22 (fechamento consolidado) e 46.01 (balanças etiquetadoras) seguem vendáveis pelo que existe, pela regra de 26/11/2026 (parcial é vendável). No catálogo ficam com `availability: indisponivel` enquanto forem parciais;
+  - 04.01, 04.02 e 04.03 (emissão de NF-e, NFC-e e NFS-e), 35.18 (hub multicanal) e 36.17 (conciliação do Banco Intercert) ficam fora da venda até a homologação. Quem já usa mantém o acesso;
+  - as quatro regras "basta uma": 02.09, 02.14, 06.12 e 22.21.
+- **A versão fixa o conteúdo comercial.** [Decisão] Nome, vendável, pacote do módulo, classe, tipos de empresa e dependências de cada unidade ficam fixos na versão publicada. Mudou algum deles, a versão sobe, porque o Interos usa a versão como ETag do catálogo. Vale também quando a mudança vem da auditoria, como a NF-e homologada passando a vendável. O teste "versão publicada" (`tests/modules-catalog-v2.test.ts`) barra conteúdo novo com versão antiga.

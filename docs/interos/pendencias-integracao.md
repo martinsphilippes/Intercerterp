@@ -12,7 +12,7 @@
 | 2 | Um prefixo e uma autenticação | **Feito.** Ver §3. | `docs/interos/credenciais.md` |
 | 3 | v1 de módulos respeita `companyIds` | **Feito.** Empresa fora da lista: `403 company_not_allowed` em leitura, simulação, aplicação, linha de base e histórico, antes de qualquer gravação; uma operação dela responde `404 operation_not_found`. | `tests/modules-enablement.test.ts` ("credencial restrita às empresas do piloto") |
 | 4 | Um vocabulário de módulos | **Feito.** Ver §4. | `catalogo-modulos-erp-v2.json` → `translations` |
-| 5 | Validar o catálogo v2 | **Pronto para o titular validar.** Ver §5. | `docs/MODULE_CATALOG/` |
+| 5 | Validar o catálogo v2 | **Feito (11/12).** O titular aprovou as 67 unidades comerciais sem ajustes, e o catálogo saiu como `2.0.0`. Ver §5. | `docs/MODULE_CATALOG/` |
 | 6 | Credenciais de homologação e produção | **Em andamento.** Homologação: cadastradas em 27/11 (a de licenças restrita às empresas do piloto) e usadas na rodada da §10. Produção: depois da homologação aprovada, as três sem lista; a de licenças alcança só as empresas ligadas ao Interos (`credenciais.md` §4). | §6 |
 
 ## 2. Correções de comportamento
@@ -83,7 +83,7 @@ Na prática:
 | Conta (`POST /empresas/{id}/suspender`, provisionamento) | Encerramento, fraude, bloqueio total | `bloqueio`: ninguém entra. `somente_leitura`: entra, consulta e exporta, sem gravar. |
 | Licença (`commercialStatus` no retrato v2) | Situação comercial do contrato (inadimplência, vigência) | Módulos suspensos ou em consulta. Login, administração e obrigações em curso continuam. |
 
-## 5. Catálogo v2 (pendência 5): o que falta é a validação do titular
+## 5. Catálogo v2 (pendência 5): validado, versão `2.0.0`
 
 Já está no catálogo:
 - **`companyKinds` por unidade** (`retail`, `accounting`, `certification`);
@@ -98,8 +98,14 @@ Já está no catálogo:
 
 - **`sellable` e `includedInParent`** por unidade.
 
-**Falta:** a versão sem "proposta" (`2.0.0`) depende da validação do titular das 67 unidades comerciais. Validado, a
-troca é de uma linha e a publicação segue na hora.
+**Validado em 11/12.** O titular conferiu as 67 unidades comerciais, uma a uma, e aprovou todas sem ajustes. O catálogo
+saiu como `2.0.0`, sem "proposta":
+- `catalogVersion` no catálogo, o `ETag` de `GET /api/interos/v2/catalog` e `meta.catalogVersion` das respostas v2
+  passam a `2.0.0`. O Interos precisa importar o catálogo de novo;
+- o conteúdo comercial é o mesmo que foi validado: só a versão e o status mudaram;
+- a versão agora fixa esse conteúdo. Mudar nome, vendável, pacote, classe, tipos de empresa ou dependência de uma
+  unidade exige versão nova, e um teste barra a mudança sem ela. Exemplo: quando a NF-e for homologada e virar
+  vendável, o catálogo sobe de versão.
 
 ## 6. Credenciais (pendência 6) e validação conjunta
 

@@ -189,7 +189,7 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
 - [x] Homologação com o Interos real (27/11): o Interos criou a empresa e a licença inicial foi aplicada na mesma
   versão; alteração de módulo aplicada, avisos entregues na hora, Torre pelo mesmo endereço; suíte 1812/1812 e build
   limpos (`docs/interos/pendencias-integracao.md` §9).
-- [ ] Validação do catálogo v2 pelo titular (versão `2.0.0` sem "proposta").
+- [x] Validação do catálogo v2 pelo titular: 67 de 67 unidades aprovadas sem ajustes (11/12); publicada a versão `2.0.0`.
 - [x] Publicação na homologação (26/11) e credenciais de homologação (27/11; a de licenças restrita às empresas do
   piloto); homologação com empresas de teste (`docs/interos/pendencias-integracao.md` §10).
 - [x] Credencial de licenças sem lista alcança só as empresas ligadas ao Interos; a não vinculada responde 404, como
@@ -225,3 +225,14 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
     (`src/domain/seed/demo-stock.ts`).
   - A venda do kit e a transferência com avaria agora saem na primeira carga, não só na segunda.
   - Teste da carga padrão em `tests/seed.test.ts`. A carga simulada passou em 65 datas.
+
+## Catálogo de módulos v2: versão 2.0.0 (11/12)
+
+- [x] Conferência das 67 unidades comerciais numa página de validação, com decisão por unidade, autor e horário.
+  Resultado: 67 certas, nenhum ajuste (`docs/regras-assumidas.md` §55).
+- [x] Catálogo publicado como `2.0.0`: no JSON, no Markdown e no módulo de runtime (`units-v2.generated.ts`) mudaram só a
+  versão e o status. O conteúdo comercial é idêntico ao validado.
+- [x] Teste "versão publicada" (`tests/modules-catalog-v2.test.ts`): o conteúdo comercial de cada versão publicada é
+  fixo. Conteúdo novo exige versão nova, porque o Interos usa a versão como ETag do catálogo.
+- [ ] O Interos importa o catálogo `2.0.0`.
+- [ ] Fase 5 da SEFAZ: ao liberar NF-e, NFC-e e NFS-e no catálogo, subir a versão (o teste avisa).

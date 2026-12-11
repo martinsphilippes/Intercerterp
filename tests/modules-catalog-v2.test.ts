@@ -1,12 +1,14 @@
 import { describe, it, expect } from "vitest";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { catalogV2Document } from "../scripts/modules/build-catalog-v2";
 import { COLLECTIONS } from "@/lib/db/schema";
 
 /**
- * Catálogo hierárquico v2 (proposta): integridade da auditoria. Recusa item "operacional" sem evidência real no código,
+ * Catálogo hierárquico v2: integridade da auditoria. Recusa item "operacional" sem evidência real no código,
  * código da taxonomia sem classificação, chave v1 sem unidade v2, tabela sem dono, alias em cadeia e ciclo de dependência.
+ * Também fixa o conteúdo comercial de cada versão publicada (ver "versão publicada" no fim).
  */
 const ROOT = path.resolve(__dirname, "..");
 const doc = catalogV2Document();
@@ -97,5 +99,26 @@ describe("catálogo v2 — duplicidades e dependências", () => {
   it("JSON e Markdown do catálogo v2 estão em dia", async () => {
     const json = JSON.stringify(doc, null, 2) + "\n";
     expect(fs.readFileSync(path.join(ROOT, "docs/MODULE_CATALOG/catalogo-modulos-erp-v2.json"), "utf8")).toBe(json);
+  });
+});
+
+/**
+ * Versão publicada = conteúdo validado. O Interos usa a versão como ETag do catálogo: conteúdo comercial novo com a
+ * mesma versão passaria despercebido. Mudou nome, vendável, pacote do módulo, classe, tipos de empresa ou dependência
+ * de uma unidade (inclusive por efeito da auditoria, como NF-e homologada virando vendável): suba CATALOG_V2_VERSION em
+ * scripts/modules/build-catalog-v2.ts, registre a decisão e acrescente a impressão da versão nova. A impressão de uma
+ * versão publicada nunca muda.
+ */
+const VALIDATED_PRINTS: Record<string, string> = {
+  "2.0.0": "00abddc5f2bc579b8cd8c339c47c860d46da86f275995c94a67df6e8a622748b", // titular, 11/12/2026: 67 de 67, sem ajustes
+};
+
+describe("catálogo v2 — versão publicada", () => {
+  it("o conteúdo comercial das unidades é o validado para a versão", () => {
+    const units = items.filter((n) => n.commercialUnit).map((n) => [n.code, n.name, Boolean(n.sellable), Boolean(n.includedInParent), n.commercialClass, n.companyKinds ?? [], n.dependencies.required, n.dependencies.requiredAnyOf, n.dependencies.optional]);
+    const print = crypto.createHash("sha256").update(JSON.stringify(units)).digest("hex");
+    if (doc.catalogVersion.endsWith("-proposta")) return; // proposta ainda sem validação: nada a fixar
+    expect(VALIDATED_PRINTS[doc.catalogVersion], `versão ${doc.catalogVersion} publicada sem impressão validada (atual: ${print})`).toBeDefined();
+    expect(print, `conteúdo comercial mudou sem versão nova do catálogo (${doc.catalogVersion})`).toBe(VALIDATED_PRINTS[doc.catalogVersion]);
   });
 });

@@ -1,5 +1,5 @@
-// GERADO por scripts/modules/build-catalog-v2.ts — não edite. Catálogo 2.0.0-proposta.
-export const CATALOG_V2_VERSION = "2.0.0-proposta";
+// GERADO por scripts/modules/build-catalog-v2.ts — não edite. Catálogo 2.0.0.
+export const CATALOG_V2_VERSION = "2.0.0";
 export interface UnitV2 { code: string; name: string; slug: string; v1Key: string | null; devStatus: string; sellable: boolean; includedInParent: boolean; companyKinds: string[]; requires: string[]; requiresAny: string[][] }
 export const UNITS_V2: UnitV2[] = [
  {
