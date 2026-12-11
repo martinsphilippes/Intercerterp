@@ -275,7 +275,10 @@ Cobertura dos cenários exigidos:
 | Ausência de duplicidade financeira e de estoque | Idempotência existente (vendas, loja, baixas), coberta pelas suítes anteriores; a licença não toca nesses dados |
 
 **Pendências desta etapa:**
-1. **Tela de regras "perfil por cargo".** A regra hoje é um parâmetro gravado; falta a tela de edição em Parâmetros.
+1. ~~**Tela de regras "perfil por cargo".**~~ **Feita (11/12):**
+   - **Parâmetros (empresa):** cartão "Perfil por cargo, departamento e função", com prioridade pela ordem, validação do perfil, contagem de usuários por regra e auditoria.
+   - **Cadastro de usuário:** nova opção de perfil "Pelo cargo, departamento ou função".
+   - **Testes:** `tests/attribute-roles.test.ts`.
 2. **Ambiente:** configurar `INTEROS_*` em produção e homologar com o Interos real (endpoints do Interos para pull e eventos).
 3. **Homologação das integrações externas** (Focus NFe/SEFAZ e Banco Intercert) para liberar NF-e, NFC-e, NFS-e e, por consequência, a Loja virtual para vendas novas.
 4. **Unificações técnicas** recomendadas no §4 (Pix, pedidos, promoções), antes de omnichannel e marketplaces.

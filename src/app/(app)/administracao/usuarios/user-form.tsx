@@ -1,5 +1,8 @@
 "use client";
 
+/** Valor do seletor de perfil que delega a escolha à regra "atributo → perfil" da empresa. */
+export const ROLE_BY_ATTRIBUTES = "__por_atributo__";
+
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
@@ -139,7 +142,7 @@ export function UserForm({
           <FormSection title="Perfil e permissões" description="O perfil define a matriz por módulo e as operações específicas. Vale na empresa em uso; nas demais empresas do usuário, o perfil de cada uma é mantido.">
             <FormGrid cols={3}>
               <Field label="Perfil de acesso nesta empresa" required={!isAdmin}>
-                <Select name={self ? undefined : "roleId"} value={roleId} onChange={(e) => setRoleId(e.target.value)} options={roles} placeholder={isAdmin ? "— (administrador)" : "Selecione"} />
+                <Select name={self ? undefined : "roleId"} value={roleId} onChange={(e) => setRoleId(e.target.value)} options={[...roles, { value: ROLE_BY_ATTRIBUTES, label: "Pelo cargo, departamento ou função (regra de Parâmetros)" }]} placeholder={isAdmin ? "— (administrador)" : "Selecione"} />
               </Field>
               <div className="flex flex-col justify-end gap-2 sm:col-span-2">
                 <Checkbox

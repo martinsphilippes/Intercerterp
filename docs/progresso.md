@@ -112,6 +112,6 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
 - [x] Menu bloqueado/oportunidade. Cargo, departamento e função no usuário.
 - [x] Verificação: suíte completa verde em memória; testes de licença, habilitação e catálogo v2 também no Postgres; typecheck e lint limpos.
 - [ ] Pendente:
-  - tela da regra "perfil por cargo";
+  - ~~tela da regra "perfil por cargo"~~ (feita em 11/12: Parâmetros + opção no cadastro de usuário);
   - configurar `INTEROS_*` e homologar com o Interos real;
   - homologar Focus/SEFAZ e Banco Intercert.
