@@ -38,7 +38,8 @@ function parseUser(fd: FormData): UserInput {
     email: fstr(fd, "email"),
     login: fopt(fd, "login"),
     phone: fopt(fd, "phone"),
-    roleId: fopt(fd, "roleId"),
+    // "pelo cargo/departamento/função": sem perfil explícito, a regra da empresa decide (users.ts › roleFromAttributes)
+    roleId: fopt(fd, "roleId") === "__por_atributo__" ? null : fopt(fd, "roleId"),
     isAdmin: fbool(fd, "isAdmin"),
     companyIds: fd.getAll("companyIds").map(String),
     branchIds: fd.getAll("branchIds").map(String),

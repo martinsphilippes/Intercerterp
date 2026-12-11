@@ -28,6 +28,7 @@ import { requireFeature } from "@/lib/server/features";
 import { buildAccountingPackage, sendAccountingPackage, saveAccountingSchedule } from "@/domain/fiscal/export";
 import { completeObligation, deleteObligation, generateObligations, saveObligation, saveTemplates, setObligationStatus, type ObligationTemplate } from "@/domain/fiscal/obligations";
 import { normalizeFilter } from "@/domain/fiscal/reports";
+import { removeFiscalSecret, saveFiscalSecret } from "@/domain/fiscal/sefaz/secrets";
 import { parseBps } from "@/lib/money";
 
 const R = ["/fiscal/nfe", "/fiscal/nfce", "/fiscal/nfse"];
@@ -264,7 +265,7 @@ export async function saveConfigAction(fd: FormData) {
       assert(data.nfeCancelHours > 0 && data.nfceCancelMinutes > 0, "Prazos de cancelamento devem ser positivos.");
     } else if (section === "connection") {
       const provider = fstr(fd, "provider");
-      assert(["focusnfe", "simulated"].includes(provider), "Provedor inválido.");
+      assert(["focusnfe", "simulated", "sefaz", "nfse_nacional"].includes(provider), "Provedor inválido.");
       const tokenRef = fstr(fd, "tokenRef") || "FOCUSNFE_TOKEN";
       assert(/^[A-Z][A-Z0-9_]{1,80}$/.test(tokenRef), "Informe o NOME da variável de ambiente do token (ex.: FOCUSNFE_TOKEN), nunca o token.");
       const cscTokenRef = fopt(fd, "cscTokenRef");
@@ -308,8 +309,37 @@ export async function uploadCertificateAction(fd: FormData) {
     assert(file && typeof file === "object" && "arrayBuffer" in file, "Selecione o arquivo .pfx.");
     const f = file as File;
     const scope = fstr(fd, "scope") === "company" ? null : requireBranch(s.ctx);
-    const cert = await uploadCertificate(s.ctx, scope, { fileName: f.name, data: Buffer.from(await f.arrayBuffer()), password: String(fd.get("password") ?? ""), passwordRef: fstr(fd, "passwordRef") });
-    return { ok: true as const, message: `Certificado lido: válido até ${new Date(cert.validTo).toLocaleDateString("pt-BR")}${cert.warnings.length ? ` — atenção: ${cert.warnings.join(" ")}` : ""}. A senha não foi gravada.` };
+    const password = String(fd.get("password") ?? "");
+    // cofre fiscal (aditivo): com a opção marcada, a senha fica cifrada por empresa/filial e a variável é opcional
+    const seal = fbool(fd, "sealPassword");
+    const cert = await uploadCertificate(s.ctx, scope, { fileName: f.name, data: Buffer.from(await f.arrayBuffer()), password, passwordRef: fstr(fd, "passwordRef") || (seal ? "CERT_A1_SENHA" : "") });
+    if (seal) await saveFiscalSecret(s.ctx, scope, "cert_password", password);
+    return { ok: true as const, message: `Certificado lido: válido até ${new Date(cert.validTo).toLocaleDateString("pt-BR")}${cert.warnings.length ? ` — atenção: ${cert.warnings.join(" ")}` : ""}. ${seal ? "A senha foi guardada cifrada no cofre fiscal." : "A senha não foi gravada."}` };
+  });
+}
+
+export async function removeCertPasswordAction(scope: "branch" | "company") {
+  return runAction({ entitlement: "tec.fiscal", action: "removeCertPasswordAction", module: "fiscal", op: "edit", revalidate: ["/fiscal/configuracoes"] }, async (s) => {
+    const removed = await removeFiscalSecret(s.ctx, scope === "company" ? null : requireBranch(s.ctx), "cert_password");
+    return { ok: true as const, message: removed ? "Senha removida do cofre fiscal." : "Não havia senha no cofre para este escopo." };
+  });
+}
+
+/** CSC da NFC-e no cofre fiscal (SEFAZ direto, QR Code v2): o valor é digitado só na tela e nunca volta a ela. */
+export async function saveCscAction(fd: FormData) {
+  return runAction({ entitlement: "tec.fiscal", action: "saveCscAction", module: "fiscal", op: "edit", revalidate: ["/fiscal/configuracoes"] }, async (s) => {
+    const scope = fstr(fd, "scope") === "company" ? null : requireBranch(s.ctx);
+    const csc = fstr(fd, "csc").trim();
+    assert(/^[A-Za-z0-9-]{16,36}$/.test(csc), "CSC inválido: copie o código gerado no portal da SEFAZ (16 a 36 letras e números).");
+    await saveFiscalSecret(s.ctx, scope, "csc", csc);
+    return { ok: true as const, message: "CSC guardado cifrado no cofre fiscal." };
+  });
+}
+
+export async function removeCscAction(scope: "branch" | "company") {
+  return runAction({ entitlement: "tec.fiscal", action: "removeCscAction", module: "fiscal", op: "edit", revalidate: ["/fiscal/configuracoes"] }, async (s) => {
+    const removed = await removeFiscalSecret(s.ctx, scope === "company" ? null : requireBranch(s.ctx), "csc");
+    return { ok: true as const, message: removed ? "CSC removido do cofre fiscal." : "Não havia CSC no cofre para este escopo." };
   });
 }
 

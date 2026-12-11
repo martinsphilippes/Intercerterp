@@ -1,6 +1,7 @@
 "use server";
 
-import { runAction, fstr, fopt, fbool, fint } from "@/lib/server/action";
+import { runAction, fstr, fopt, fbool, fint, fjson } from "@/lib/server/action";
+import { saveAttributeRoleRules, type AttributeRoleRule } from "@/domain/users";
 import { saveParameters, saveBackupSchedule } from "./params";
 import { PARAMS } from "./catalog";
 
@@ -33,5 +34,14 @@ export async function saveBackupScheduleAction(fd: FormData) {
       verify: fbool(fd, "verify"),
     });
     return { ok: true as const, message: changed ? "Programação de backup salva." : "Nenhuma alteração." };
+  });
+}
+
+/** Regras "cargo / departamento / função → perfil" da empresa (decisão 8 do titular). */
+export async function saveAttributeRolesAction(fd: FormData) {
+  return runAction({ entitlement: "plataforma.administracao", action: "saveAttributeRolesAction", module: "admin", op: "edit", revalidate: ["/administracao/parametros"] }, async (s) => {
+    const rules = fjson<AttributeRoleRule[]>(fd, "rules", []);
+    const r = await saveAttributeRoleRules(s.ctx, Array.isArray(rules) ? rules : [], fopt(fd, "reason"));
+    return { ok: true as const, message: r.changed ? `${r.rules.length} regra(s) de perfil salva(s) e registrada(s) no histórico.` : "Nenhuma alteração." };
   });
 }
