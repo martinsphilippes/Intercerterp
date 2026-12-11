@@ -6,7 +6,7 @@ import { BusinessError, PermissionError, assert } from "@/lib/core/errors";
 import { requireAction, requirePerm, type Ctx } from "@/lib/core/ctx";
 import { audit, diff } from "@/lib/core/audit";
 import { sendEmail } from "@/lib/core/email";
-import { getSetting } from "@/lib/core/settings";
+import { getSetting, setSetting } from "@/lib/core/settings";
 import { onlyDigits } from "@/lib/core/text";
 import { DEFAULT_TZ, nowIso } from "@/lib/dates";
 import { getAuth } from "@/lib/auth/provider";
@@ -88,6 +88,45 @@ export interface AttributeRoleRule {
   roleId: string;
 }
 export const ATTRIBUTE_ROLES_KEY = "access.attributeRoles";
+export const USER_ATTRIBUTE_LABEL: Record<UserAttribute, string> = { jobTitle: "Cargo", department: "Departamento", jobFunction: "Função" };
+const MAX_ATTRIBUTE_RULES = 100;
+
+export async function attributeRoleRules(ctx: Ctx): Promise<AttributeRoleRule[]> {
+  const v = await getSetting<AttributeRoleRule[]>(ctx.store, ctx.companyId, null, ATTRIBUTE_ROLES_KEY, []);
+  return Array.isArray(v) ? v : [];
+}
+
+/**
+ * Grava as regras "atributo → perfil" da empresa em uso (Parâmetros). Perfil precisa ser da empresa e estar ativo;
+ * regra repetida (mesmo atributo e valor) é recusada; a ordem define a prioridade. Auditado com antes/depois.
+ */
+export async function saveAttributeRoleRules(ctx: Ctx, input: AttributeRoleRule[], reason?: string | null) {
+  requirePerm(ctx, "admin", "edit");
+  assert(input.length <= MAX_ATTRIBUTE_RULES, `No máximo ${MAX_ATTRIBUTE_RULES} regras.`);
+  const roles = await listAll(ctx.store, "roles", { filters: [["eq", "companyId", ctx.companyId]] });
+  const seen = new Set<string>();
+  const rules: AttributeRoleRule[] = [];
+  for (const [i, r] of input.entries()) {
+    const value = String(r.value ?? "").trim().slice(0, 120);
+    if (!value && !r.roleId) continue; // linha vazia
+    assert(["jobTitle", "department", "jobFunction"].includes(r.attribute), `Regra ${i + 1}: atributo inválido.`);
+    assert(value, `Regra ${i + 1}: informe o valor do ${USER_ATTRIBUTE_LABEL[r.attribute].toLowerCase()}.`);
+    const role = roles.find((x) => x.id === r.roleId);
+    assert(role, `Regra ${i + 1}: escolha um perfil da empresa.`);
+    assert(role.active !== false, `Regra ${i + 1}: o perfil ${role.name} está inativo.`);
+    const k = `${r.attribute}|${value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()}`;
+    assert(!seen.has(k), `Regra ${i + 1}: ${USER_ATTRIBUTE_LABEL[r.attribute]} "${value}" repetido.`);
+    seen.add(k);
+    rules.push({ attribute: r.attribute, value, roleId: role.id });
+  }
+  const before = await attributeRoleRules(ctx);
+  if (JSON.stringify(before) === JSON.stringify(rules)) return { changed: false, rules };
+  const saved = await setSetting(ctx.store, ctx.companyId, null, ATTRIBUTE_ROLES_KEY, rules, ctx.user.id);
+  const name = (id: string) => roles.find((x) => x.id === id)?.name ?? id;
+  const show = (rs: AttributeRoleRule[]) => rs.map((r) => `${USER_ATTRIBUTE_LABEL[r.attribute]} "${r.value}" → ${name(r.roleId)}`);
+  await audit(ctx, { module: "admin", action: "setting.update", entityType: "setting", entityId: saved.id, summary: `Regras de perfil por cargo/departamento/função: ${rules.length} regra(s)`, before: show(before), after: show(rules), reason: reason ?? null, related: [`setting:${saved.id}`] });
+  return { changed: true, rules };
+}
 
 /** Atributos organizacionais da pessoa NA empresa. */
 export function attributesIn(u: Doc | Record<string, any>, companyId: string): Record<UserAttribute, string | null> {

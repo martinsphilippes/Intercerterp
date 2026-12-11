@@ -12,6 +12,8 @@ import { getSchedule } from "@/domain/backup";
 import { loadParameters } from "./params";
 import { PARAM_GROUPS, describeSchedule } from "./catalog";
 import { ParamsForm } from "./params-form";
+import { AttributeRolesForm } from "./attribute-roles-form";
+import { attributeRoleRules, attributesIn } from "@/domain/users";
 
 export const metadata = { title: "Parâmetros" };
 
@@ -26,6 +28,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const schedule = await getSchedule(s.ctx.store, s.ctx.companyId);
   const settingRefs = (await listAll(s.ctx.store, "settings", { filters: [["eq", "companyId", s.ctx.companyId]] }, 500)).map((x) => `setting:${x.id}`);
   const base = `/administracao/parametros${scope !== "company" ? `?escopo=${scope}` : ""}`;
+  // perfil por cargo/departamento/função (decisão 8): regras da empresa + quantos usuários casam hoje com cada valor
+  const rules = scope === "company" ? await attributeRoleRules(s.ctx) : [];
+  const roles = (await listAll(s.ctx.store, "roles", { filters: [["eq", "companyId", s.ctx.companyId]] })).filter((r) => r.active !== false).map((r) => ({ value: r.id, label: r.name }));
+  const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  const companyUsers = scope === "company" ? (await listAll(s.ctx.store, "users")).filter((u) => (u.companyIds ?? []).includes(s.ctx.companyId)) : [];
+  const matches = rules.map((r) => companyUsers.filter((u) => norm(attributesIn(u, s.ctx.companyId)[r.attribute]) === norm(r.value)).length);
   return (
     <>
       <PageHeader
@@ -54,6 +62,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
               {canDo(s.user, "admin.backup") ? <Link className="text-brand-700 hover:underline" href="/administracao/backups?tab=programacao">Alterar programação</Link> : null}
             </p>
           </Card>
+          {scope === "company" && (
+            <Card title="Perfil por cargo, departamento e função" description="Quando o cadastro do usuário não escolhe um perfil, a primeira regra que casar com o cargo, departamento ou função aplica o perfil. O perfil continua sendo o único lugar das permissões; a ordem das regras é a prioridade.">
+              <AttributeRolesForm rules={JSON.parse(JSON.stringify(rules))} roles={roles} matches={matches} readOnly={!can(s.user, "admin", "edit")} />
+            </Card>
+          )}
           <ParamsForm scope={scope} states={JSON.parse(JSON.stringify(states))} groups={PARAM_GROUPS} readOnly={!can(s.user, "admin", "edit")} />
         </div>
       )}
