@@ -210,5 +210,7 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
 - [x] Testes: 13 unitários e 7 de contrato com servidor SOAP falso (TLS mútuo), também no Postgres; suíte inteira verde.
 - [x] Fase 2: cancelamento (110111), CC-e (110110) e inutilização da NF-e direto na SEFAZ, com consulta antes de
   qualquer reenvio; DANFE do ERP com tarja de homologação; fim da cópia dupla do XML (`docs/fiscal/sefaz-direto.md` §11).
-- [ ] Homologação real na SEFAZ-SP (certificado da empresa piloto) e fases 3 a 5 (`docs/fiscal/sefaz-direto.md` §10).
+- [x] Fase 3: NFC-e direto na SEFAZ com QR Code v2/v3 conforme a UF, CSC no cofre, cancelamento, inutilização e
+  contingência off-line segura (só quando é certo que a SEFAZ não recebeu o pedido) (`docs/fiscal/sefaz-direto.md` §12).
+- [ ] Homologação real na SEFAZ-SP (certificado da empresa piloto) e fases 4 e 5 (`docs/fiscal/sefaz-direto.md` §10).
 

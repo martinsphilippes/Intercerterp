@@ -7,6 +7,7 @@ import { TPAG_LABEL } from "@/domain/fiscal/providers";
 import { FREIGHT_MODE_LABEL, type DocItem } from "@/domain/fiscal/service";
 import { formatKey } from "../labels";
 import { Barcode128 } from "./barcode";
+import { nfceConsultUrl } from "@/domain/fiscal/sefaz/qrcode";
 
 const TZ = process.env.APP_TIMEZONE || "America/Sao_Paulo";
 const dt = (v?: string | null) => (v ? new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, dateStyle: "short", timeStyle: "medium" }).format(new Date(v)) : "—");
@@ -17,6 +18,8 @@ export function printStamp(doc: Doc): string | null {
   if (doc.status === "cancelled") return "DOCUMENTO CANCELADO";
   // SEFAZ direto: o DANFE é o do próprio ERP — em homologação (tpAmb 2) a nota não tem valor fiscal
   if (doc.status === "authorized" && doc.provider === "sefaz" && doc.environment === "homologacao") return "EMITIDA EM HOMOLOGAÇÃO — SEM VALOR FISCAL";
+  // SEFAZ direto: NFC-e off-line (tpEmis 9) é válida antes da autorização — o DANFCE já diz "EMITIDA EM CONTINGÊNCIA"
+  if (doc.provider === "sefaz" && doc.model === "nfce" && doc.contingency && doc.status === "processing") return doc.environment === "homologacao" ? "EMITIDA EM HOMOLOGAÇÃO — SEM VALOR FISCAL" : null;
   if (doc.status === "authorized") return null;
   if (doc.model === "nfce" && ["queued", "error", "processing"].includes(doc.status)) return "EMITIDA SEM AUTORIZAÇÃO — PENDENTE DE TRANSMISSÃO — SEM VALOR FISCAL";
   return "PRÉVIA — SEM VALOR FISCAL";
@@ -216,7 +219,7 @@ export async function Danfce({ doc, company, branch, sale, payments, operator, t
         {change ? <div className="flex justify-between"><span>Troco</span><span>{formatMoney(change)}</span></div> : null}
       </div>
       <div className="mt-1 border-t border-dashed border-black pt-1 text-center">
-        <div>Consulte pela chave de acesso em {doc.isSimulated ? "(simulação — sem consulta na SEFAZ)" : "www.nfce.fazenda.gov.br (portal da SEFAZ da UF)"}</div>
+        <div>Consulte pela chave de acesso em {doc.isSimulated ? "(simulação — sem consulta na SEFAZ)" : (doc.provider === "sefaz" ? nfceConsultUrl(ba.uf ?? "", doc.environment) : null) ?? "www.nfce.fazenda.gov.br (portal da SEFAZ da UF)"}</div>
         <div className="font-bold">{formatKey(doc.accessKey)}</div>
       </div>
       <div className="mt-1 border-t border-dashed border-black pt-1 text-center">

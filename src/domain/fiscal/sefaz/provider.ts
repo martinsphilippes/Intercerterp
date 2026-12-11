@@ -11,6 +11,7 @@ import { resolveFiscalSecret } from "./secrets";
 import { CertificateError, loadPfx, signXml, type SigningCredentials } from "./sign";
 import { callService, cutElement, httpsTransport, parseXml, SoapTransportError, type SoapTransport } from "./soap";
 import { nfeDateTime, UF_CODE } from "./uf";
+import { buildQrCode, digestValueOf, insertSupl, nfceUrls } from "./qrcode";
 import { buildDisableXml, buildEventXml, envEvento, EVENT_CANCEL, EVENT_CCE, procEvento, procInut } from "./xml-events";
 import { buildNfeXml, NFE_NS, NfeXmlError, nfeText, type Emitter, type ResponsibleTech } from "./xml-nfe";
 
@@ -20,8 +21,11 @@ import { buildNfeXml, NFE_NS, NfeXmlError, nfeText, type Emitter, type Responsib
  *
  * Fase 1: NF-e — autorização (síncrona, com recibo quando a UF responder assim), consulta e status do serviço.
  * Fase 2: eventos da NF-e (cancelamento 110111 e carta de correção 110110) e inutilização de numeração; o DANFE é o
- * documento auxiliar do próprio ERP (dados do documento + chave + protocolo). NFC-e entra na fase 3 e, até lá,
- * responde "não disponível" sem tocar a SEFAZ.
+ * documento auxiliar do próprio ERP (dados do documento + chave + protocolo).
+ * Fase 3: NFC-e (65) — QR Code (v2 com CSC do cofre ou v3, conforme a tabela da UF), infNFeSupl, autorização síncrona,
+ * cancelamento, inutilização e contingência off-line (tpEmis 9): quando é CERTO que a SEFAZ não recebeu o pedido
+ * (conexão não estabelecida, ou 108/109 serviço paralisado), a NFC-e é emitida off-line com nova chave e transmitida
+ * depois, automaticamente, pela consulta do serviço fiscal (resultado "processando" + contingência, como na Focus).
  *
  * Eventos e inutilização seguem a mesma regra de idempotência: o pedido assinado e o envio ficam gravados no estado
  * ANTES da transmissão; depois de um tempo esgotado, consulta-se a SEFAZ (eventos) ou reenvia-se o MESMO pedido
@@ -37,7 +41,6 @@ import { buildNfeXml, NFE_NS, NfeXmlError, nfeText, type Emitter, type Responsib
 export const SEFAZ_PRODUCTION_RELEASED = false;
 
 const PHASE_MSG: Record<string, string> = {
-  nfce: "NFC-e pelo caminho SEFAZ direto entra na fase 3. Use Focus NFe ou Simulação para NFC-e nesta filial até lá.",
   nfse: "NFS-e não é emitida pelo provedor SEFAZ direto: use o provedor NFS-e Padrão Nacional (fase 4), Focus NFe ou Simulação.",
 };
 
@@ -168,6 +171,15 @@ export class SefazProvider implements FiscalProvider {
 
   private result(st: State, extra: Partial<ProviderResult> = {}): ProviderResult {
     const d = st.data ?? {};
+    // NFC-e off-line ainda não efetivada: válida para o consumidor, "processando" até a SEFAZ autorizar
+    const pendingOffline = Number(d.tpEmis) === 9 && !["authorized", "denied", "cancelled", "rejected"].includes(st.status);
+    if (pendingOffline)
+      extra = {
+        status: "processing",
+        contingency: true,
+        message: `Emitida em contingência off-line em ${String(d.contingency?.at ?? "").slice(0, 16).replace("T", " ")}: transmissão automática à SEFAZ (prazo: 24 h).${d.xMotivo ? ` Última resposta: ${d.cStat ? `${d.cStat} — ` : ""}${d.xMotivo}` : ""}`,
+        ...extra,
+      };
     return {
       status: (d.result ?? "processing") as ProviderResult["status"],
       statusCode: d.cStat ?? undefined,
@@ -177,6 +189,7 @@ export class SefazProvider implements FiscalProvider {
       series: d.series != null ? String(d.series) : undefined,
       protocol: d.protocol ?? undefined,
       xmlPath: d.procXml ? pathFor(st.ref) : undefined,
+      qrCodeUrl: d.qrCode ?? undefined,
       raw: { cStat: d.cStat, xMotivo: d.xMotivo, authorizer: d.authorizer, environment: st.environment, nRec: d.nRec ?? undefined },
       ...extra,
     };
@@ -239,43 +252,116 @@ export class SefazProvider implements FiscalProvider {
   // ───────────────────────────── contrato FiscalProvider
 
   async send(model: FiscalModel, ref: string, payload: Record<string, any>): Promise<ProviderResult> {
-    if (model !== "nfe") return { status: "error", statusCode: "FASE", message: PHASE_MSG[model] };
+    if (model === "nfse") return { status: "error", statusCode: "FASE", message: PHASE_MSG.nfse };
     if (this.environment === "producao" && !SEFAZ_PRODUCTION_RELEASED)
       return { status: "error", statusCode: "HOMOLOGACAO", message: "SEFAZ direto em produção só depois da homologação real aprovada. Use o ambiente de homologação nesta filial." };
+    let st: State | null = null;
     try {
-      let st = await this.load(ref);
+      st = await this.load(ref);
       if (st && ["authorized", "denied", "cancelled"].includes(st.status)) return this.result(st);
+      // NFC-e off-line ainda não transmitida: efetiva o MESMO XML (mesma chave impressa no DANFCE)
+      if (st && st.status === "contingency") return this.result(await this.effectuate(st));
       // já transmitida antes (tempo esgotado, erro, processamento): consulta antes de qualquer reenvio
       if (st && st.data?.sentAt && st.status !== "rejected") {
         st = st.data.nRec && st.status === "processing" ? await this.receipt(st) : await this.consult(st);
         if (["authorized", "denied", "cancelled"].includes(st.status)) return this.result(st);
         if (st.status === "processing") return this.result(st, { status: "processing" });
       }
-      // XML novo só na primeira vez ou depois de rejeição (o documento foi corrigido); senão reenvia o mesmo
-      if (!st || st.status === "rejected" || !st.data?.signedXml) st = await this.prepare(ref, payload);
-      return this.result(await this.transmit(st));
+      // XML novo só na primeira vez ou depois de rejeição (o documento foi corrigido); senão reenvia o mesmo.
+      // NFC-e off-line rejeitada é corrigida mantendo a chave (tpEmis 9, mesmo cNF): a chave já está no DANFCE.
+      if (!st || st.status === "rejected" || !st.data?.signedXml) {
+        const offline = st && Number(st.data?.tpEmis) === 9 ? { cNF: st.data.cNF as string, contingency: st.data.contingency } : null;
+        st = await this.prepare(ref, payload, model, offline);
+      }
+      try {
+        st = await this.transmit(st);
+      } catch (e) {
+        if (model === "nfce" && Number(st.data?.tpEmis) !== 9 && e instanceof SoapTransportError && e.notDelivered) return this.result(await this.goOffline(st, payload, e.message));
+        throw e;
+      }
+      if (model === "nfce" && Number(st.data?.tpEmis) !== 9 && CSTAT_NOT_PROCESSED.has(String(st.data?.cStat ?? ""))) return this.result(await this.goOffline(st, payload, `${st.data.cStat} — ${st.data.xMotivo ?? "serviço paralisado"}`));
+      return this.result(st);
     } catch (e) {
+      // NFC-e off-line: a falha de transmissão não invalida o documento já entregue ao consumidor
+      const cur = st ? await this.load(ref).catch(() => null) : null;
+      if (cur && Number(cur.data?.tpEmis) === 9 && !["authorized", "denied", "cancelled", "rejected"].includes(cur.status)) return this.result(cur);
       return this.failure(e);
     }
   }
 
-  private async prepare(ref: string, payload: Record<string, any>): Promise<State> {
+  /**
+   * Contingência off-line da NFC-e: só quando é certo que a SEFAZ não recebeu o pedido normal. Nova chave (tpEmis 9),
+   * mesmo número; o XML normal nunca chegou, então não há duas notas com o mesmo número na SEFAZ.
+   */
+  private async goOffline(st: State, payload: Record<string, any>, reason: string): Promise<State> {
+    const contingency = { at: this.now().toISOString(), reason: nfeText(`SEFAZ indisponivel para autorizacao da NFC-e: ${reason}`, 256) };
+    const replaced = st.accessKey;
+    await this.prepare(st.ref, payload, "nfce", { cNF: null, contingency });
+    return this.save(st.ref, { status: "contingency", data: { result: "processing", replacedOnlineKey: replaced, offlineReason: reason.slice(0, 300), lastTryAt: nowIso() } });
+  }
+
+  /** Transmite a NFC-e off-line (o mesmo XML); a cadência é a da consulta periódica do serviço fiscal. */
+  private async effectuate(st: State): Promise<State> {
+    await this.save(st.ref, { data: { lastTryAt: nowIso() } });
+    try {
+      return await this.transmit(st);
+    } catch (e) {
+      if (!(e instanceof SoapTransportError)) throw e;
+      // sem resposta: se o pedido pode ter chegado, a próxima tentativa consulta pela chave antes de reenviar
+      return this.save(st.ref, { status: e.notDelivered ? "contingency" : "sent", data: { xMotivo: e.message, result: "processing" } });
+    }
+  }
+
+  private async prepare(ref: string, payload: Record<string, any>, model: FiscalModel = "nfe", offline: { cNF: string | null; contingency: { at: string; reason: string } } | null = null): Promise<State> {
     const cnpj = onlyDigits(String(payload.cnpj_emitente ?? ""));
     const { emitter } = await this.emitter(cnpj);
     const cred = await this.credentials();
     if (cred.cnpj && cred.cnpj.slice(0, 8) !== cnpj.slice(0, 8)) throw new CertificateError(`O certificado A1 (CNPJ ${cred.cnpj}) não pertence ao emitente (${cnpj}).`);
     const number = Number(payload.numero);
-    const built = buildNfeXml(payload, { model: "nfe", environment: this.environment, emitter, cNF: randomCNF(number), respTec: respTecFromEnv() });
-    const signedXml = signXml(built.xml, "infNFe", built.id, cred);
+    const tpEmis = offline ? 9 : 1;
+    const cNF = offline?.cNF ?? randomCNF(number);
+    const built = buildNfeXml(payload, { model: model === "nfce" ? "nfce" : "nfe", environment: this.environment, emitter, cNF, tpEmis, contingency: offline?.contingency ?? null, respTec: respTecFromEnv() });
+    let signedXml = signXml(built.xml, "infNFe", built.id, cred);
     const uf = emitter.address.uf;
+    let qrCode: string | null = null;
+    if (model === "nfce") {
+      const urls = nfceUrls(uf, this.environment);
+      const csc = urls.version === "200" ? await this.csc() : null;
+      const destDoc = onlyDigits(String(payload.cnpj_destinatario ?? payload.cpf_destinatario ?? ""));
+      qrCode = buildQrCode({
+        accessKey: built.accessKey,
+        environment: this.environment,
+        version: urls.version,
+        url: urls.qrUrl,
+        tpEmis,
+        dhEmi: built.dhEmi,
+        vNF: String(payload.valor_total ?? 0),
+        digestValue: digestValueOf(signedXml),
+        csc,
+        cscId: this.cfg.cscId ?? null,
+        destType: payload.cnpj_destinatario ? "1" : payload.cpf_destinatario ? "2" : "",
+        destDoc,
+        keyPem: cred.keyPem,
+      });
+      signedXml = insertSupl(signedXml, qrCode, urls.urlChave);
+    }
+    const mod = model === "nfce" ? "65" : "55";
     return this.save(ref, {
-      model: "nfe",
+      model: model === "nfce" ? "nfce" : "nfe",
       environment: this.environment,
       uf,
       accessKey: built.accessKey,
-      status: "prepared",
-      data: { signedXml, number, series: Number(payload.serie ?? 1), tpEmis: 1, dhEmi: built.dhEmi, authorizer: endpointFor("55", uf, this.environment, "NfeAutorizacao").authorizer, cStat: null, xMotivo: null, result: "processing", sentAt: null, procXml: null },
+      status: offline ? "contingency" : "prepared",
+      data: { signedXml, number, series: Number(payload.serie ?? 1), tpEmis, cNF, contingency: offline?.contingency ?? null, qrCode, dhEmi: built.dhEmi, authorizer: endpointFor(mod, uf, this.environment, "NfeAutorizacao").authorizer, cStat: null, xMotivo: null, result: "processing", sentAt: null, procXml: null, nRec: null },
     });
+  }
+
+  /** CSC da NFC-e: cofre fiscal (filial → empresa); senão a variável indicada na configuração. Nunca registrado. */
+  private async csc(): Promise<string | null> {
+    const sealed = await resolveFiscalSecret(this.store, this.cfg.companyId, this.cfg.branchId ?? null, "csc");
+    if (sealed) return sealed;
+    const ref = this.cfg.cscTokenRef;
+    return ref && /^[A-Z][A-Z0-9_]{1,80}$/.test(ref) ? (process.env[ref] ?? null) : null;
   }
 
   private async transmit(st: State): Promise<State> {
@@ -305,18 +391,26 @@ export class SefazProvider implements FiscalProvider {
   }
 
   async query(model: FiscalModel, ref: string): Promise<ProviderResult> {
-    if (model !== "nfe") return { status: "error", statusCode: "FASE", message: PHASE_MSG[model] };
+    if (model === "nfse") return { status: "error", statusCode: "FASE", message: PHASE_MSG.nfse };
     try {
       let st = await this.load(ref);
       if (!st) return { status: "error", statusCode: "404", httpStatus: 404, message: "Referência nunca transmitida pelo caminho SEFAZ direto." };
+      // NFC-e off-line: a consulta periódica do serviço é quem efetiva a transmissão
+      if (st.status === "contingency") return this.result(await this.effectuate(st));
       // autorizada/denegada/cancelada: resposta gravada; rejeitada: a SEFAZ não guarda XML rejeitado — nada a consultar,
       // e o próximo envio monta um XML novo com o documento corrigido
       if (["authorized", "denied", "cancelled", "rejected"].includes(st.status)) return this.result(st);
       if (!st.data?.sentAt) return { status: "error", statusCode: "404", httpStatus: 404, message: "Nota preparada, mas ainda não transmitida à SEFAZ." };
       st = st.data.nRec && st.status === "processing" ? await this.receipt(st) : await this.consult(st);
-      if (st.status === "not_found") return { ...this.result(st), status: "error", statusCode: "404", httpStatus: 404, message: `${st.data.cStat} — ${st.data.xMotivo ?? "NF-e não consta na base da SEFAZ"}` };
+      if (st.status === "not_found") {
+        // NFC-e off-line enviada sem resposta e ainda não registrada: volta a ser transmitida (o mesmo XML)
+        if (Number(st.data?.tpEmis) === 9) return this.result(await this.save(ref, { status: "contingency" }));
+        return { ...this.result(st), status: "error", statusCode: "404", httpStatus: 404, message: `${st.data.cStat} — ${st.data.xMotivo ?? "NF-e não consta na base da SEFAZ"}` };
+      }
       return this.result(st);
     } catch (e) {
+      const cur = await this.load(ref).catch(() => null);
+      if (cur && Number(cur.data?.tpEmis) === 9 && !["authorized", "denied", "cancelled", "rejected"].includes(cur.status)) return this.result(cur);
       return this.failure(e);
     }
   }
@@ -343,7 +437,7 @@ export class SefazProvider implements FiscalProvider {
   }
 
   async cancel(model: FiscalModel, ref: string, justification: string): Promise<ProviderResult> {
-    if (model !== "nfe") return { status: "error", statusCode: "FASE", message: PHASE_MSG[model] };
+    if (model === "nfse") return { status: "error", statusCode: "FASE", message: PHASE_MSG.nfse };
     try {
       let st = await this.load(ref);
       if (!st) return { status: "error", statusCode: "404", httpStatus: 404, message: "Referência nunca transmitida pelo caminho SEFAZ direto." };
@@ -449,7 +543,6 @@ export class SefazProvider implements FiscalProvider {
 
   /** Inutilização de numeração (NFeInutilizacao4). Reenvio usa o MESMO pedido assinado: 563 = faixa já inutilizada. */
   async disable(input: { cnpj: string; series: string; from: number; to: number; justification: string; model: "nfe" | "nfce" }): Promise<ProviderResult> {
-    if (input.model !== "nfe") return { status: "error", statusCode: "FASE", message: PHASE_MSG[input.model] };
     if (this.environment === "producao" && !SEFAZ_PRODUCTION_RELEASED)
       return { status: "error", statusCode: "HOMOLOGACAO", message: "SEFAZ direto em produção só depois da homologação real aprovada. Use o ambiente de homologação nesta filial." };
     try {
@@ -462,8 +555,8 @@ export class SefazProvider implements FiscalProvider {
         const uf = emitter.address.uf;
         const cred = await this.credentials();
         if (cred.cnpj && cred.cnpj.slice(0, 8) !== cnpj.slice(0, 8)) throw new CertificateError(`O certificado A1 (CNPJ ${cred.cnpj}) não pertence ao emitente (${cnpj}).`);
-        const { xml, id } = buildDisableXml({ uf, environment: this.environment, cnpj, year: nfeDateTime(this.now(), uf).slice(2, 4), model: "55", series: Number(input.series), from: input.from, to: input.to, justification: input.justification });
-        st = await this.save(ref, { model: "nfe", environment: this.environment, uf, accessKey: null, status: "prepared", data: { signedXml: signXml(xml, "infInut", id, cred), sentAt: null, procXml: null, cStat: null, xMotivo: null, protocol: null } });
+        const { xml, id } = buildDisableXml({ uf, environment: this.environment, cnpj, year: nfeDateTime(this.now(), uf).slice(2, 4), model: input.model === "nfce" ? "65" : "55", series: Number(input.series), from: input.from, to: input.to, justification: input.justification });
+        st = await this.save(ref, { model: input.model, environment: this.environment, uf, accessKey: null, status: "prepared", data: { signedXml: signXml(xml, "infInut", id, cred), sentAt: null, procXml: null, cStat: null, xMotivo: null, protocol: null } });
       }
       st = await this.save(ref, { status: "sent", data: { sentAt: nowIso(), attempts: Number(st!.data.attempts ?? 0) + 1 } });
       const { inner, parsed } = await this.call(st, "NfeInutilizacao", st.data.signedXml);
@@ -520,11 +613,21 @@ export class SefazProvider implements FiscalProvider {
       const tpAmb = this.environment === "producao" ? "1" : "2";
       const { parsed } = await this.call({ environment: this.environment, uf, model: "nfe" }, "NfeStatusServico", `<consStatServ xmlns="${NFE_NS}" versao="4.00"><tpAmb>${tpAmb}</tpAmb><cUF>${UF_CODE[uf]}</cUF><xServ>STATUS</xServ></consStatServ>`);
       const r = parsed?.retConsStatServ ?? {};
-      const ok = String(r.cStat) === "107";
+      let ok = String(r.cStat) === "107";
+      // NFC-e habilitada: o autorizador da NFC-e pode ser outro (ex.: SP tem endereços próprios)
+      let nfceNote = "";
+      if (this.cfg.nfceEnabled) {
+        const q = (await this.call({ environment: this.environment, uf, model: "nfce" }, "NfeStatusServico", `<consStatServ xmlns="${NFE_NS}" versao="4.00"><tpAmb>${tpAmb}</tpAmb><cUF>${UF_CODE[uf]}</cUF><xServ>STATUS</xServ></consStatServ>`)).parsed?.retConsStatServ ?? {};
+        ok = ok && String(q.cStat) === "107";
+        const v = nfceUrls(uf, this.environment).version;
+        const cscOk = v === "300" || Boolean((await this.csc()) && this.cfg.cscId);
+        if (!cscOk) ok = false;
+        nfceNote = ` NFC-e ${endpointFor("65", uf, this.environment, "NfeStatusServico").authorizer}: ${q.cStat} — ${q.xMotivo ?? "sem resposta"}; QR Code v${v[0]}${v === "200" ? (cscOk ? " com CSC" : " — CSC ou ID do CSC não configurado") : ""}.`;
+      }
       const days = Math.floor((cred.validTo.getTime() - Date.now()) / 86400000);
       const certNote = days <= 30 ? ` Atenção: o certificado A1 vence em ${days} dia(s).` : "";
       const prodNote = this.environment === "producao" && !SEFAZ_PRODUCTION_RELEASED ? " Emissão em produção ainda bloqueada até a homologação real." : "";
-      return { ok, message: `SEFAZ ${endpointFor("55", uf, this.environment, "NfeStatusServico").authorizer} (${this.environment}): ${r.cStat} — ${r.xMotivo ?? "sem resposta"}.${certNote}${prodNote}` };
+      return { ok, message: `SEFAZ ${endpointFor("55", uf, this.environment, "NfeStatusServico").authorizer} (${this.environment}): ${r.cStat} — ${r.xMotivo ?? "sem resposta"}.${nfceNote}${certNote}${prodNote}` };
     } catch (e) {
       return { ok: false, message: this.failure(e).message ?? "Falha no teste." };
     }
@@ -544,6 +647,8 @@ const CSTAT_EVENT_REGISTERED = new Set(["135", "136", "155"]);
 /** 573 duplicidade de evento; 218/420 NF-e já cancelada na base: confirmar pela consulta */
 const CSTAT_EVENT_ALREADY = new Set(["573", "218", "420"]);
 const CSTAT_UNAVAILABLE_EVENT = new Set(["108", "109", "999"]);
+/** serviço paralisado: o lote não foi processado (contingência off-line da NFC-e é segura) */
+const CSTAT_NOT_PROCESSED = new Set(["108", "109"]);
 
 /** Eventos (procEventoNFe) devolvidos pela consulta de situação, com o XML original de cada um. */
 export function eventsIn(inner: string): Array<{ type: string; seq: number; cStat: string; protocol: string | null; xml: string }> {

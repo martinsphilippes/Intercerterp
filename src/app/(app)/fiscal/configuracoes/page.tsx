@@ -17,7 +17,7 @@ import { formatDoc } from "@/lib/core/text";
 import { can, canDo } from "@/lib/permissions";
 import { getFiscalConfig, measuredStatus, PRESENCE_LABEL } from "@/domain/fiscal/service";
 import { certificateDaysLeft, CRT_LABEL, issuerChecklist, numberingStatus, REGIME_LABEL, taxGroupUsage } from "@/domain/fiscal/config";
-import { deleteTaxGroupAction, saveCompleteSettingsAction, saveConfigAction, saveIssuerAction, saveNatureAction, saveReformAdherenceAction, saveSimplesCreditAction, saveTaxGroupAction, setNumberAction, testConnectionAction, uploadCertificateAction, removeCertPasswordAction } from "../actions";
+import { deleteTaxGroupAction, saveCompleteSettingsAction, saveConfigAction, saveIssuerAction, saveNatureAction, saveReformAdherenceAction, saveSimplesCreditAction, saveTaxGroupAction, setNumberAction, testConnectionAction, uploadCertificateAction, removeCertPasswordAction, saveCscAction, removeCscAction } from "../actions";
 import { fiscalSecretStatus } from "@/domain/fiscal/sefaz/secrets";
 import { WEBSERVICES_SOURCE } from "@/domain/fiscal/sefaz/endpoints";
 import { featureOn } from "@/lib/server/features";
@@ -83,6 +83,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const cscDefined = cfg?.cscTokenRef && !cscProblem ? Boolean(process.env[cfg.cscTokenRef]) : false;
   const certPassDefined = cfg?.certificate?.passwordRef && !certPassProblem ? Boolean(process.env[cfg.certificate.passwordRef]) : false;
   const vault = await fiscalSecretStatus(s.ctx.store, s.ctx.companyId, branch?.id ?? null, "cert_password");
+  const cscVault = await fiscalSecretStatus(s.ctx.store, s.ctx.companyId, branch?.id ?? null, "csc");
   return (
     <>
       <PageHeader
@@ -317,9 +318,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                 </FormGrid>
                 {cfg.provider === "sefaz" && (
                   <Notice tone="info">
-                    SEFAZ direto: a NF-e é assinada com o certificado A1 desta empresa e enviada à SEFAZ da UF do emitente, sem provedor pago. O token da Focus fica guardado
-                    para consultar e cancelar as notas já emitidas por ela. Fase atual: NF-e em homologação; NFC-e, cancelamento, CC-e, inutilização e produção entram nas
-                    próximas fases. Endereços dos web services: {WEBSERVICES_SOURCE.date}.
+                    SEFAZ direto: NF-e e NFC-e são assinadas com o certificado A1 desta empresa e enviadas à SEFAZ da UF do emitente, sem provedor pago. O token da Focus fica
+                    guardado para consultar e cancelar as notas já emitidas por ela. Fase atual: NF-e e NFC-e (com cancelamento, CC-e, inutilização e contingência off-line) em
+                    homologação; produção depois da homologação real. Para a NFC-e: ID do CSC acima e o CSC no cofre fiscal (quadro ao lado). Endereços dos web services: {WEBSERVICES_SOURCE.date}.
                   </Notice>
                 )}
                 {canEdit && <div className="flex justify-end gap-2">{discard}{submit("Salvar conexão")}</div>}
@@ -328,6 +329,29 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
               <Notice tone="warn">Sem configuração fiscal. Cadastre a conexão na <Link className="underline" href="/administracao/integracoes/fiscal_nfe">Central de integrações</Link>.</Notice>
             )}
           </Card>
+          {cfg?.provider === "sefaz" && (
+            <Card title="CSC da NFC-e (cofre fiscal)">
+              <p className="text-sm">
+                Situação:{" "}
+                {cscVault.defined ? (
+                  <span>
+                    <Badge tone={cscVault.readable ? "good" : "bad"}>{cscVault.readable ? "guardado" : "ilegível — grave de novo"}</Badge> {cscVault.scope === "company" && branch ? "(da empresa)" : ""} {cscVault.sealedAt ? `em ${formatDateTime(cscVault.sealedAt)}` : ""}
+                    {canEdit && <span className="ml-2 inline-block align-middle"><ActionButton action={removeCscAction.bind(null, branch ? "branch" : "company")} label="Remover do cofre" confirm="Remover o CSC do cofre? A NFC-e com QR Code v2 deixa de ser emitida até um novo CSC ser gravado." /></span>}
+                  </span>
+                ) : (
+                  <Badge tone="warn">não guardado</Badge>
+                )}
+              </p>
+              <p className="mt-2 text-xs text-slate-500">O CSC é gerado no portal da SEFAZ da UF. Fica cifrado nesta empresa, nunca aparece de novo na tela e não vai para log nem auditoria. Com o QR Code v3 (NT 2025.001) a NFC-e on-line dispensa o CSC.</p>
+              {canEdit && (
+                <ActionForm action={saveCscAction} className="mt-3 space-y-3" resetOnSuccess>
+                  <input type="hidden" name="scope" value={branch ? "branch" : "company"} />
+                  <Field label="CSC (código de segurança do contribuinte)" required><Input type="password" name="csc" autoComplete="off" required /></Field>
+                  <div className="flex justify-end">{submit("Guardar CSC cifrado")}</div>
+                </ActionForm>
+              )}
+            </Card>
+          )}
           <Card title="Situação medida">
             <DefinitionList
               cols={1}

@@ -9,6 +9,9 @@ import type { Store } from "@/lib/db/types";
 import { readFile } from "@/lib/core/files";
 import { cancelDocument, correctionLetter, disableNumbers, getFiscalConfig, queryDocument, retransmit, saveFiscalConfig, testFiscalConnection } from "@/domain/fiscal/service";
 import { saveNfe, type NfeInput } from "@/domain/fiscal/nfe";
+import { openSession } from "@/domain/cash";
+import { cancelSale, finalizeSale } from "@/domain/sales";
+import { runDueJobs } from "@/lib/core/jobs";
 import { uploadCertificate } from "@/domain/fiscal/config";
 import { fiscalSecretStatus, resolveFiscalSecret, saveFiscalSecret } from "@/domain/fiscal/sefaz/secrets";
 import { isValidAccessKey } from "@/domain/fiscal/sefaz/access-key";
@@ -26,7 +29,7 @@ let emitterCert: string;
 let server: https.Server;
 const PASSWORD = "senha-do-a1-teste";
 
-type Mode = { dropAfterAuthorize?: boolean; consultNotFound?: number; rejectNext?: string; dropAfterEvent?: boolean; dropAfterInut?: boolean };
+type Mode = { dropAfterAuthorize?: boolean; consultNotFound?: number; rejectNext?: string; dropAfterEvent?: boolean; dropAfterInut?: boolean; serviceDown?: boolean };
 const sefaz = {
   mode: {} as Mode,
   authorized: new Map<string, { nProt: string; nfe: string }>(),
@@ -36,7 +39,7 @@ const sefaz = {
   calls: [] as Array<{ path: string; body: string; clientCn: string | null }>,
 };
 
-const ok = (path: string) => sefaz.calls.filter((c) => c.path.endsWith(path)).length;
+const ok = (path: string) => sefaz.calls.filter((c) => c.path.toLowerCase().endsWith(path)).length;
 
 function envelope(op: string, inner: string) {
   return `<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/${op}">${inner}</nfeResultMsg></soap:Body></soap:Envelope>`;
@@ -60,7 +63,7 @@ beforeAll(async () => {
         res.writeHead(200, { "Content-Type": "application/soap+xml; charset=utf-8" });
         res.end(envelope(op, inner));
       };
-      const url = req.url ?? "";
+      const url = (req.url ?? "").toLowerCase();
       if (url.endsWith("nfestatusservico4.asmx")) return send("NFeStatusServico4", `<retConsStatServ xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><tpAmb>2</tpAmb><cStat>107</cStat><xMotivo>Servico em Operacao</xMotivo><cUF>35</cUF></retConsStatServ>`);
       if (url.endsWith("nfeautorizacao4.asmx")) {
         const nfe = body.match(/<NFe xmlns="http:\/\/www.portalfiscal.inf.br\/nfe">[\s\S]*<\/NFe>/)?.[0] ?? "";
@@ -68,6 +71,10 @@ beforeAll(async () => {
         const ret = (inner: string) => send("NFeAutorizacao4", `<retEnviNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><tpAmb>2</tpAmb><cStat>104</cStat><xMotivo>Lote processado</xMotivo>${inner}</retEnviNFe>`);
         // a SEFAZ falsa confere a assinatura com uma biblioteca independente e a chave pelo DV
         if (!verifySignature(nfe, emitterCert) || !isValidAccessKey(ch)) return ret(prot(ch, "297", "Rejeicao: Assinatura difere do calculado"));
+        if (sefaz.mode.serviceDown) {
+          sefaz.mode.serviceDown = false;
+          return send("NFeAutorizacao4", `<retEnviNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><tpAmb>2</tpAmb><cStat>108</cStat><xMotivo>Servico Paralisado Momentaneamente (curto prazo)</xMotivo></retEnviNFe>`);
+        }
         if (sefaz.mode.rejectNext) {
           const c = sefaz.mode.rejectNext;
           sefaz.mode.rejectNext = undefined;
@@ -347,10 +354,6 @@ describe("Provedor SEFAZ direto — contrato com servidor SOAP falso (TLS mútuo
     expect(d2.status).toBe("unused");
     expect(d2.statusMessage).toMatch(/563/);
     expect([...sefaz.inut.keys()].filter((k) => k.endsWith("000000910000000910"))).toHaveLength(1);
-    // NFC-e ainda não pelo SEFAZ direto (fase 3): nada vai à SEFAZ
-    const calls = ok("nfeinutilizacao4.asmx");
-    await expect(disableNumbers(ctx, { branchId, model: "nfce", series: "1", from: 50, to: 50, justification: "Numeração pulada por falha no sistema" })).rejects.toThrow(/fase 3/);
-    expect(ok("nfeinutilizacao4.asmx")).toBe(calls);
   });
 
   it("cópia dupla do XML: depois que o documento guardou o nfeProc em arquivos, o estado deixa de guardar a cópia", async () => {
@@ -396,6 +399,104 @@ describe("Provedor SEFAZ direto — contrato com servidor SOAP falso (TLS mútuo
     const p = await saveNfe(sh, nfeInput(shopId), { idemKey: "sefaz-sem-cert", transmit: true });
     expect(p.status).toBe("pending");
     expect(p.statusMessage).toMatch(/Certificado A1 não carregado/);
+  });
+
+  it("NFC-e on-line: QR Code da tabela da UF (v3 em homologação), infNFeSupl fora da assinatura, cancelamento pela venda", async () => {
+    const ctx = await refs.ctxFor("admin", "matriz");
+    const branchId = refs.branches.matriz.id;
+    await saveFiscalConfig(ctx, branchId, { provider: "sefaz", environment: "homologacao", nfceEnabled: true, contingency: false });
+    await openSession(ctx, { terminalId: refs.terminals.cx1.id, openingFund: 10000 });
+    const sale = await finalizeSale(ctx, { idemKey: "sefaz-nfce-1", terminalId: refs.terminals.cx1.id, items: [{ skuId: refs.skus["bone-u"].id, qty: 1000 }], payments: [{ methodId: refs.methods.dinheiro.id, amount: 4490, received: 5000 }] });
+    await runDueJobs(store, { limit: 50 });
+    const s = (await store.get("sales", sale.id))!;
+    const doc = (await store.get("fiscal_documents", s.fiscalDocumentId))!;
+    expect(doc.model).toBe("nfce");
+    expect(doc.provider).toBe("sefaz");
+    expect(doc.status).toBe("authorized");
+    expect(doc.accessKey.slice(20, 22)).toBe("65");
+    expect(doc.accessKey[34]).toBe("1");
+    expect(doc.qrCodeUrl).toBe(`https://www.homologacao.nfce.fazenda.sp.gov.br/qrcode?p=${doc.accessKey}|3|2`);
+    const xml = (await readFile(ctx, doc.xmlFileId)).data.toString();
+    expect(xml).toMatch(/<\/infNFe><infNFeSupl><qrCode>[^<]+<\/qrCode><urlChave>https:\/\/www\.homologacao\.nfce\.fazenda\.sp\.gov\.br\/NFCeConsultaPublica<\/urlChave><\/infNFeSupl><Signature/);
+    expect(xml).toContain("<mod>65</mod>");
+    expect(xml).toContain("<tpImp>4</tpImp>");
+    expect(xml).toContain("<xProd>NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL</xProd>");
+    expect(verifySignature(xml.replace(/<protNFe[\s\S]*<\/protNFe>/, ""), emitterCert)).toBe(true);
+    // cancelamento pela venda → evento 110111 no autorizador da NFC-e
+    await cancelSale(ctx, sale.id, "Cliente desistiu na saída da loja");
+    await runDueJobs(store, { limit: 50 });
+    expect((await store.get("fiscal_documents", doc.id))!.status).toBe("cancelled");
+    expect(sefaz.events.get(doc.accessKey)!.map((e) => e.type)).toEqual(["110111"]);
+    expect(sefaz.calls.some((c) => c.path === "/ws/NFeRecepcaoEvento4.asmx")).toBe(true);
+  });
+
+  it("NFC-e off-line: SEFAZ inalcançável → tpEmis 9 com QR assinado, DANFCE válido; volta a conexão → mesma chave autorizada", async () => {
+    const ctx = await refs.ctxFor("admin", "matriz");
+    const realBase = process.env.SEFAZ_BASE_URL!;
+    // porta fechada: a conexão nem se estabelece — é certo que a SEFAZ não recebeu o pedido
+    process.env.SEFAZ_BASE_URL = "https://127.0.0.1:9";
+    try {
+      const sale = await finalizeSale(ctx, { idemKey: "sefaz-nfce-off", terminalId: refs.terminals.cx1.id, items: [{ skuId: refs.skus["bone-u"].id, qty: 1000 }], payments: [{ methodId: refs.methods.dinheiro.id, amount: 4490, received: 4490 }] });
+      await runDueJobs(store, { limit: 50 });
+      const id = (await store.get("sales", sale.id))!.fiscalDocumentId;
+      let doc = (await store.get("fiscal_documents", id))!;
+      expect(doc.status).toBe("processing");
+      expect(doc.contingency).toBe(true);
+      expect(doc.accessKey[34]).toBe("9");
+      expect(doc.statusMessage).toMatch(/contingência off-line/);
+      // QR v3 off-line: chave|3|tpAmb|dia|vNF|tp_idDest|cDest|assinatura (RSA-SHA1 do texto, conferida com o certificado)
+      const p = decodeURIComponent(doc.qrCodeUrl.split("?p=")[1]).split("|");
+      expect(p.slice(0, 7)).toEqual([doc.accessKey, "3", "2", p[3], "44.90", "", ""]);
+      const crypto = await import("node:crypto");
+      expect(crypto.verify("sha1", Buffer.from(p.slice(0, 7).join("|")), emitterCert, Buffer.from(p[7], "base64"))).toBe(true);
+      const { printStamp } = await import("@/app/(app)/fiscal/_components/print-docs");
+      expect(printStamp(doc)).toMatch(/HOMOLOGAÇÃO/);
+      expect(printStamp({ ...doc, environment: "producao" })).toBeNull();
+      const st = (await store.get("fiscal_sefaz_state", detId("sefazstate", doc.ref)))!;
+      expect(st.status).toBe("contingency");
+      expect(st.data.signedXml).toContain("<tpEmis>9</tpEmis>");
+      expect(st.data.signedXml).toMatch(/<dhCont>[^<]+<\/dhCont><xJust>SEFAZ indisponivel/);
+      // ainda sem SEFAZ: a consulta tenta e o documento continua válido em contingência
+      doc = await queryDocument(ctx, id);
+      expect(doc.status).toBe("processing");
+      expect(doc.contingency).toBe(true);
+      // conexão de volta: a consulta efetiva o MESMO XML (mesma chave do DANFCE)
+      process.env.SEFAZ_BASE_URL = realBase;
+      const key = doc.accessKey;
+      doc = await queryDocument(ctx, id);
+      expect(doc.status).toBe("authorized");
+      expect(doc.accessKey).toBe(key);
+      expect(sefaz.authorized.has(key)).toBe(true);
+      expect(st.data.replacedOnlineKey).toBeTruthy();
+      expect(sefaz.authorized.has(st.data.replacedOnlineKey)).toBe(false);
+      const xml = (await readFile(ctx, doc.xmlFileId)).data.toString();
+      expect(xml).toContain("<tpEmis>9</tpEmis>");
+    } finally {
+      process.env.SEFAZ_BASE_URL = realBase;
+    }
+  });
+
+  it("NFC-e com serviço paralisado (108): não processado → contingência off-line e efetivação na consulta seguinte", async () => {
+    const ctx = await refs.ctxFor("admin", "matriz");
+    sefaz.mode = { serviceDown: true };
+    const sale = await finalizeSale(ctx, { idemKey: "sefaz-nfce-108", terminalId: refs.terminals.cx1.id, items: [{ skuId: refs.skus["bone-u"].id, qty: 1000 }], payments: [{ methodId: refs.methods.dinheiro.id, amount: 4490, received: 4490 }] });
+    await runDueJobs(store, { limit: 50 });
+    const id = (await store.get("sales", sale.id))!.fiscalDocumentId;
+    let doc = (await store.get("fiscal_documents", id))!;
+    expect(doc.status).toBe("processing");
+    expect(doc.contingency).toBe(true);
+    expect(doc.accessKey[34]).toBe("9");
+    doc = await queryDocument(ctx, id);
+    expect(doc.status).toBe("authorized");
+    expect(doc.accessKey[34]).toBe("9");
+  });
+
+  it("inutilização de NFC-e vai ao autorizador da NFC-e (modelo 65)", async () => {
+    const ctx = await refs.ctxFor("admin", "matriz");
+    const branchId = refs.branches.matriz.id;
+    const d = await disableNumbers(ctx, { branchId, model: "nfce", series: "1", from: 700, to: 701, justification: "Numeração pulada por falha no sistema" });
+    expect(d.status).toBe("unused");
+    expect([...sefaz.inut.keys()].some((k) => k.slice(20, 22) === "65" && k.endsWith("000000700000000701"))).toBe(true);
   });
 
   it("cofre fiscal: só texto cifrado no banco, auditoria sem o valor, empresa alheia não lê", async () => {

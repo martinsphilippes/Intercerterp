@@ -290,3 +290,40 @@ describe("SEFAZ direto — eventos e inutilização (fase 2)", () => {
     expect(evs[0].xml).toMatch(/^<\?xml version="1.0" encoding="UTF-8"\?><procEventoNFe/);
   });
 });
+
+describe("SEFAZ direto — NFC-e: QR Code e infNFeSupl (fase 3)", () => {
+  const KEY = "35261211222333000181650010000000011123456785";
+
+  it("tabela da UF: SP usa QR v3 em homologação e v2 em produção, com URL de consulta pela chave", async () => {
+    const { nfceUrls, nfceConsultUrl } = await import("@/domain/fiscal/sefaz/qrcode");
+    expect(nfceUrls("SP", "homologacao")).toEqual({ qrUrl: "https://www.homologacao.nfce.fazenda.sp.gov.br/qrcode", version: "300", urlChave: "https://www.homologacao.nfce.fazenda.sp.gov.br/NFCeConsultaPublica" });
+    expect(nfceUrls("SP", "producao").version).toBe("200");
+    expect(nfceConsultUrl("SP", "producao")).toBe("https://www.nfce.fazenda.sp.gov.br/NFCeConsultaPublica");
+    expect(nfceConsultUrl("XX", "producao")).toBeNull();
+    expect(() => nfceUrls("XX", "producao")).toThrow(/sem endereço/);
+  });
+
+  it("QR v2 on-line e off-line: hash SHA-1 com o CSC, ID sem zeros à esquerda, DigestValue em hexadecimal", async () => {
+    const crypto = await import("node:crypto");
+    const { buildQrCode } = await import("@/domain/fiscal/sefaz/qrcode");
+    const csc = "0123456789ABCDEF0123456789ABCDEF";
+    const sha = (t: string) => crypto.createHash("sha1").update(t).digest("hex").toUpperCase();
+    const on = buildQrCode({ accessKey: KEY, environment: "producao", version: "200", url: "https://www.nfce.fazenda.sp.gov.br/qrcode", tpEmis: 1, dhEmi: "2026-12-11T10:00:00-03:00", vNF: "44.9", csc, cscId: "000001" });
+    expect(on).toBe(`https://www.nfce.fazenda.sp.gov.br/qrcode?p=${KEY}|2|1|1|${sha(`${KEY}|2|1|1${csc}`)}`);
+    const dig = "Rnvq3n0xkgk2CHKmh9bX8w0d2FU=";
+    const off = buildQrCode({ accessKey: KEY, environment: "homologacao", version: "200", url: "https://x/qr?p=", tpEmis: 9, dhEmi: "2026-12-05T23:59:00-03:00", vNF: "44.9", csc, cscId: "2", digestValue: dig });
+    const hex = Buffer.from(dig).toString("hex");
+    expect(off).toBe(`https://x/qr?p=${KEY}|2|2|05|44.90|${hex}|2|${sha(`${KEY}|2|2|05|44.90|${hex}|2${csc}`)}`);
+    expect(() => buildQrCode({ accessKey: KEY, environment: "producao", version: "200", url: "u", tpEmis: 1, dhEmi: "2026-12-11T10:00:00-03:00", vNF: "1", csc: null, cscId: "1" })).toThrow(/CSC/);
+  });
+
+  it("infNFeSupl entra depois de </infNFe> e antes de <Signature>, sem quebrar a assinatura", async () => {
+    const { insertSupl } = await import("@/domain/fiscal/sefaz/qrcode");
+    const b = buildNfeXml(payload({ consumidor_final: 1 }), { model: "nfce", environment: "homologacao", emitter, cNF: "12345678" });
+    const { pfx, certPem } = emitterPfx(makeCa(), "11222333000181", "segredo-a1");
+    const signed = signXml(b.xml, "infNFe", b.id, loadPfx(pfx, "segredo-a1"));
+    const out = insertSupl(signed, `https://q?p=${b.accessKey}|3|2`, "https://c");
+    expect(out).toMatch(/<\/infNFe><infNFeSupl><qrCode>https:\/\/q\?p=\d{44}\|3\|2<\/qrCode><urlChave>https:\/\/c<\/urlChave><\/infNFeSupl><Signature /);
+    expect(verifySignature(out, certPem)).toBe(true);
+  });
+});

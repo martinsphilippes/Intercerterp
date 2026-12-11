@@ -325,6 +325,24 @@ export async function removeCertPasswordAction(scope: "branch" | "company") {
   });
 }
 
+/** CSC da NFC-e no cofre fiscal (SEFAZ direto, QR Code v2): o valor é digitado só na tela e nunca volta a ela. */
+export async function saveCscAction(fd: FormData) {
+  return runAction({ entitlement: "tec.fiscal", action: "saveCscAction", module: "fiscal", op: "edit", revalidate: ["/fiscal/configuracoes"] }, async (s) => {
+    const scope = fstr(fd, "scope") === "company" ? null : requireBranch(s.ctx);
+    const csc = fstr(fd, "csc").trim();
+    assert(/^[A-Za-z0-9-]{16,36}$/.test(csc), "CSC inválido: copie o código gerado no portal da SEFAZ (16 a 36 letras e números).");
+    await saveFiscalSecret(s.ctx, scope, "csc", csc);
+    return { ok: true as const, message: "CSC guardado cifrado no cofre fiscal." };
+  });
+}
+
+export async function removeCscAction(scope: "branch" | "company") {
+  return runAction({ entitlement: "tec.fiscal", action: "removeCscAction", module: "fiscal", op: "edit", revalidate: ["/fiscal/configuracoes"] }, async (s) => {
+    const removed = await removeFiscalSecret(s.ctx, scope === "company" ? null : requireBranch(s.ctx), "csc");
+    return { ok: true as const, message: removed ? "CSC removido do cofre fiscal." : "Não havia CSC no cofre para este escopo." };
+  });
+}
+
 export async function setNumberAction(fd: FormData) {
   return runAction({ entitlement: "tec.fiscal", action: "setNumberAction", module: "fiscal", op: "edit", revalidate: ["/fiscal/configuracoes"] }, async (s) => {
     await setNextNumber(s.ctx, requireBranch(s.ctx), fstr(fd, "model") as "nfe" | "nfce" | "nfse", fstr(fd, "series"), fint(fd, "next"));

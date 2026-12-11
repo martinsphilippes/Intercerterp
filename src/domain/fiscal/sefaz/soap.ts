@@ -29,6 +29,8 @@ export class SoapTransportError extends Error {
   constructor(
     message: string,
     readonly timeout = false,
+    /** a conexão TLS nem chegou a ser estabelecida: é certo que a SEFAZ não recebeu o pedido */
+    readonly notDelivered = false,
   ) {
     super(message);
   }
@@ -98,8 +100,14 @@ export const httpsTransport: SoapTransport = {
           res.on("error", (e) => reject(new SoapTransportError(`Falha ao ler a resposta da SEFAZ: ${e.message}`)));
         },
       );
-      req.on("timeout", () => req.destroy(new SoapTransportError(`Tempo esgotado (${Math.round(timeoutMs / 1000)} s) aguardando a SEFAZ.`, true)));
-      req.on("error", (e) => reject(e instanceof SoapTransportError ? e : new SoapTransportError(`Falha de conexão com a SEFAZ: ${e.message}`)));
+      // conexão estabelecida = o pedido pode ter chegado; antes disso, é certo que não chegou (contingência segura)
+      let connected = false;
+      req.on("socket", (sock: any) => {
+        if (!sock.connecting && sock.encrypted) connected = true;
+        else sock.once("secureConnect", () => (connected = true));
+      });
+      req.on("timeout", () => req.destroy(new SoapTransportError(`Tempo esgotado (${Math.round(timeoutMs / 1000)} s) aguardando a SEFAZ.`, true, !connected)));
+      req.on("error", (e) => reject(e instanceof SoapTransportError ? e : new SoapTransportError(`Falha de conexão com a SEFAZ: ${e.message}`, false, !connected)));
       req.end(body);
     });
   },
