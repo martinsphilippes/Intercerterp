@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ALIAS_OF, INCLUDED_IN, KNOWN_CODES, UNITS_V2, type UnitV2 } from "@/lib/modules/units-v2.generated";
+import { toLocalDate } from "@/lib/dates";
 
 /**
  * Licença comercial (contrato Interos v2): retrato completo e versionado, cálculo PURO do estado efetivo de cada
@@ -153,6 +154,12 @@ export interface Effective {
 }
 
 const addDays = (t: string, d: number) => new Date(Date.parse(t) + d * 86400000).toISOString();
+/** Data dos avisos no fuso do ERP (America/Sao_Paulo), como o cliente lê: DD/MM/AAAA. Recortar o ISO em UTC
+ * mostraria o dia seguinte para um prazo que vence à noite no horário de Brasília. */
+const noticeDate = (iso: string) => {
+  const [y, m, d] = toLocalDate(iso).split("-");
+  return `${d}/${m}/${y}`;
+};
 const DAY = 86400000;
 
 /** Estado efetivo de um item (sem o limite da empresa). */
@@ -164,7 +171,7 @@ export function itemEffective(item: { state: ItemState; until?: string | null; e
     case "trial": {
       if (!item.until || t <= Date.parse(item.until)) return { on: true, history: "read", state: "trial", nextAt: item.until ?? null };
       const graceEnd = addDays(item.until, LICENSE_POLICY.trialGraceDays);
-      if (t <= Date.parse(graceEnd)) return { on: true, history: "read", state: "trial", notice: `Teste vencido em ${item.until.slice(0, 10)}: carência até ${graceEnd.slice(0, 10)}.`, nextAt: graceEnd };
+      if (t <= Date.parse(graceEnd)) return { on: true, history: "read", state: "trial", notice: `Teste vencido em ${noticeDate(item.until)}: carência até ${noticeDate(graceEnd)}.`, nextAt: graceEnd };
       return { on: false, history: "read", state: "suspended", notice: "Teste encerrado sem contratação." };
     }
     case "activation_scheduled":
@@ -192,7 +199,7 @@ export function companyCap(s: Pick<LicenseSnapshot, "commercialStatus" | "activa
   if (!base.on) return { allowOn: false, state: base.state, notice: base.notice };
   if (s.validUntil && t > Date.parse(s.validUntil)) {
     const graceEnd = addDays(s.validUntil, LICENSE_POLICY.contractGraceDays);
-    if (t <= Date.parse(graceEnd)) return { allowOn: true, state: base.state, notice: `Vigência encerrada em ${s.validUntil.slice(0, 10)} sem renovação recebida: carência até ${graceEnd.slice(0, 10)}, depois somente leitura.`, nextAt: graceEnd };
+    if (t <= Date.parse(graceEnd)) return { allowOn: true, state: base.state, notice: `Vigência encerrada em ${noticeDate(s.validUntil)} sem renovação recebida: carência até ${noticeDate(graceEnd)}, depois somente leitura.`, nextAt: graceEnd };
     return { allowOn: false, state: "read_only", notice: "Vigência encerrada sem renovação: somente leitura." };
   }
   const next = [base.nextAt, s.validUntil].filter(Boolean).sort()[0] ?? null;

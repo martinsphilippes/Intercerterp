@@ -150,7 +150,8 @@ ficam para a rotina do ERP ou para a próxima requisição da própria empresa (
 5. Publique de novo os dois projetos: a Vercel só aplica variável nova na próxima publicação.
 6. Depois que o Interos confirmar as credenciais novas, retire do registro as anteriores (`interos-equipe-*`).
 
-**Passo a passo (produção)**, depois da homologação aprovada, com o mesmo cuidado (cada valor direto na Vercel):
+**Passo a passo (produção)**, com o mesmo cuidado (cada valor direto na Vercel). **Feito:** registradas no ERP em
+29/11 e em uso pelo Interos desde 01/12, antes da aprovação da homologação.
 1. Gere as três credenciais de produção, **todas sem `--empresas`** (§4):
    - licenças: `node scripts/interos/credencial.mjs interos-licencas-prd erp.license.read erp.license.write erp.modules.read erp.usage.read --assinatura=INTEROS_ASSINATURA_PRD`;
    - provisionamento: `node scripts/interos/credencial.mjs interos-prov-prd provisionamento:leitura provisionamento:escrita`;
@@ -171,6 +172,6 @@ ficam para a rotina do ERP ou para a próxima requisição da própria empresa (
   vale para `INTEROS_CREDENCIAIS` (só hashes) e para a variável do segredo de assinatura. Do lado do Interos, para o
   token e o segredo.
 - Nunca por chat, e-mail ou documento.
-- Primeiro os de homologação (a de licenças restrita às empresas do piloto). Os de produção só depois da homologação
-  aprovada, sem lista (§4).
+- Primeiro os de homologação (a de licenças restrita às empresas do piloto); os de produção, sem lista (§4). Na
+  prática, os de produção entraram em 29/11, antes da aprovação da homologação.
 - Homologação e produção têm credenciais e segredos **diferentes** (ids com sufixo `-hml` e `-prd`).
