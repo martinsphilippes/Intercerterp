@@ -813,7 +813,7 @@ conferência é pela estrutura, `tests/interos-contrato-torre.test.ts`):
 
 | Tema | Situação |
 |---|---|
-| Credenciais de produção e data de liberação | Pendente: depende do aceite da homologação |
+| Credenciais de produção e data de liberação | Feito: registradas no ERP em 29/11 e em uso pelo Interos desde 01/12 |
 | Notificações do ERP para o Interos (webhooks de eventos: implantação concluída, convite aceito, suspensão) | Fora da v1. Nesta versão o Interos consulta. Proposta para a v1.1. |
 | Desvincular conta ou trocar a conta de uma empresa | Fora da v1. Hoje é um procedimento assistido pelo suporte. |
 | Encerramento definitivo (exportação e exclusão dos dados ao fim do contrato) | Fora da v1. Depende da política contratual e da LGPD. |

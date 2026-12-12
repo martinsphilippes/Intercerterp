@@ -135,8 +135,9 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
 - [x] **Administrador geral (26/11/2026):** conta do e-mail informado pelo titular criada na produção pelo passo
   `owner` da instalação, com senha inicial entregue ao titular por arquivo. A troca da própria senha no primeiro acesso
   foi publicada no PR #7 (Minha conta › Segurança).
-- [ ] **Depende do titular e do Interos:** aceite da homologação, credenciais de produção, decisão sobre
-  `ERP_AMBIENTE=producao` e próximas versões do contrato (`docs/pendencias-externas.md`, itens 18–21).
+- [ ] **Depende do titular e do Interos:** aceite da homologação e próximas versões do contrato
+  (`docs/pendencias-externas.md`, itens 18–21). Credenciais de produção registradas em 29/11 e em uso pelo Interos desde
+  01/12; `ERP_AMBIENTE=producao` desde 29/11.
 
 
 ## Modularização por empresa contratante e integração Interos (26/11)
@@ -197,7 +198,8 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
 - [x] Exibição por unidade (fase A, 27/11): `displays` no retrato vence o padrão da empresa só para a unidade; menu,
   "módulo indisponível" e "Solicitar contratação" seguem a unidade (correção 17, com teste).
 - [ ] Fase B: tirar e esconder funções de dentro das unidades (prioridade marcada pelos validadores na planilha).
-- [ ] Credenciais de produção depois da aprovação, as três sem lista.
+- [x] Credenciais de produção: registradas no ERP em 29/11, as três sem lista de empresas, e em uso pelo Interos desde
+  01/12, antes da aprovação da homologação.
 
 ## Emissão sem custo de provedor — SEFAZ direto, fase 1 (11/12)
 
@@ -235,5 +237,7 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
 - [x] Teste "versão publicada" (`tests/modules-catalog-v2.test.ts`): o conteúdo comercial de cada versão publicada é
   fixo. Conteúdo novo exige versão nova, porque o Interos usa a versão como ETag do catálogo.
 - [x] Em produção pelo PR #20 (11/12).
-- [x] O Interos importou de novo o catálogo na homologação, já como `2.0.0` (confirmado ao titular em 11/12).
+- [ ] O Interos importa o catálogo `2.0.0` na produção. Ele não tem homologação desde 01/12: a produção dele está ligada
+  à do ERP e, conferida pela última vez às 19:07 de 11/12, antes da publicação, ainda está na `2.0.0-proposta`. O
+  conteúdo é o mesmo (mesmo hash), então a diferença sai vazia. O Interos avisa quando virar.
 - [ ] Fase 5 da SEFAZ: ao liberar NF-e, NFC-e e NFS-e no catálogo, subir a versão (o teste avisa).

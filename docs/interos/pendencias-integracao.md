@@ -13,7 +13,7 @@
 | 3 | v1 de módulos respeita `companyIds` | **Feito.** Empresa fora da lista: `403 company_not_allowed` em leitura, simulação, aplicação, linha de base e histórico, antes de qualquer gravação; uma operação dela responde `404 operation_not_found`. | `tests/modules-enablement.test.ts` ("credencial restrita às empresas do piloto") |
 | 4 | Um vocabulário de módulos | **Feito.** Ver §4. | `catalogo-modulos-erp-v2.json` → `translations` |
 | 5 | Validar o catálogo v2 | **Feito (11/12).** O titular aprovou as 67 unidades comerciais sem ajustes, e o catálogo saiu como `2.0.0`. Ver §5. | `docs/MODULE_CATALOG/` |
-| 6 | Credenciais de homologação e produção | **Em andamento.** Homologação: cadastradas em 27/11 (a de licenças restrita às empresas do piloto) e usadas na rodada da §10. Produção: depois da homologação aprovada, as três sem lista; a de licenças alcança só as empresas ligadas ao Interos (`credenciais.md` §4). | §6 |
+| 6 | Credenciais de homologação e produção | **Em andamento.** Homologação: cadastradas em 27/11 (a de licenças restrita às empresas do piloto) e usadas na rodada da §10. Produção: registradas no ERP em 29/11, as três sem lista (a de licenças alcança só as empresas ligadas ao Interos, `credenciais.md` §4), e em uso pelo Interos desde 01/12. | §6 |
 
 ## 2. Correções de comportamento
 
@@ -101,8 +101,8 @@ Já está no catálogo:
 **Validado em 11/12.** O titular conferiu as 67 unidades comerciais, uma a uma, e aprovou todas sem ajustes. O catálogo
 saiu como `2.0.0`, sem "proposta":
 - `catalogVersion` no catálogo, o `ETag` de `GET /api/interos/v2/catalog` e `meta.catalogVersion` das respostas v2
-  passam a `2.0.0`, na homologação e, desde o PR #20, na produção. O Interos importou o catálogo de novo na
-  homologação no mesmo dia;
+  passam a `2.0.0`, na homologação e, desde o PR #20, na produção. O Interos ainda vai importar, na produção (ele
+  não tem homologação desde 01/12). Como o conteúdo é o mesmo da proposta, a diferença sai vazia;
 - o conteúdo comercial é o mesmo que foi validado: só a versão e o status mudaram;
 - a versão agora fixa esse conteúdo. Mudar nome, vendável, pacote, classe, tipos de empresa ou dependência de uma
   unidade exige versão nova, e um teste barra a mudança sem ela. Exemplo: quando a NF-e for homologada e virar
@@ -116,7 +116,8 @@ Ordem combinada:
 3. Vinculam-se 2 a 3 empresas de teste.
 4. Os 9 cenários são repetidos.
 5. Confere-se junto o histórico de licença.
-6. As credenciais de produção vêm depois da aprovação, sem lista; a de licenças alcança só as empresas ligadas ao Interos.
+6. Credenciais de produção, sem lista (a de licenças alcança só as empresas ligadas ao Interos): registradas no ERP em
+   29/11 e em uso pelo Interos desde 01/12, antes da aprovação da homologação.
 
 **Variáveis no Interos (homologação):**
 
@@ -133,6 +134,9 @@ Ordem combinada:
 Cada valor vai **direto para as variáveis da Vercel**, colado por quem tem acesso a elas. Nunca por chat, e-mail ou
 documento.
 
+- **Situação desde 01/12:** o Interos não tem mais homologação. A produção dele usa o ERP de produção, com as
+  credenciais de produção. Para os passos 4 e 5, ele monta uma instância ligada à homologação do ERP (§11). O item
+  abaixo descreve a ligação de 27/11.
 - **No Interos, as variáveis vão no ambiente Production**, com `ERP_INTERCERT_AMBIENTE=homologacao`: as prévias do
   Interos não têm banco. Vínculos, catálogo e histórico do Interos ficam separados por ambiente, então a troca para a
   produção do ERP depois não mistura nada.
@@ -222,8 +226,10 @@ mesmo resultado, visto do Interos: `docs/central-de-produtos.md`, seção 12.1, 
 Não repetidos nesta rodada: dois usuários na mesma empresa, desligar com pendência e aprovação, falha de assinatura e
 teste com data. Passaram na homologação local do Interos (26/11) e nos testes automáticos.
 
-**Para aprovar a homologação** ainda faltam esses 4 cenários com o Interos real, como manda a ordem combinada com ele
-(passo 4), e a conferência conjunta do histórico de licença (§6, passo 5). O catálogo v2 foi validado em 11/12 (§5).
+**Para aprovar a homologação** ainda faltam esses 4 cenários, como manda a ordem combinada com o Interos (passo 4), e
+a conferência conjunta do histórico de licença (§6, passo 5). O catálogo v2 foi validado em 11/12 (§5). Como o Interos
+de produção usa o ERP de produção desde 01/12, a rodada será com uma instância do Interos ligada à homologação do ERP,
+que o Interos está montando (§11).
 
 Ficam na homologação do ERP:
 - a empresa `273b6b98…` e o administrador de teste dela. O Interos apagou o vínculo do lado dele, mas a empresa continua
@@ -234,3 +240,57 @@ Ficam na homologação do ERP:
 empresas ligadas ao Interos (`credenciais.md` §4, correção 16). Com lista, cada empresa criada pelo Interos exigiria
 incluir o id e publicar o ERP antes da licença inicial. Sem lista e sem a correção 16, a credencial alcançaria todas as
 empresas do ERP, e o Interos vincularia pelo CNPJ uma empresa que nunca deu consentimento.
+
+## 11. Rodada final da homologação (passos 4 e 5 da §6)
+
+Desde 01/12 o Interos de produção usa o ERP de produção. A rodada final usa uma **instância do Interos ligada à
+homologação do ERP** (a prévia da branch `claude/eager-tesla-oark2w`), que o Interos está montando. Nada desta rodada
+passa pela produção, de nenhum dos lados.
+
+### 11.1 Antes da rodada: ambiente
+
+| # | O que acertar | Por quê | Quem faz |
+|---|---|---|---|
+| A1 | **Destino dos avisos.** `INTEROS_EVENTS_URL` da prévia aponta hoje para `https://interos-two.vercel.app/api/webhooks/erp`, que desde 01/12 é o Interos de produção. Trocar pelo endereço de avisos da instância de teste e pôr em `INTEROS_OUTBOUND_SECRET` da prévia o mesmo valor do `ERP_INTERCERT_SEGREDO_EVENTOS` dela. Publicar a prévia de novo. | Sem isso, os avisos da rodada (`license.applied`, `license.rejected`, `license.transition`) vão para o Interos de produção e a instância de teste não os recebe. O cenário 4 e a conferência do histórico dependem deles. | Endereço: o ERP, com a autorização do titular (não é segredo). Segredo: o titular, direto na Vercel. |
+| A2 | **Credenciais da instância de teste:** os três tokens `interos-*-hml` e o segredo de assinatura (`INTEROS_ASSINATURA_HML` no ERP). | O ERP guarda só os hashes. Se os valores de 27/11 não estão no cofre do Interos, gere três novos (`credenciais.md` §7, passo a passo da homologação), troque as entradas no `INTEROS_CREDENCIAIS` da prévia e publique. | O titular, no próprio computador. |
+| A3 | **Empresa vinculada à instância de teste.** A empresa A continua vinculada à conta do Interos usada em 27/11. Com outra conta, o vínculo responde `409 empresa_ja_vinculada`, e o ERP não tem tela para desvincular (contrato v1 §20). | Saídas: (a) vincular de novo a empresa A com a **mesma** `contaInterosId` de 27/11 (a listagem de empresas vinculadas do provisionamento mostra qual é) e um código de vínculo novo: o ERP responde 200 e devolve a empresa como está; (b) vincular a empresa B do piloto, se o cartão "Vínculo com o Interos" dela mostrar que não tem vínculo; (c) criar uma empresa pelo provisionamento: a licença inicial só entra depois de pôr o id dela em `empresas` da `interos-licencas-hml` e publicar a prévia (§10). | O Interos escolhe. O código de vínculo é gerado pelo administrador da empresa, na homologação do ERP. |
+| A4 | **Versão da licença.** A empresa A está na versão 2 no ERP (27/11). A instância nova continua da 3 em diante: leia `appliedVersion` em `GET …/companies/{id}/license` antes do primeiro envio. | Versão já recebida responde `duplicate` com o resultado antigo, mesmo com conteúdo diferente, e nada é aplicado. Versão que nunca chegou, mas não passa da aplicada, responde `stale`. | O Interos. |
+
+A API de licenças não depende do vínculo na homologação: a credencial restrita alcança as empresas da lista, ligadas
+ou não (`credenciais.md` §4). O vínculo serve às telas do Interos.
+
+### 11.2 Preparação dos dados (ERP de homologação)
+
+1. Na empresa da rodada, 05.06 Recebimento de mercadorias ligado. A empresa A já tem, com 03.13, desde a licença
+   versão 2.
+2. Um recebimento **em rascunho**: Compras › Recebimentos, novo recebimento com um fornecedor e um produto, salvo sem
+   confirmar. É a pendência do cenário 2.
+3. Um segundo operador no Interos, para o cenário 1.
+
+### 11.3 Os quatro cenários (passo 4)
+
+| # | Cenário | Como fazer | O que o ERP responde |
+|---|---|---|---|
+| 1 | Dois usuários na mesma empresa | Dois operadores do Interos mudam a licença da mesma empresa ao mesmo tempo. | Um retrato por vez. O que chega durante uma aplicação recebe `409 license_busy` e pode repetir em instantes. Depois: versão já recebida → `duplicate`, com o resultado anterior; versão nova que não passa da aplicada → `stale`, com `appliedVersion`. |
+| 2 | Desligar com pendência e aprovação | (a) Simular o desligamento de 05.06 e 03.13 juntos. (b) Aprovar no Interos e aplicar. (c) Controle: um retrato que desliga 05.06 e mantém 03.13 ligado. | (a) `simulation.impacts`: 05.06 em `to: "draining"`, com o bloqueio "Recebimentos em rascunho ou em conferência" (1); 03.13 desliga na hora. (b) 05.06 fica em conclusão por até 15 dias: o rascunho ainda pode ser salvo, conferido ou cancelado; depois, só o histórico. (c) O retrato inteiro é recusado (`dependency_missing`: 03.13 depende de 05.06), nada muda e sai `license.rejected`. O retrato corrigido usa a versão seguinte: repetir a versão recusada devolve a mesma recusa. |
+| 3 | Falha de assinatura | Enviar uma gravação com a assinatura errada. Depois, reenviar com o mesmo `X-Interos-Event-Id` e a assinatura certa. | `401 signature_invalid` e nada muda. O reenvio corrigido é aceito: a recusa da assinatura não consome o Event-Id. Sem assinatura: `401 signature_required`. Horário fora de ±5 min: `401 signature_invalid`. |
+| 4 | Teste com data | Num retrato, três itens: (a) em teste com `until` há mais de 7 dias; (b) em teste com `until` ontem; (c) `suspension_scheduled` com `effectiveAt` daqui a 5 minutos. | (a) Desligado na hora: "Teste encerrado sem contratação." (b) Continua ligado: "Teste vencido em D: carência até D+7." (c) Ligado até o instante; no primeiro acesso depois dele, desliga e sai `license.transition` (depende de A1). |
+
+**A confirmar pelo Interos:** se os cenários 1 e 2 são estes. O cenário 1 foi lido como concorrência entre dois
+operadores (não como limite de usuários da empresa); o 2, como desligamento com pendência no ERP e aprovação no
+Interos. Os quatro passaram na homologação local do Interos (26/11), cujo roteiro está no repositório dele.
+
+### 11.4 Conferência do histórico de licença (passo 5)
+
+- **Interos:** para cada empresa da rodada, lê `GET …/companies/{id}/license/history` e confere, um a um, com o que
+  enviou: `licenseVersion`, `eventId` e `status` (`applied`, `rejected`, `stale` ou `duplicate`). As transições locais
+  (`kind: "transition"`) aparecem sem `eventId`, com `source: "local"`.
+- **ERP:** na empresa da rodada, Administração › Módulos contratados › Histórico de alterações mostra cada versão
+  aplicada, com o autor (`interos`) e o motivo "Licença vN (push)".
+- As versões 1 e 2 da empresa A são de 27/11, enviadas pela instância daquele dia, cujos dados de teste o Interos
+  apagou. Elas aparecem no ERP e não no Interos: é esperado.
+
+### 11.5 Registro
+
+O resultado entra numa tabela nesta seção, no formato da §10. Com os quatro cenários e o histórico conferidos, a
+homologação fica pronta para o aceite do titular (`docs/pendencias-externas.md`, item 18).
