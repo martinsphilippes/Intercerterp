@@ -495,11 +495,18 @@ O Interos não produz estes casos pelo caminho normal. Eles ficam nos testes aut
 Combinado com o Interos em 12/12:
 - **Dia D:** marcado quando a instância estiver conferida e a B preparada (§11.1 e §11.2). Cenários 1 a 3 e o início
   do 4. O Interos avisa quando as correções dele estiverem na instância de homologação, antes do D.
-  - A preparação ficou pronta dos dois lados em 12/12, às 07:21 UTC. O D ainda não está marcado.
+  - A preparação ficou pronta dos dois lados em 12/12, às 07:21 UTC.
+  - **O D é 12/12**, decidido pelo titular no mesmo dia (aviso do Interos). Datas da rodada: D+1 = 13/12, D+2 = 14/12,
+    fim da carência (D+8) = 20/12 e D+9 = 21/12. No cenário 4, o teste da 18.18 vale até o fim de 13/12, e o
+    desligamento da 10.17 fica agendado para 13/12, às 00:00 (Brasília). Aviso esperado no D+2: "18.18: Teste vencido
+    em 13/12/2026: carência até 20/12/2026."
+  - Ordem do D, conduzida pelo Interos: primeiro envio para a B (38 itens, só 03.13 e 05.06 ligando, com a simulação
+    conferida antes); com o envio aplicado, o recebimento em rascunho (§11.2, item 3); depois os cenários 1, 2 e 3 e o
+    início do 4, na ordem da §11.3.
   - Divisão combinada em 12/12: o Interos marca o D com o titular e conduz a ordem dos passos. O ERP passa ao titular
     o passo a passo do recebimento em rascunho (§11.2, item 3) logo depois do primeiro envio aplicado, antes do
     cenário 2. O ERP também acompanha os avisos e o `GET /api/interos/v2/errors`.
-- **D+1 e D+2, depois das 05:47 (Brasília), uma leitura de cada vez** (combinado em 12/12).
+- **D+1 (13/12) e D+2 (14/12), depois das 05:47 (Brasília), uma leitura de cada vez** (combinado em 12/12).
   - Na homologação, a rotina diária **não roda**: a Vercel só executa rotinas agendadas na produção, e a homologação
     do ERP é a prévia da branch.
   - A instância também não consulta a B sozinha (Interos, 12/12). Ela só lê a B, e aplica o que venceu, quando
@@ -538,9 +545,9 @@ Combinado com o Interos em 12/12:
   `units` (correção de 12/12, §11.3). O Interos já trata `units` e `companyNotice` (12/12): a linha mostra o aviso
   de cada unidade e o da empresa, também com `changes` vazio, e guarda os dois campos como vieram. No D+2 ela sai
   assim: "18.18: Teste vencido em <D+1>: carência até <D+8>. · situação da empresa: ativa".
-- **D+2:** depois dessa conferência, o Interos lê o histórico na instância e manda a lista do passo 5 (§11.5): "Tudo
+- **D+2 (14/12):** depois dessa conferência, o Interos lê o histórico na instância e manda a lista do passo 5 (§11.5): "Tudo
   confere" ou "Pede atenção", com as transições do D+1 e do D+2, a hora de cada uma e a de cada aviso recebido.
-- **D+9:** o desligamento do teste, depois da carência. Depois dessa conferência, o Interos devolve a 18.18 como
+- **D+9 (21/12):** o desligamento do teste, depois da carência. Depois dessa conferência, o Interos devolve a 18.18 como
   ativa, para a B voltar ao estado de antes (proposta do Interos em 12/12, de acordo o ERP).
 - A instância do Interos fica no ar até a verificação do D+9 e, se ela falhar, até a repetição.
 
