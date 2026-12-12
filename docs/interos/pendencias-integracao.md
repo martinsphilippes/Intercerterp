@@ -327,12 +327,20 @@ O Interos não produz estes casos pelo caminho normal. Eles ficam nos testes aut
 
 ### 11.6 Agenda e registro
 
-- **Dia D:** cenários 1 a 3 e o início do 4.
-- **D+1, de manhã:** o desligamento agendado.
-- **D+2:** a carência do teste.
+Combinado com o Interos em 12/12:
+- **Dia D:** marcado quando a instância estiver conferida e a B preparada (§11.1 e §11.2). Cenários 1 a 3 e o início
+  do 4.
+- **D+1, de manhã:** a leitura é a abertura da aba "Módulos ERP" da B no Interos. Confere o desligamento agendado.
+- **D+2, de manhã:** a mesma leitura, agora para a carência do teste. Depois dela, o Interos tira a lista do passo 5
+  (§11.5), com a transição do D+1 já no histórico do ERP.
 - **D+9:** o desligamento do teste, depois da carência.
+- A instância do Interos fica no ar até a verificação do D+9 e, se ela falhar, até a repetição.
 
-**Decidido pelo titular em 12/12:** o D+9 não segura o aceite. Com os cenários até o D+2 e o histórico conferidos, a
+A transição pode entrar antes da abertura da aba. Vale a primeira leitura da B depois do instante devido: uma consulta
+do Interos, uma tela do ERP ou a rotina diária (05:47 em Brasília). A aba mostra o resultado, e o histórico da licença
+(`GET …/license/history`, linha com `kind: "transition"`) diz a hora em que ela entrou.
+
+**Decidido pelo titular em 12/12, de acordo o Interos:** o D+9 não segura o aceite. Com os cenários até o D+2 e o histórico conferidos, a
 homologação fica pronta para o aceite do titular (`docs/pendencias-externas.md`, item 18). O D+9 é conferido depois,
 como verificação, porque:
 - o mecanismo que aplica as mudanças vencidas e avisa o Interos é o mesmo do D+1, que a rodada prova com o Interos;
