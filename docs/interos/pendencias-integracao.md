@@ -254,7 +254,7 @@ Interos em 12/12.
 |---|---|---|---|
 | A1 | Destino dos avisos (`INTEROS_EVENTS_URL` da prévia) | **Desligado em 12/12**, a pedido do Interos: apontava para `interos-two`, a produção dele desde 01/12. Vazio, os avisos da homologação ficam na fila (até 30 dias) e não saem. Endereço da instância, confirmado pelo Interos em 12/12: `https://interos-hml.vercel.app/api/webhooks/erp`. Liga depois que o segredo novo dos avisos estiver nos dois lados e a instância tiver sido publicada de novo (antes disso ela responde 503), com nova publicação da prévia. A ordem importa: o ERP repete um aviso que recebeu `503`, mas não repete um recusado com `4xx`. **Conferido em 12/12, 06:14 UTC**, com um aviso de teste de empresa fictícia: o segredo novo confere nos dois lados (a assinatura errada recebe `401`, e a certa passa da assinatura). Mas a instância respondeu `500`: faltava `DATABASE_URL` no projeto dela, e sem banco ela não processava aviso nenhum. Às 06:31 UTC o Interos já tinha configurado um banco só da homologação e publicou a instância com as correções da rodada (§11.1, "Instância da rodada"). Às 06:35 UTC um novo aviso de teste recebeu `200` "ignorado", e às 06:38 UTC o ERP **ligou o destino**: `https://interos-hml.vercel.app/api/webhooks/erp`, com autorização do titular, e publicou a prévia. | Banco da instância: o Interos. Endereço: o ERP |
 | A2 | Credenciais, **todas novas** (o Interos não guardou as de 27/11) | **Trocadas em 12/12.** O titular opera pelo iPad, sem terminal, e pediu que o ERP gerasse e gravasse os valores. É uma exceção só da homologação: os valores passaram pelo assistente de desenvolvimento. Na produção segue a regra de sempre: cada valor é colado por quem tem acesso às variáveis. O ERP gerou os dez valores com `scripts/interos/credenciais-homologacao.mjs --empresas=<A>,<B>` (`credenciais.md` §7): as três `interos-*-hml` (a de licenças restrita à A e à B), o segredo de assinatura, o segredo dos avisos e o `INTEROS_CREDENCIAIS`. Criou na instância as cinco variáveis que faltavam (Production, sensíveis) e trocou na prévia só as três linhas da branch. A lista nova substituiu a de 27/11, e as credenciais antigas deixaram de valer. As duas foram publicadas de novo. | O ERP, a pedido do titular |
-| A3 | Empresa da rodada: **B** | Já vinculada, sem vínculo novo a fazer (abaixo). | O Interos |
+| A3 | Empresa da rodada: **B** | No ERP, já vinculada pelo provisionamento (abaixo). Na instância, o banco novo começou zerado em 12/12: o Interos cadastra o cliente e confirma o vínculo na preparação (§11.2). | O Interos |
 | A4 | Versão e estado da B | Sem licença até hoje (abaixo). | O Interos |
 
 **A1 e A2: ordem combinada em 12/12.**
@@ -282,8 +282,16 @@ Interos em 12/12.
 **Situação em 12/12, 06:40 UTC.** Os passos 1 e 3 estão feitos. O passo 4 acontece sozinho, conforme a fila do ERP
 reenviar os avisos antigos. O destino foi ligado antes do teste de conexão
 porque os avisos não dependem dos tokens: o segredo dos avisos e o banco da instância já estavam conferidos. Falta o
-passo 2, que precisa de login na instância. O titular ainda não tem login no Supabase da homologação: ele cria o login,
-o Interos vincula ao usuário dele no INTEROS, e então ele roda o teste.
+passo 2, que precisa de login na instância. O titular criou o login na homologação às 06:42 UTC, e o Interos o
+vinculou ao usuário dele. O Interos acompanha o teste com ele e manda o resultado ao ERP.
+
+**Fila antes do vínculo da B (12/12, 06:45 UTC).** O Interos pediu, antes de vincular a B, que o ERP conferisse a
+fila, porque o webhook dele processa como novo um aviso antigo que chegue depois do vínculo. O `GET /api/interos/v2/errors`
+mostrou zero avisos da A e da B em nova tentativa ou com falha definitiva. As mesmas consultas dispararam as novas
+tentativas já vencidas, e com o destino ligado esses avisos saem antes do vínculo, como "ignorado". O ERP não tem
+descarte por API e não altera a fila à mão. Recomendação para a produção: o webhook do Interos deve ignorar aviso
+com `at` anterior ao vínculo do cliente, porque o ERP entrega aviso atrasado por desenho (até 30 dias sem destino e
+até 12 tentativas com falha).
 
 **Instância da rodada (Interos, 12/12).**
 - A instância roda a branch `claude/wonderful-tesla-ptkfpn`, commit `5b6856b`, com o banco só da homologação. Ela já
@@ -297,11 +305,17 @@ o Interos vincula ao usuário dele no INTEROS, e então ele roda o teste.
   - um envio que falhar só é repetido pelo botão "Tentar de novo". A tela promete uma nova tentativa automática, que
     na homologação não acontece.
 
-**A3: a B já está vinculada.** A B (`e90d007639b0684d930829cffb8a5b3c`, "Boreal Papelaria 202611261623") foi criada em
+**A3: a B no ERP e na instância.** No banco novo da instância (12/12), a B ainda não existe: o Interos cadastra o
+cliente, acha a B pelo "Procurar no ERP" (identificação pela API de licenças) e confirma o vínculo na preparação
+(§11.2). Sugestão do ERP: cadastrar o cliente com o id da conta abaixo, para que provisionamento e licenças apontem
+para a mesma B. Antes do vínculo, o ERP conferiu que não havia aviso da B na fila (§11.1, "Situação").
+
+No ERP, a B (`e90d007639b0684d930829cffb8a5b3c`, "Boreal Papelaria 202611261623") foi criada em
 26/11 pelo provisionamento, na homologação do ERP, com a conta `homolog-b-202611261623`. Por isso:
 - o cartão "Vínculo com o Interos" dela mostra "vinculada", e o ERP não gera código de vínculo para empresa vinculada;
-- o fluxo de vínculo (CNPJ, id e código) não se aplica. A instância cria o cliente com o id `homolog-b-202611261623` e
-  acha a B em `GET /api/interos/v1/empresas?contaInterosId=homolog-b-202611261623`;
+- o vínculo por código do provisionamento (CNPJ, id e código) não se aplica. A instância cria o cliente com o id
+  `homolog-b-202611261623` e acha a B em `GET /api/interos/v1/empresas?contaInterosId=homolog-b-202611261623`, ou pela
+  identificação da API de licenças ("Procurar no ERP"), que é o caminho escolhido pelo Interos em 12/12;
 - a API de licenças alcança a B pela lista da credencial, vinculada ou não.
 
 A A está na mesma situação, com a conta `homolog-a-202611261623`, também de 26/11. O ERP não troca a conta de uma
