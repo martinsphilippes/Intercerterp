@@ -13,7 +13,7 @@
 | 3 | v1 de módulos respeita `companyIds` | **Feito.** Empresa fora da lista: `403 company_not_allowed` em leitura, simulação, aplicação, linha de base e histórico, antes de qualquer gravação; uma operação dela responde `404 operation_not_found`. | `tests/modules-enablement.test.ts` ("credencial restrita às empresas do piloto") |
 | 4 | Um vocabulário de módulos | **Feito.** Ver §4. | `catalogo-modulos-erp-v2.json` → `translations` |
 | 5 | Validar o catálogo v2 | **Feito (11/12).** O titular aprovou as 67 unidades comerciais sem ajustes, e o catálogo saiu como `2.0.0`. Ver §5. | `docs/MODULE_CATALOG/` |
-| 6 | Credenciais de homologação e produção | **Em andamento.** Homologação: cadastradas em 27/11 (a de licenças restrita às empresas do piloto) e usadas na rodada da §10. Produção: registradas no ERP em 29/11, as três sem lista (a de licenças alcança só as empresas ligadas ao Interos, `credenciais.md` §4), e em uso pelo Interos desde 01/12. | §6 |
+| 6 | Credenciais de homologação e produção | **Feito.** Homologação: cadastradas em 27/11 (a de licenças restrita às empresas do piloto) e usadas na rodada da §10. Produção: registradas no ERP em 29/11, as três sem lista (a de licenças alcança só as empresas ligadas ao Interos, `credenciais.md` §4), e em uso pelo Interos desde 01/12. | §6 |
 
 ## 2. Correções de comportamento
 
