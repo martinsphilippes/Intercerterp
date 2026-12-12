@@ -386,9 +386,15 @@ usa, mais 03.13 e 05.06.
 3. Na B, um recebimento **em rascunho**: Compras › Recebimentos, novo recebimento com um fornecedor e um produto,
    salvo sem confirmar. É a pendência do cenário 2. Ele depende da 05.06 ligada, então fica para o D: depois da
    primeira alteração e antes do cenário 2. Hoje a B está com Compras "Não contratado".
-4. No Interos: dois operadores (cenário 1) e alguém com permissão de aprovar, diferente de quem pede (cenário 2). O
-   Interos cria com o titular um operador com "alterar" e sem "aprovar". O titular, administrador, é o segundo
-   operador do cenário 1 e quem aprova no cenário 2.
+4. No Interos: dois operadores (cenário 1) e alguém com permissão de aprovar, diferente de quem pede (cenário 2).
+   **Pronto em 12/12, às 07:17 UTC.**
+   - O "Operador Teste" tem login próprio e papel Colaborador, com duas exceções salvas pelo titular: ver a aba Módulos
+     ERP e preparar, simular e enviar alterações.
+   - Ele não aprova, não provisiona e não vê o Histórico nem a Torre (conferido pelo Interos no resolvedor de
+     permissões).
+   - O titular, administrador, é o segundo operador do cenário 1 e quem aprova no cenário 2.
+   - No cenário 2, quem pede é o Operador Teste. Um pedido feito pelo titular segue direto, sem passar pela aprovação,
+     e não exercita o controle.
 5. Modo de controle da B (pergunta do Interos em 12/12): `enforced` desde a criação, em 26/11, pelo provisionamento,
    que cria a empresa já em `enforced` e sem linha de base. Os cenários 2 e 4 têm efeito. A correção 9 só vale para
    quem **passa** a `enforced` com divergência registrada; a B já está e não tem linha de base registrada. A primeira
@@ -411,6 +417,9 @@ usa, mais 03.13 e 05.06.
      só 03.13 e 05.06 ligando.
    - No D, antes de confirmar, o Interos confere a simulação. Com qualquer desligamento, ele não envia.
    - Um envio que desligaria uma unidade ligada só no ERP já vai para aprovação no Interos.
+   - O retrato sai com `limits: null`, sem limite. O Interos só repete os limites da última versão registrada, e a B
+     não tem nenhuma. Os usuários da B não esbarram em limite nesta rodada, e não sai `limit.reached` (Interos,
+     12/12).
 
 ### 11.3 Os quatro cenários (passo 4)
 
