@@ -315,11 +315,22 @@ vínculo fica registrado sem efeito ("anterior ao vínculo"). A regra não está
 - Do lado do ERP, a homologação é a prévia da branch `claude/eager-tesla-oark2w`. Durante a rodada, o ERP só envia
   documentação para essa branch, e cada envio publica a prévia de novo com o mesmo código. Se uma correção de código
   for necessária, o ERP combina antes com o Interos.
-- A rotina de 5 minutos do Interos não roda na homologação (sem agendamento). Por isso:
-  - o Interos não lê a B sozinho, o que reforça o protocolo do D+1 e do D+2;
+- Nenhuma rotina do Interos roda sozinha na instância (conferido pelo Interos às 07:13 UTC):
+  - a rotina de 5 minutos (`/api/cron/central`), a única que fala com o ERP, é disparada pelo `pg_cron` do Supabase,
+    por meio do `pg_net`, e o banco da instância não tem nenhuma das duas extensões;
+  - o cron do `vercel.json` (`/api/cron/sweep`, uma vez por dia, entre 09:00 e 09:59 UTC) é chamado na instância,
+    mas recusado com `401` antes de rodar qualquer coisa, porque ela não tem `CRON_SECRET`. Mesmo rodando, nenhuma
+    das varreduras chama o ERP.
+
+  Por isso:
+  - o Interos não lê a B sozinho: toda leitura ou envio ao ERP começa com alguém abrindo uma tela ou tocando num
+    botão, o que reforça o protocolo do D+1 e do D+2;
   - o catálogo entra pelo botão "Importar catálogo agora";
-  - um envio que falhar só é repetido pelo botão "Tentar de novo". A tela promete uma nova tentativa automática, que
-    na homologação não acontece.
+  - um envio que falhar só é repetido pelos botões "Tentar de novo" ou "Reenviar pendentes". A tela promete uma nova
+    tentativa automática, que na homologação não acontece. Os avisos do ERP continuam chegando normalmente.
+- Na produção do Interos, a rotina de 5 minutos também não está instalada (informado pelo Interos em 12/12). Lá,
+  um envio que falhar não se repete sozinho, uma alteração aplicada não se conclui sozinha, e o catálogo não é
+  conferido a cada 6 horas. É um item de produção do Interos, para depois da rodada.
 
 **A3: a B no ERP e na instância.** O banco novo da instância começou sem a B. O ERP sugeriu cadastrar o cliente com
 o id da conta abaixo. O Interos preferiu o id gerado pelo sistema, porque a conta só serve ao provisionamento, que não
@@ -474,8 +485,8 @@ Combinado com o Interos em 12/12:
     do ERP é a prévia da branch.
   - A instância também não consulta a B sozinha (Interos, 12/12). Ela só lê a B, e aplica o que venceu, quando
     alguém abre a aba "Módulos ERP", a Torre de Controle, a revisão ou a aprovação de uma alteração, ou o histórico
-    de licença. A rotina de 5 minutos dela só lê a B com uma alteração pendente de confirmação, e o Interos confere
-    que nenhuma fica pendente no fim do D.
+    de licença. A rotina de 5 minutos dela não roda na instância (§11.1, "Instância da rodada"), e o Interos confere
+    que nenhuma alteração fica pendente no fim do D.
   - As listas de empresas também aplicam o que venceu, para todas as empresas da credencial. O Interos não chama
     `GET /api/interos/v1/companies`. Ele chama `GET /api/interos/v2/companies` só na busca do vínculo por
     identificação ("Procurar no ERP") e na confirmação do vínculo: uma vez, na preparação da B, antes do D.
