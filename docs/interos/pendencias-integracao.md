@@ -279,11 +279,17 @@ Interos em 12/12.
 4. Avisos antigos da fila da homologação, de empresa sem vínculo na instância, recebem `200` e ficam como "ignorado"
    ("Empresa do ERP sem vínculo ativo com um cliente do INTEROS."). O ERP não repete, e nada muda no Interos.
 
-**Situação em 12/12, 06:40 UTC.** Os passos 1 e 3 estão feitos. O passo 4 acontece sozinho, conforme a fila do ERP
-reenviar os avisos antigos. O destino foi ligado antes do teste de conexão
-porque os avisos não dependem dos tokens: o segredo dos avisos e o banco da instância já estavam conferidos. Falta o
-passo 2, que precisa de login na instância. O titular criou o login na homologação às 06:42 UTC, e o Interos o
-vinculou ao usuário dele. O Interos acompanha o teste com ele e manda o resultado ao ERP.
+**Situação em 12/12, 06:55 UTC: ambiente pronto.** Os passos 1, 2 e 3 estão feitos. No passo 4, não havia aviso
+antigo na fila.
+- O destino dos avisos foi ligado antes do teste de conexão, porque os avisos não dependem dos tokens: o segredo dos
+  avisos e o banco da instância já estavam conferidos.
+- O titular criou o login na homologação às 06:42 UTC, e o Interos o vinculou ao usuário dele.
+- Passo 2, às 06:45 UTC, na instância ("Ligado ao ERP de homologação"): três "aceita", com `interos-licencas-hml` em
+  lista fechada de 2 empresas e `interos-prov-hml` e `interos-torre-hml` só com empresas vinculadas.
+- Às 06:46 UTC o catálogo 2.0.0 foi importado na instância (53 módulos, 1019 submódulos e 62 de 67 unidades vendáveis),
+  com o mesmo hash da importação na produção do Interos.
+- O painel mostra "Recebendo", e o único aviso é o teste do ERP. O ERP confirmou ao Interos que a lista fechada é a A
+  e a B (`c657fe5b…` e `e90d0076…`).
 
 **Fila antes do vínculo da B (12/12, 06:45 UTC).** O Interos pediu, antes de vincular a B, que o ERP conferisse a
 fila, porque o webhook dele processa como novo um aviso antigo que chegue depois do vínculo. O `GET /api/interos/v2/errors`
