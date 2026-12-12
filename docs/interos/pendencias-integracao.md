@@ -279,8 +279,8 @@ Interos em 12/12.
 4. Avisos antigos da fila da homologação, de empresa sem vínculo na instância, recebem `200` e ficam como "ignorado"
    ("Empresa do ERP sem vínculo ativo com um cliente do INTEROS."). O ERP não repete, e nada muda no Interos.
 
-**Situação em 12/12, 06:55 UTC: ambiente pronto.** Os passos 1, 2 e 3 estão feitos. No passo 4, não havia aviso
-antigo na fila.
+**Situação em 12/12, 06:48 UTC: ambiente pronto, menos o congelamento da instância** ("Instância da rodada",
+abaixo). Os passos 1, 2 e 3 estão feitos. No passo 4, não havia aviso antigo na fila.
 - O destino dos avisos foi ligado antes do teste de conexão, porque os avisos não dependem dos tokens: o segredo dos
   avisos e o banco da instância já estavam conferidos.
 - O titular criou o login na homologação às 06:42 UTC, e o Interos o vinculou ao usuário dele.
@@ -297,14 +297,20 @@ mostrou zero avisos da A e da B em nova tentativa ou com falha definitiva. As me
 tentativas já vencidas, e com o destino ligado esses avisos saem antes do vínculo, como "ignorado". O ERP não tem
 descarte por API e não altera a fila à mão. Recomendação para a produção: o webhook do Interos deve ignorar aviso
 com `at` anterior ao vínculo do cliente, porque o ERP entrega aviso atrasado por desenho (até 30 dias sem destino e
-até 12 tentativas com falha).
+até 12 tentativas com falha). O Interos concordou e vai propor a regra para a produção: aviso com `at` anterior ao
+vínculo fica registrado sem efeito ("anterior ao vínculo"). A regra não está na versão da rodada.
 
 **Instância da rodada (Interos, 12/12).**
 - A instância roda a branch `claude/wonderful-tesla-ptkfpn`, commit `5b6856b`, com o banco só da homologação. Ela já
   inclui a leitura do ERP em sequência (licença, depois módulos), o aviso das unidades na linha do `license.transition`,
   a conferência de retratos depois de data vencida e o "Ler no ERP" do histórico de licença.
-- Antes da rodada, o Interos congela a instância e informa o hash. Até lá, um push na `main` do Interos publica a
-  instância de novo com a `main`, que ainda não tem essas correções.
+- A versão da rodada é a `5b6856b`, no ar (conferido às 06:52 UTC). A instância **ainda não está congelada**: o
+  bloqueio contra a publicação automática da `main` depende de decisão do titular, e o Interos avisa quando estiver
+  feito. Até lá, um push na `main` do Interos publica a instância de novo com a `main`, que ainda não tem essas
+  correções.
+- Do lado do ERP, a homologação é a prévia da branch `claude/eager-tesla-oark2w`. Durante a rodada, o ERP só envia
+  documentação para essa branch, e cada envio publica a prévia de novo com o mesmo código. Se uma correção de código
+  for necessária, o ERP combina antes com o Interos.
 - A rotina de 5 minutos do Interos não roda na homologação (sem agendamento). Por isso:
   - o Interos não lê a B sozinho, o que reforça o protocolo do D+1 e do D+2;
   - o catálogo entra pelo botão "Importar catálogo agora";
@@ -313,15 +319,17 @@ até 12 tentativas com falha).
 
 **A3: a B no ERP e na instância.** No banco novo da instância (12/12), a B ainda não existe: o Interos cadastra o
 cliente, acha a B pelo "Procurar no ERP" (identificação pela API de licenças) e confirma o vínculo na preparação
-(§11.2). Sugestão do ERP: cadastrar o cliente com o id da conta abaixo, para que provisionamento e licenças apontem
-para a mesma B. Antes do vínculo, o ERP conferiu que não havia aviso da B na fila (§11.1, "Situação").
+(§11.2). O ERP sugeriu cadastrar o cliente com o id da conta abaixo. O Interos preferiu o id gerado pelo sistema,
+porque a conta só serve ao provisionamento, que não entra na rodada. O Interos informa o id novo, e ele entra aqui.
+Antes do vínculo, o ERP conferiu que não havia aviso da B na fila (§11.1, "Fila antes do vínculo da B").
 
 No ERP, a B (`e90d007639b0684d930829cffb8a5b3c`, "Boreal Papelaria 202611261623") foi criada em
 26/11 pelo provisionamento, na homologação do ERP, com a conta `homolog-b-202611261623`. Por isso:
 - o cartão "Vínculo com o Interos" dela mostra "vinculada", e o ERP não gera código de vínculo para empresa vinculada;
-- o vínculo por código do provisionamento (CNPJ, id e código) não se aplica. A instância cria o cliente com o id
-  `homolog-b-202611261623` e acha a B em `GET /api/interos/v1/empresas?contaInterosId=homolog-b-202611261623`, ou pela
-  identificação da API de licenças ("Procurar no ERP"), que é o caminho escolhido pelo Interos em 12/12;
+- o vínculo por código do provisionamento (CNPJ, id e código) não se aplica. A instância acha a B pela identificação
+  da API de licenças ("Procurar no ERP"), caminho escolhido pelo Interos em 12/12. A busca pela conta
+  (`GET /api/interos/v1/empresas?contaInterosId=homolog-b-202611261623`) também acharia a B, mas a rodada não usa a
+  conta;
 - a API de licenças alcança a B pela lista da credencial, vinculada ou não.
 
 A A está na mesma situação, com a conta `homolog-a-202611261623`, também de 26/11. O ERP não troca a conta de uma
