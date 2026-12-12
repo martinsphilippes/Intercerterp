@@ -294,7 +294,7 @@ usa, mais 03.13 e 05.06.
 | 1 | Dois usuários na mesma empresa | Uma alteração aberta por empresa, com a versão conferida na confirmação. O segundo operador é barrado antes do ERP: "Outra pessoa alterou os módulos desta empresa enquanto você revisava" (revisa e envia na versão seguinte) ou "Há outra alteração de módulos desta empresa em andamento". | Dois envios em sequência, vN e vN+1, ambos `applied`. |
 | 2 | Desligar com pendência e aprovação | Desligar 05.06 leva 03.13 em cascata. A revisão mostra a simulação do ERP e exige aprovação (pendência, encerramento gradual e cascata). Quem pede não aprova: outra pessoa aprova, e o Interos envia. | Simulação: 05.06 em `to: "draining"`, com o bloqueio "Recebimentos em rascunho ou em conferência" (1), e 03.13 desligando na hora. Aplicação: 05.06 em conclusão por até 15 dias (o rascunho ainda pode ser salvo, conferido ou cancelado); depois, só o histórico. |
 | 3 | Falha de assinatura | O Interos troca o segredo de assinatura da instância e publica; o envio falha. Depois volta o segredo certo e usa "Tentar de novo", que reenvia com o mesmo Event-Id. | Primeiro `401 signature_invalid`, sem mudar nada. O reenvio é aplicado: a recusa da assinatura não consome o Event-Id. |
-| 4 | Teste com data | Datas a partir de amanhã, por dia, no horário de Brasília: o teste vale até o fim do dia escolhido, e o desligamento agendado acontece às 00:00. No dia D da rodada: um teste até D+1 e um desligamento agendado para D+1. | D+1, de manhã: na primeira leitura do Interos, o ERP aplica o desligamento vencido e manda `license.transition` (depende de A1). D+2: o teste continua ligado, com "Teste vencido em D+1: carência até D+8." Depois de D+8: desliga, com "Teste encerrado sem contratação." e `license.transition`. |
+| 4 | Teste com data | Datas a partir de amanhã, por dia, no horário de Brasília: o teste vale até o fim do dia escolhido, e o desligamento agendado acontece às 00:00. No dia D da rodada: um teste até D+1 e um desligamento agendado para D+1. | D+1, de manhã: na primeira leitura do Interos, o ERP aplica o desligamento vencido e manda `license.transition` (depende de A1). D+2: o teste continua ligado, com "Teste vencido em D+1: carência até D+8." D+9, depois da carência: desliga, com "Teste encerrado sem contratação." e `license.transition` (conferido depois do aceite, §11.6). |
 
 **Datas dos avisos (corrigido em 12/12).** Os avisos de carência recortavam a data em UTC. Um teste até o fim de 13/12
 em Brasília aparecia como "vencido em 2026-12-14", com a carência um dia depois. Agora as datas saem no horário de
@@ -330,8 +330,13 @@ O Interos não produz estes casos pelo caminho normal. Eles ficam nos testes aut
 - **Dia D:** cenários 1 a 3 e o início do 4.
 - **D+1, de manhã:** o desligamento agendado.
 - **D+2:** a carência do teste.
-- **Depois de D+8:** o desligamento do teste. Proposta do ERP: conferir sem segurar o aceite, porque o caso já é
-  coberto por teste automático (§11.4). A decisão é do titular.
+- **D+9:** o desligamento do teste, depois da carência.
 
-O resultado entra numa tabela nesta seção, no formato da §10. Com os cenários e o histórico conferidos, a homologação
-fica pronta para o aceite do titular (`docs/pendencias-externas.md`, item 18).
+**Decidido pelo titular em 12/12:** o D+9 não segura o aceite. Com os cenários até o D+2 e o histórico conferidos, a
+homologação fica pronta para o aceite do titular (`docs/pendencias-externas.md`, item 18). O D+9 é conferido depois,
+como verificação, porque:
+- o mecanismo que aplica as mudanças vencidas e avisa o Interos é o mesmo do D+1, que a rodada prova com o Interos;
+- a regra do fim da carência tem teste automático (§11.4).
+
+Se o D+9 falhar, o ERP corrige e repete só esse ponto. O resultado de cada dia entra numa tabela nesta seção, no
+formato da §10.
