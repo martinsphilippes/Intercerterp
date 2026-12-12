@@ -253,13 +253,13 @@ Interos em 12/12.
 | # | Item | Situação | Quem faz |
 |---|---|---|---|
 | A1 | Destino dos avisos (`INTEROS_EVENTS_URL` da prévia) | **Desligado em 12/12**, a pedido do Interos: apontava para `interos-two`, a produção dele desde 01/12. Vazio, os avisos da homologação ficam na fila (até 30 dias) e não saem. Endereço da instância, confirmado pelo Interos em 12/12: `https://interos-hml.vercel.app/api/webhooks/erp`. Liga depois que o segredo novo dos avisos estiver nos dois lados e a instância tiver sido publicada de novo (antes disso ela responde 503), com nova publicação da prévia. A ordem importa: o ERP repete um aviso que recebeu `503`, mas não repete um recusado com `4xx`. | Endereço: o ERP, com a autorização do titular |
-| A2 | Credenciais, **todas novas** (o Interos não guardou as de 27/11) | Geradas pelo titular, no próprio computador, com um comando só (desde 12/12): `node scripts/interos/credenciais-homologacao.mjs --empresas=<A>,<B>` (`credenciais.md` §7). Ele mostra dez valores numerados, cada um com a variável e o projeto: as três `interos-*-hml` (a de licenças restrita à A e à B), o segredo de assinatura, o segredo dos avisos e o `INTEROS_CREDENCIAIS` pronto. Cada valor vai direto para as variáveis da instância e da prévia. A lista nova substitui a de 27/11 no `INTEROS_CREDENCIAIS` da prévia, o que já invalida as antigas. A prévia é publicada de novo. | O titular |
+| A2 | Credenciais, **todas novas** (o Interos não guardou as de 27/11) | **Trocadas em 12/12.** O titular opera pelo iPad, sem terminal, e pediu que o ERP gerasse e gravasse os valores. É uma exceção só da homologação: os valores passaram pelo assistente de desenvolvimento. Na produção segue a regra de sempre: cada valor é colado por quem tem acesso às variáveis. O ERP gerou os dez valores com `scripts/interos/credenciais-homologacao.mjs --empresas=<A>,<B>` (`credenciais.md` §7): as três `interos-*-hml` (a de licenças restrita à A e à B), o segredo de assinatura, o segredo dos avisos e o `INTEROS_CREDENCIAIS`. Criou na instância as cinco variáveis que faltavam (Production, sensíveis) e trocou na prévia só as três linhas da branch. A lista nova substituiu a de 27/11, e as credenciais antigas deixaram de valer. As duas foram publicadas de novo. | O ERP, a pedido do titular |
 | A3 | Empresa da rodada: **B** | Já vinculada, sem vínculo novo a fazer (abaixo). | O Interos |
 | A4 | Versão e estado da B | Sem licença até hoje (abaixo). | O Interos |
 
 **A1 e A2: ordem combinada em 12/12.**
-1. O titular gera os valores e cola os de 1 a 7 na instância e os de 8 a 10 na prévia. Publica as duas de novo; o
-   `INTEROS_EVENTS_URL` da prévia continua vazio.
+1. Feito em 12/12 pelo ERP, a pedido do titular (A2): os valores de 3 a 7 na instância (o 1 e o 2 já estavam certos)
+   e os de 8 a 10 na prévia, com as duas publicadas de novo. O `INTEROS_EVENTS_URL` da prévia continua vazio.
 2. Na instância, o titular abre Administração › Integrações › "Testar conexão". O teste chama
    `GET /api/interos/v1/status` uma vez por credencial e não altera nada. Esperado:
    - "Licenças e módulos: aceita · lista fechada de 2 empresa(s)";
