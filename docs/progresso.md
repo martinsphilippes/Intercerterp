@@ -237,7 +237,7 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
 - [x] Teste "versão publicada" (`tests/modules-catalog-v2.test.ts`): o conteúdo comercial de cada versão publicada é
   fixo. Conteúdo novo exige versão nova, porque o Interos usa a versão como ETag do catálogo.
 - [x] Em produção pelo PR #20 (11/12).
-- [ ] O Interos importa o catálogo `2.0.0` na produção. Ele não tem homologação desde 01/12: a produção dele está ligada
-  à do ERP e, conferida pela última vez às 19:07 de 11/12, antes da publicação, ainda está na `2.0.0-proposta`. O
-  conteúdo é o mesmo (mesmo hash), então a diferença sai vazia. O Interos avisa quando virar.
+- [x] O Interos importou o catálogo `2.0.0` pela produção em 12/12 (a conferência anterior, de 11/12 às 22:07 UTC, foi
+  antes da publicação). Ele não tem homologação desde 01/12. A instância de teste da rodada final importa a `2.0.0` da
+  homologação do ERP na primeira conferência.
 - [ ] Fase 5 da SEFAZ: ao liberar NF-e, NFC-e e NFS-e no catálogo, subir a versão (o teste avisa).

@@ -11,7 +11,7 @@ import { createCompanyWithDefaults } from "@/domain/setup";
 import { takeBaseline, provisionModules } from "@/domain/modules/baseline";
 import { decide, loadCompanyModules } from "@/lib/modules/access";
 import { companyCap, itemEffective, pathDisplay, resolveCode, resolveDisplays, unitByCode, type DisplayMode, type LicenseSnapshot } from "@/domain/licensing/effective";
-import { applyLicense, displayMode, displayResolver, licenseStatus, maintainLicense, offerableFor, planLicense, shownDisplayResolver } from "@/domain/licensing/license";
+import { applyLicense, displayMode, displayResolver, licenseId, licenseStatus, maintainLicense, offerableFor, planLicense, shownDisplayResolver } from "@/domain/licensing/license";
 import { applyDueTransitions } from "@/domain/licensing/due";
 import { assertWithinLimit, noteFiscalDocumentUsage } from "@/domain/licensing/limits";
 import { reconcileLicense } from "@/domain/licensing/sync";
@@ -55,9 +55,19 @@ describe("estado efetivo (puro)", () => {
     expect(itemEffective({ state: "trial", until: "2026-12-15T00:00:00Z" }, now)).toMatchObject({ on: true, state: "trial" });
     const grace = itemEffective({ state: "trial", until: "2026-12-05T00:00:00Z" }, now);
     expect(grace.on).toBe(true);
-    expect(grace.notice).toMatch(/carência até 2026-12-12/);
+    // 2026-12-05T00:00Z é 04/12, 21h, em Brasília: a carência acaba em 11/12, 21h
+    expect(grace.notice).toBe("Teste vencido em 04/12/2026: carência até 11/12/2026.");
     expect(itemEffective({ state: "trial", until: "2026-12-01T00:00:00Z" }, now)).toMatchObject({ on: false, state: "suspended" });
   });
+  it("avisos com a data de Brasília: teste até o fim do dia 13/12 vence em 13/12, com carência até 20/12 (não 14/12 e 21/12, do UTC)", () => {
+    const at = new Date("2026-12-15T12:00:00Z");
+    for (const until of ["2026-12-13T23:59:59-03:00", "2026-12-14T02:59:59.999Z"]) {
+      expect(itemEffective({ state: "trial", until }, at).notice).toBe("Teste vencido em 13/12/2026: carência até 20/12/2026.");
+    }
+    const cap = companyCap({ commercialStatus: "active", validUntil: "2026-12-14T02:59:59.999Z" }, at);
+    expect(cap.notice).toBe("Vigência encerrada em 13/12/2026 sem renovação recebida: carência até 20/12/2026, depois somente leitura.");
+  });
+
   it("agendamentos e estados de bloqueio", () => {
     expect(itemEffective({ state: "activation_scheduled", effectiveAt: "2026-12-20T00:00:00Z" }, now).on).toBe(false);
     expect(itemEffective({ state: "activation_scheduled", effectiveAt: "2026-12-01T00:00:00Z" }, now).on).toBe(true);
@@ -214,6 +224,23 @@ describe("aplicação do retrato de licença", () => {
     expect(r.status).toBe("rejected");
     expect(r.plan!.rejectedItems.some((i) => i.reason === "dependency_missing")).toBe(true);
     expect(await loadCompanyModules(store, C.id)).toEqual(before);
+  });
+
+  it("controle da rodada final (2c): desligar 05.06 e manter 03.13 ligado recusa o retrato inteiro; repetir a versão recusada devolve a mesma recusa", async () => {
+    const all = ALL_SELLABLE_RETAIL.map((code) => ({ code, state: "active" as const }));
+    expect((await applyLicense(store, A.id, snap(A.id, 1, all), meta)).status).toBe("applied");
+    const before = await loadCompanyModules(store, A.id);
+    const off = (codes: string[]) => all.map((i) => (codes.includes(i.code) ? { ...i, state: "inactive" as const } : i));
+    const r = await applyLicense(store, A.id, snap(A.id, 2, off(["05.06"])), meta); // 03.13 depende de 05.06
+    expect(r.status).toBe("rejected");
+    expect(r.plan!.rejectedItems).toContainEqual(expect.objectContaining({ code: "03.13", reason: "dependency_missing" }));
+    expect(await loadCompanyModules(store, A.id)).toEqual(before);
+    // o retrato corrigido desliga 05.06 com tudo o que depende dele (03.13, 05.19 e 05.20)
+    const withDependents = off(["05.06", "03.13", "05.19", "05.20"]);
+    // a versão 2 ficou registrada como recusada: repetida, mesmo com outro conteúdo, devolve a mesma recusa
+    expect((await applyLicense(store, A.id, snap(A.id, 2, withDependents), meta)).status).toBe("rejected");
+    // o retrato corrigido vai na versão seguinte
+    expect((await applyLicense(store, A.id, snap(A.id, 3, withDependents), meta)).status).toBe("applied");
   });
 
   it("teste vencido e suspensão programada são executados localmente pela manutenção (sem o Interos)", async () => {
@@ -557,6 +584,28 @@ describe("API /api/interos/v2", () => {
     expect(bad.status).toBe(401);
     const st = await GET(new Request("http://erp.local/x", { headers: { authorization: `Bearer ${token}` } }), params());
     expect(st.headers.get("etag")).toBe('"7"');
+  });
+
+  it("controle da rodada final (1): com outra aplicação em andamento o PUT responde 409 license_busy sem consumir o Event-Id; trava esquecida há mais de 2 minutos é liberada", async () => {
+    const { PUT } = await import("@/app/api/interos/v2/companies/[companyId]/license/route");
+    const items = ALL_SELLABLE_RETAIL.map((code) => ({ code, state: "active" as const }));
+    await applyLicense(store, A.id, snap(A.id, 1, items), meta);
+    const lock = (lockedAt: string) => store.update("company_licenses", licenseId(A.id), { lock: 1, lockedAt });
+    const body = JSON.stringify(snap(A.id, 2, items));
+    const headers = { "x-interos-signature": signBody(secret, body), "x-interos-event-id": "evt-busy-0001" };
+    await lock(new Date().toISOString()); // outra aplicação desta empresa em andamento
+    const busy = await PUT(req(body, headers), params());
+    expect(busy.status).toBe(409);
+    expect((await busy.json()).error.code).toBe("license_busy");
+    await store.update("company_licenses", licenseId(A.id), { lock: 0, lockedAt: null });
+    const again = await PUT(req(body, headers), params()); // o Interos repete com o mesmo Event-Id
+    expect(again.status).toBe(201);
+    expect((await again.json()).data).toMatchObject({ status: "applied", appliedVersion: 2 });
+    // trava esquecida (aplicação interrompida há mais de 2 minutos) não bloqueia a empresa para sempre
+    await lock(new Date(Date.now() - 3 * 60 * 1000).toISOString());
+    const body3 = JSON.stringify(snap(A.id, 3, items));
+    const r3 = await PUT(req(body3, { "x-interos-signature": signBody(secret, body3), "x-interos-event-id": "evt-busy-0002" }), params());
+    expect(r3.status).toBe(201);
   });
 
   it("fase A: o PUT assinado leva a exibição por unidade e o GET devolve a escolha e a exibição efetiva", async () => {
