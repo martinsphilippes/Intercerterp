@@ -254,7 +254,7 @@ Interos em 12/12.
 |---|---|---|---|
 | A1 | Destino dos avisos (`INTEROS_EVENTS_URL` da prévia) | **Desligado em 12/12**, a pedido do Interos: apontava para `interos-two`, a produção dele desde 01/12. Vazio, os avisos da homologação ficam na fila (até 30 dias) e não saem. Endereço da instância, confirmado pelo Interos em 12/12: `https://interos-hml.vercel.app/api/webhooks/erp`. Liga depois que o segredo novo dos avisos estiver nos dois lados e a instância tiver sido publicada de novo (antes disso ela responde 503), com nova publicação da prévia. A ordem importa: o ERP repete um aviso que recebeu `503`, mas não repete um recusado com `4xx`. **Conferido em 12/12, 06:14 UTC**, com um aviso de teste de empresa fictícia: o segredo novo confere nos dois lados (a assinatura errada recebe `401`, e a certa passa da assinatura). Mas a instância respondeu `500`: faltava `DATABASE_URL` no projeto dela, e sem banco ela não processava aviso nenhum. Às 06:31 UTC o Interos já tinha configurado um banco só da homologação e publicou a instância com as correções da rodada (§11.1, "Instância da rodada"). Às 06:35 UTC um novo aviso de teste recebeu `200` "ignorado", e às 06:38 UTC o ERP **ligou o destino**: `https://interos-hml.vercel.app/api/webhooks/erp`, com autorização do titular, e publicou a prévia. | Banco da instância: o Interos. Endereço: o ERP |
 | A2 | Credenciais, **todas novas** (o Interos não guardou as de 27/11) | **Trocadas em 12/12.** O titular opera pelo iPad, sem terminal, e pediu que o ERP gerasse e gravasse os valores. É uma exceção só da homologação: os valores passaram pelo assistente de desenvolvimento. Na produção segue a regra de sempre: cada valor é colado por quem tem acesso às variáveis. O ERP gerou os dez valores com `scripts/interos/credenciais-homologacao.mjs --empresas=<A>,<B>` (`credenciais.md` §7): as três `interos-*-hml` (a de licenças restrita à A e à B), o segredo de assinatura, o segredo dos avisos e o `INTEROS_CREDENCIAIS`. Criou na instância as cinco variáveis que faltavam (Production, sensíveis) e trocou na prévia só as três linhas da branch. A lista nova substituiu a de 27/11, e as credenciais antigas deixaram de valer. As duas foram publicadas de novo. | O ERP, a pedido do titular |
-| A3 | Empresa da rodada: **B** | No ERP, já vinculada pelo provisionamento (abaixo). Na instância, o banco novo começou zerado em 12/12: o Interos cadastra o cliente e confirma o vínculo na preparação (§11.2). | O Interos |
+| A3 | Empresa da rodada: **B** | No ERP, já vinculada pelo provisionamento (abaixo). **Vinculada na instância em 12/12, às 06:55 UTC**, pelo titular, por identificação, como cliente `vQCREQZcIqXPXG1zxXNX` (abaixo). | O Interos |
 | A4 | Versão e estado da B | Sem licença até hoje (abaixo). | O Interos |
 
 **A1 e A2: ordem combinada em 12/12.**
@@ -304,10 +304,14 @@ vínculo fica registrado sem efeito ("anterior ao vínculo"). A regra não está
 - A instância roda a branch `claude/wonderful-tesla-ptkfpn`, commit `5b6856b`, com o banco só da homologação. Ela já
   inclui a leitura do ERP em sequência (licença, depois módulos), o aviso das unidades na linha do `license.transition`,
   a conferência de retratos depois de data vencida e o "Ler no ERP" do histórico de licença.
-- A versão da rodada é a `5b6856b`, no ar (conferido às 06:52 UTC). A instância **ainda não está congelada**: o
-  bloqueio contra a publicação automática da `main` depende de decisão do titular, e o Interos avisa quando estiver
-  feito. Até lá, um push na `main` do Interos publica a instância de novo com a `main`, que ainda não tem essas
-  correções.
+- A versão da rodada é a `5b6856b`, no ar (conferido às 06:52 e às 07:03 UTC). Sem bloqueio, um push na `main` do
+  Interos publicaria a instância de novo com a `main`, que ainda não tem essas correções.
+- Bloqueio contra a publicação automática: decidido pelo titular em 12/12 e ligado pelo ERP às 07:03 UTC, só no
+  projeto da instância. É o Ignored Build Step
+  `if [ "$VERCEL_GIT_COMMIT_REF" = "claude/wonderful-tesla-ptkfpn" ]; then exit 1; else exit 0; fi`: só o build da
+  branch da rodada segue, e um push na `main` é cancelado. Falta o Interos confirmar que o repositório dele não tem
+  `ignoreCommand` no `vercel.json` ou no `vercel.ts`, porque isso anularia o campo do projeto. Para desfazer depois
+  da rodada, basta limpar o campo.
 - Do lado do ERP, a homologação é a prévia da branch `claude/eager-tesla-oark2w`. Durante a rodada, o ERP só envia
   documentação para essa branch, e cada envio publica a prévia de novo com o mesmo código. Se uma correção de código
   for necessária, o ERP combina antes com o Interos.
@@ -317,11 +321,21 @@ vínculo fica registrado sem efeito ("anterior ao vínculo"). A regra não está
   - um envio que falhar só é repetido pelo botão "Tentar de novo". A tela promete uma nova tentativa automática, que
     na homologação não acontece.
 
-**A3: a B no ERP e na instância.** No banco novo da instância (12/12), a B ainda não existe: o Interos cadastra o
-cliente, acha a B pelo "Procurar no ERP" (identificação pela API de licenças) e confirma o vínculo na preparação
-(§11.2). O ERP sugeriu cadastrar o cliente com o id da conta abaixo. O Interos preferiu o id gerado pelo sistema,
-porque a conta só serve ao provisionamento, que não entra na rodada. O Interos informa o id novo, e ele entra aqui.
-Antes do vínculo, o ERP conferiu que não havia aviso da B na fila (§11.1, "Fila antes do vínculo da B").
+**A3: a B no ERP e na instância.** O banco novo da instância começou sem a B. O ERP sugeriu cadastrar o cliente com
+o id da conta abaixo. O Interos preferiu o id gerado pelo sistema, porque a conta só serve ao provisionamento, que não
+entra na rodada. Antes do vínculo, o ERP conferiu que não havia aviso da B na fila (§11.1, "Fila antes do vínculo da
+B").
+
+**Vínculo feito em 12/12** (Interos):
+- cliente criado às 06:54:59 UTC, com o id `vQCREQZcIqXPXG1zxXNX`;
+- vínculo às 06:55:33 UTC, ativo, feito pelo titular por identificação ("Procurar pelo CNPJ" › "Vincular"). Id do
+  vínculo: `homologacao__vQCREQZcIqXPXG1zxXNX`;
+- correspondência: cliente `vQCREQZcIqXPXG1zxXNX` no Interos ↔ conta `homolog-b-202611261623` ↔ empresa
+  `e90d007639b0684d930829cffb8a5b3c` no ERP;
+- primeira leitura na aba Módulos ERP: "Licença ainda não registrada pelo INTEROS" e controle "Contrato aplicado".
+  Ligados: Cadastros básicos, PDV e caixa, Vendas, Estoque e Financeiro. Compras: "Não contratado";
+- nenhuma alteração enviada. Depois do vínculo, não chegou aviso antigo: o único aviso no banco da instância continua
+  sendo o teste do ERP.
 
 No ERP, a B (`e90d007639b0684d930829cffb8a5b3c`, "Boreal Papelaria 202611261623") foi criada em
 26/11 pelo provisionamento, na homologação do ERP, com a conta `homolog-b-202611261623`. Por isso:
@@ -349,11 +363,21 @@ usa, mais 03.13 e 05.06.
 ### 11.2 Preparação dos dados
 
 1. A primeira alteração da rodada, pelo Interos, liga 03.13 na B, com 05.06 por dependência.
-2. Acesso à B: o convite do administrador da B, de 26/11, venceu em 03/12. A instância reenvia
-   (`POST /api/interos/v1/empresas/{B}/convites/reenviar`), e o titular ativa o acesso pelo link.
+2. Acesso à B (corrigido em 12/12). O convite do administrador da B não venceu. Ele foi aceito em 26/11, às 16:23
+   UTC, pelo roteiro automático da homologação (`scripts/interos/homologacao-previa.mjs`), com e-mail fictício e senha
+   aleatória que não foi guardada. Por isso não há convite a reenviar (`409 convite_ja_aceito`), e ninguém entra com
+   os acessos criados naquele dia. A versão da rodada do Interos também não tem tela de convite.
+   - Caminho proposto pelo ERP: um administrador novo na B para o titular
+     (`POST /api/interos/v1/empresas/{B}/administradores`, com `entregaConvite: "interos"`), chamado pelo ERP com a
+     credencial de provisionamento da homologação.
+   - O link de ativação, de uso único, vai para o titular.
+   - **Aguarda a autorização do titular.**
 3. Na B, um recebimento **em rascunho**: Compras › Recebimentos, novo recebimento com um fornecedor e um produto,
-   salvo sem confirmar. É a pendência do cenário 2.
-4. No Interos: dois operadores (cenário 1) e alguém com permissão de aprovar, diferente de quem pede (cenário 2).
+   salvo sem confirmar. É a pendência do cenário 2. Ele depende da 05.06 ligada, então fica para o D: depois da
+   primeira alteração e antes do cenário 2. Hoje a B está com Compras "Não contratado".
+4. No Interos: dois operadores (cenário 1) e alguém com permissão de aprovar, diferente de quem pede (cenário 2). O
+   Interos cria com o titular um operador com "alterar" e sem "aprovar". O titular, administrador, é o segundo
+   operador do cenário 1 e quem aprova no cenário 2.
 5. Modo de controle da B (pergunta do Interos em 12/12): `enforced` desde a criação, em 26/11, pelo provisionamento,
    que cria a empresa já em `enforced` e sem linha de base. Os cenários 2 e 4 têm efeito. A correção 9 só vale para
    quem **passa** a `enforced` com divergência registrada; a B já está e não tem linha de base registrada. A primeira
