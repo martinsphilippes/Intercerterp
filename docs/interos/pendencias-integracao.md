@@ -252,8 +252,8 @@ Interos em 12/12.
 
 | # | Item | Situação | Quem faz |
 |---|---|---|---|
-| A1 | Destino dos avisos (`INTEROS_EVENTS_URL` da prévia) | **Desligado em 12/12**, a pedido do Interos: apontava para `interos-two`, a produção dele desde 01/12. Vazio, os avisos da homologação ficam na fila (até 30 dias) e não saem. Volta com `https://<instância>/api/webhooks/erp` quando o Interos confirmar o endereço, com nova publicação da prévia. | Endereço: o ERP, com a autorização do titular |
-| A2 | Credenciais, **todas novas** (o Interos não guardou as de 27/11) | Geradas pelo titular, no próprio computador, quando o projeto da instância existir na Vercel: as três `interos-*-hml` (`credenciais.md` §7; a de licenças com `--empresas` = A e B), o segredo de assinatura e o segredo dos avisos. Cada valor vai direto para as variáveis da instância e da prévia. As entradas novas substituem as de 27/11 no `INTEROS_CREDENCIAIS` da prévia, o que já invalida as antigas. A prévia é publicada de novo. | O titular |
+| A1 | Destino dos avisos (`INTEROS_EVENTS_URL` da prévia) | **Desligado em 12/12**, a pedido do Interos: apontava para `interos-two`, a produção dele desde 01/12. Vazio, os avisos da homologação ficam na fila (até 30 dias) e não saem. Endereço da instância, confirmado pelo Interos em 12/12: `https://interos-hml.vercel.app/api/webhooks/erp`. Liga depois que o segredo novo dos avisos estiver nos dois lados e a instância tiver sido publicada de novo (antes disso ela responde 503), com nova publicação da prévia. A ordem importa: o ERP repete um aviso que recebeu `503`, mas não repete um recusado com `4xx`. | Endereço: o ERP, com a autorização do titular |
+| A2 | Credenciais, **todas novas** (o Interos não guardou as de 27/11) | Geradas pelo titular, no próprio computador, com um comando só (desde 12/12): `node scripts/interos/credenciais-homologacao.mjs --empresas=<A>,<B>` (`credenciais.md` §7). Ele mostra dez valores numerados, cada um com a variável e o projeto: as três `interos-*-hml` (a de licenças restrita à A e à B), o segredo de assinatura, o segredo dos avisos e o `INTEROS_CREDENCIAIS` pronto. Cada valor vai direto para as variáveis da instância e da prévia. A lista nova substitui a de 27/11 no `INTEROS_CREDENCIAIS` da prévia, o que já invalida as antigas. A prévia é publicada de novo. | O titular |
 | A3 | Empresa da rodada: **B** | Já vinculada, sem vínculo novo a fazer (abaixo). | O Interos |
 | A4 | Versão e estado da B | Sem licença até hoje (abaixo). | O Interos |
 
@@ -300,6 +300,14 @@ usa, mais 03.13 e 05.06.
    inteiro (`dependency_missing`). Antes do envio, o Interos lê o estado em
    `GET /api/interos/v1/companies/{B}/modules` e lista como `active` o que a B mantém. A simulação deve sair com
    `valid: true` e só com o que muda de propósito.
+
+   **Conferido pelos dois lados em 12/12.**
+   - O Interos monta o retrato por essa leitura: cada módulo `enabled` ou `scheduled_off` entra como `active`, pela
+     chave v1 do catálogo. Sem a leitura, ele não envia.
+   - As 36 unidades, mais 03.13 e 05.06, dão 38 itens e nenhum desligamento. A simulação do ERP dá o mesmo resultado:
+     só 03.13 e 05.06 ligando.
+   - No D, antes de confirmar, o Interos confere a simulação. Com qualquer desligamento, ele não envia.
+   - Um envio que desligaria uma unidade ligada só no ERP já vai para aprovação no Interos.
 
 ### 11.3 Os quatro cenários (passo 4)
 
@@ -358,7 +366,15 @@ O Interos não produz estes casos pelo caminho normal. Eles ficam nos testes aut
 Combinado com o Interos em 12/12:
 - **Dia D:** marcado quando a instância estiver conferida e a B preparada (§11.1 e §11.2). Cenários 1 a 3 e o início
   do 4. O Interos avisa quando as correções dele estiverem na instância de homologação, antes do D.
-- **D+1 e D+2, depois das 05:47 (Brasília):** a essa hora a rotina diária já aplicou o que venceu. O Interos confere:
+- **D+1 e D+2, depois das 05:47 (Brasília).** Na homologação, a rotina diária **não roda** (correção do roteiro em
+  12/12).
+  - A Vercel só executa rotinas agendadas na produção, e a homologação do ERP é a prévia da branch.
+  - O que venceu à meia-noite entra na primeira leitura da B depois desse instante: uma consulta da instância ou uma
+    tela do ERP.
+  - Se a instância não consultou a B desde a meia-noite, a conferência começa pelo item 4: essa leitura aplica o que
+    venceu, e o aviso sai em seguida.
+
+  O Interos confere:
   1. o `license.transition` recebido pela instância;
   2. a linha "Mudança automática de módulos no ERP" no histórico do cliente, no Interos;
   3. a aba "Módulos ERP" da B;
@@ -369,11 +385,12 @@ Combinado com o Interos em 12/12:
   de cada unidade e o da empresa, também com `changes` vazio, e guarda os dois campos como vieram. No D+2 ela sai
   assim: "18.18: Teste vencido em <D+1>: carência até <D+8>. · situação da empresa: ativa".
 - **D+2:** depois dessa conferência, o Interos tira a lista do passo 5 (§11.5), com as transições do D+1 e do D+2.
-- **D+9:** o desligamento do teste, depois da carência.
+- **D+9:** o desligamento do teste, depois da carência. Depois dessa conferência, o Interos devolve a 18.18 como
+  ativa, para a B voltar ao estado de antes (proposta do Interos em 12/12, de acordo o ERP).
 - A instância do Interos fica no ar até a verificação do D+9 e, se ela falhar, até a repetição.
 
 A transição pode entrar antes da abertura da aba. Vale a primeira leitura da B depois do instante devido: uma consulta
-do Interos, uma tela do ERP ou a rotina diária (05:47 em Brasília). A aba mostra o resultado, e o histórico da licença
+do Interos, uma tela do ERP ou, só na produção, a rotina diária (05:47 em Brasília). A aba mostra o resultado, e o histórico da licença
 (`GET …/license/history`, linha com `kind: "transition"`) diz a hora em que ela entrou.
 
 **Decidido pelo titular em 12/12, de acordo o Interos:** o D+9 não segura o aceite. Com os cenários até o D+2 e o histórico conferidos, a
