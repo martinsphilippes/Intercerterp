@@ -373,6 +373,8 @@ usa, mais 03.13 e 05.06.
 
 ### 11.2 Preparação dos dados
 
+**Situação em 12/12, 07:21 UTC: preparação pronta.** Os itens 2, 4 e 5 estão feitos. Os itens 1, 3 e 6 são do dia D.
+
 1. A primeira alteração da rodada, pelo Interos, liga 03.13 na B, com 05.06 por dependência.
 2. Acesso à B (corrigido em 12/12). O convite do administrador da B não venceu. Ele foi aceito em 26/11, às 16:23
    UTC, pelo roteiro automático da homologação (`scripts/interos/homologacao-previa.mjs`), com e-mail fictício e senha
@@ -385,6 +387,8 @@ usa, mais 03.13 e 05.06.
      por `erp-titular-`. A auditoria do ERP grava "criado pelo Interos", que é um texto fixo; quem chamou foi o ERP.
    - O link de ativação, de uso único e válido até 19/12, foi mostrado só ao titular e não foi guardado.
    - Não sai `limit.reached`: o provisionamento não confere limite, e a B ainda não tem licença.
+   - Ativado pelo titular às 07:20 UTC. Ele entrou na B e viu as duas unidades, Matriz e Filial Centro B. A B ficou
+     com 3 usuários ativos e os mesmos módulos (pdv, vendas, estoque e financeiro).
 3. Na B, um recebimento **em rascunho**: Compras › Recebimentos, novo recebimento com um fornecedor e um produto,
    salvo sem confirmar. É a pendência do cenário 2. Ele depende da 05.06 ligada, então fica para o D: depois da
    primeira alteração e antes do cenário 2. Hoje a B está com Compras "Não contratado".
