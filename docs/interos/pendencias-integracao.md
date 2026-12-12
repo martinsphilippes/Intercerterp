@@ -378,11 +378,13 @@ usa, mais 03.13 e 05.06.
    UTC, pelo roteiro automático da homologação (`scripts/interos/homologacao-previa.mjs`), com e-mail fictício e senha
    aleatória que não foi guardada. Por isso não há convite a reenviar (`409 convite_ja_aceito`), e ninguém entra com
    os acessos criados naquele dia. A versão da rodada do Interos também não tem tela de convite.
-   - Caminho proposto pelo ERP: um administrador novo na B para o titular
-     (`POST /api/interos/v1/empresas/{B}/administradores`, com `entregaConvite: "interos"`), chamado pelo ERP com a
-     credencial de provisionamento da homologação.
-   - O link de ativação, de uso único, vai para o titular.
-   - **Aguarda a autorização do titular.**
+   - **Feito em 12/12, às 07:19 UTC, pelo ERP, com autorização do titular:** um administrador novo na B, "Titular
+     (homologação 12/12)", com e-mail fictício (`POST /api/interos/v1/empresas/{B}/administradores`, com
+     `entregaConvite: "interos"`).
+   - A chamada usou a credencial de provisionamento da homologação, com `x-request-id` e `Idempotency-Key` começando
+     por `erp-titular-`. A auditoria do ERP grava "criado pelo Interos", que é um texto fixo; quem chamou foi o ERP.
+   - O link de ativação, de uso único e válido até 19/12, foi mostrado só ao titular e não foi guardado.
+   - Não sai `limit.reached`: o provisionamento não confere limite, e a B ainda não tem licença.
 3. Na B, um recebimento **em rascunho**: Compras › Recebimentos, novo recebimento com um fornecedor e um produto,
    salvo sem confirmar. É a pendência do cenário 2. Ele depende da 05.06 ligada, então fica para o D: depois da
    primeira alteração e antes do cenário 2. Hoje a B está com Compras "Não contratado".
