@@ -299,8 +299,8 @@ usa, mais 03.13 e 05.06.
 **Datas dos avisos (corrigido em 12/12).** Os avisos de carência recortavam a data em UTC. Um teste até o fim de 13/12
 em Brasília aparecia como "vencido em 2026-12-14", com a carência um dia depois. Agora as datas saem no horário de
 Brasília, como DD/MM/AAAA: "Teste vencido em 13/12/2026: carência até 20/12/2026." Vale também para a vigência
-vencida. Teste: `tests/licensing.test.ts`, "avisos com a data de Brasília". Na homologação desta branch já vale; na
-produção, a partir do próximo merge.
+vencida. Teste: `tests/licensing.test.ts`, "avisos com a data de Brasília". Vale na homologação e, desde 12/12, na
+produção (PR #21).
 
 ### 11.4 Controles fora da rodada
 
