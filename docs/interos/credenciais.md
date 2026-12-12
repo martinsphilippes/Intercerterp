@@ -130,25 +130,35 @@ ficam para a rotina do ERP ou para a próxima requisição da própria empresa (
 ## 7. Entrega dos valores
 
 **Passo a passo (homologação)**, feito por quem tem acesso às duas contas da Vercel, no próprio computador:
-1. Gere as três credenciais com o gerador do ERP (`node scripts/interos/credencial.mjs`, que usa gerador
-   criptográfico e mostra cada valor uma única vez, só no terminal):
-   - licenças: `interos-licencas-hml erp.license.read erp.license.write erp.modules.read erp.usage.read --empresas=<ids do piloto> --assinatura=INTEROS_ASSINATURA_HML`;
-   - provisionamento: `interos-prov-hml provisionamento:leitura provisionamento:escrita`;
-   - Torre: `interos-torre-hml torre:resumo torre:detalhe torre:transacoes`.
-2. Cole na Vercel do **Interos** (ambiente **Production**, com `ERP_INTERCERT_AMBIENTE=homologacao`; as prévias do
-   Interos não têm banco):
+1. Gere tudo de uma vez (desde 12/12): `node scripts/interos/credenciais-homologacao.mjs --empresas=<ids do piloto>`.
+   - Usa gerador criptográfico e mostra cada valor uma única vez, só no terminal, sem gravar em disco.
+   - Saem dez valores numerados, cada um numa linha própria e sem espaço antes, com a variável e o projeto:
+     - as três credenciais `interos-*-hml`. A de licenças sai com a lista `empresas` e com
+       `assinatura: INTEROS_ASSINATURA_HML`;
+     - o segredo de assinatura;
+     - o segredo dos avisos;
+     - o `INTEROS_CREDENCIAIS` pronto, com as três entradas.
+   - Para uma credencial avulsa, o gerador de uma credencial (§2) continua valendo.
+2. Cole os valores 1 a 7 na Vercel do **Interos**: projeto da instância de teste, ambiente **Production** (as prévias
+   do Interos não têm banco).
    - `ERP_INTERCERT_URL`: o endereço da homologação do ERP;
+   - `ERP_INTERCERT_AMBIENTE=homologacao`;
    - `ERP_INTERCERT_TOKEN_LICENCAS`, `ERP_INTERCERT_CREDENCIAL_PROVISIONAMENTO` e `ERP_INTERCERT_CREDENCIAL_TORRE`: os tokens;
    - `ERP_INTERCERT_SEGREDO_ASSINATURA`: o segredo de assinatura;
-   - `ERP_INTERCERT_SEGREDO_EVENTOS`: o segredo dos avisos (o mesmo valor de `INTEROS_OUTBOUND_SECRET` no ERP).
-3. Cole na Vercel do **ERP** (Preview da branch de homologação):
-   - o mesmo segredo de assinatura em `INTEROS_ASSINATURA_HML`;
-   - o segredo dos avisos do ERP para o Interos em `INTEROS_OUTBOUND_SECRET`. É o valor que o Interos manda pelo cofre
-     de senhas, o mesmo do `ERP_INTERCERT_SEGREDO_EVENTOS` deles. O destino (`INTEROS_EVENTS_URL`) já está configurado.
-4. Acrescente ao `INTEROS_CREDENCIAIS` do ERP as três "entradas" que o gerador imprimiu. São só hashes, não
-   segredos.
-5. Publique de novo os dois projetos: a Vercel só aplica variável nova na próxima publicação.
-6. Depois que o Interos confirmar as credenciais novas, retire do registro as anteriores (`interos-equipe-*`).
+   - `ERP_INTERCERT_SEGREDO_EVENTOS`: o segredo dos avisos.
+
+   Depois publique a instância de novo: a Vercel só aplica variável nova na próxima publicação.
+3. Cole os valores 8 a 10 na Vercel do **ERP**, só nas linhas Preview da branch de homologação, nunca nas de
+   Production:
+   - `INTEROS_CREDENCIAIS`: a lista inteira, que substitui a anterior. São só hashes, não segredos. Substituída a lista,
+     nenhuma credencial anterior vale mais na prévia;
+   - `INTEROS_ASSINATURA_HML`: o mesmo segredo de assinatura;
+   - `INTEROS_OUTBOUND_SECRET`: o mesmo segredo dos avisos.
+4. Por último, ligue o destino dos avisos e publique a prévia de novo:
+   `INTEROS_EVENTS_URL=https://<instância>/api/webhooks/erp`, na mesma linha da prévia.
+   - A ordem importa: a instância precisa estar publicada com o segredo novo antes.
+   - O ERP repete um aviso que recebeu `503`, mas não repete um recusado com `4xx`, como uma assinatura que não confere.
+5. O Interos confere as três credenciais em `GET /api/interos/v1/status`, sem efeito nenhum (§1).
 
 **Passo a passo (produção)**, com o mesmo cuidado (cada valor direto na Vercel). **Feito:** registradas no ERP em
 29/11 e em uso pelo Interos desde 01/12, antes da aprovação da homologação.
