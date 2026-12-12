@@ -252,7 +252,7 @@ Interos em 12/12.
 
 | # | Item | Situação | Quem faz |
 |---|---|---|---|
-| A1 | Destino dos avisos (`INTEROS_EVENTS_URL` da prévia) | **Desligado em 12/12**, a pedido do Interos: apontava para `interos-two`, a produção dele desde 01/12. Vazio, os avisos da homologação ficam na fila (até 30 dias) e não saem. Endereço da instância, confirmado pelo Interos em 12/12: `https://interos-hml.vercel.app/api/webhooks/erp`. Liga depois que o segredo novo dos avisos estiver nos dois lados e a instância tiver sido publicada de novo (antes disso ela responde 503), com nova publicação da prévia. A ordem importa: o ERP repete um aviso que recebeu `503`, mas não repete um recusado com `4xx`. **Conferido em 12/12, 06:14 UTC**, com um aviso de teste de empresa fictícia: o segredo novo confere nos dois lados (a assinatura errada recebe `401`, e a certa passa da assinatura). Mas a instância respondeu `500`: falta `DATABASE_URL` no projeto dela, e sem banco ela não processa aviso nenhum. O destino continua vazio até o Interos configurar um banco só da homologação e confirmar o teste de conexão (passo 2). O titular autorizou em 12/12 que o ERP ligue o destino quando isso acontecer. | Banco da instância: o Interos. Endereço: o ERP |
+| A1 | Destino dos avisos (`INTEROS_EVENTS_URL` da prévia) | **Desligado em 12/12**, a pedido do Interos: apontava para `interos-two`, a produção dele desde 01/12. Vazio, os avisos da homologação ficam na fila (até 30 dias) e não saem. Endereço da instância, confirmado pelo Interos em 12/12: `https://interos-hml.vercel.app/api/webhooks/erp`. Liga depois que o segredo novo dos avisos estiver nos dois lados e a instância tiver sido publicada de novo (antes disso ela responde 503), com nova publicação da prévia. A ordem importa: o ERP repete um aviso que recebeu `503`, mas não repete um recusado com `4xx`. **Conferido em 12/12, 06:14 UTC**, com um aviso de teste de empresa fictícia: o segredo novo confere nos dois lados (a assinatura errada recebe `401`, e a certa passa da assinatura). Mas a instância respondeu `500`: faltava `DATABASE_URL` no projeto dela, e sem banco ela não processava aviso nenhum. Às 06:31 UTC o Interos já tinha configurado um banco só da homologação e publicou a instância com as correções da rodada (§11.1, "Instância da rodada"). Às 06:35 UTC um novo aviso de teste recebeu `200` "ignorado", e às 06:38 UTC o ERP **ligou o destino**: `https://interos-hml.vercel.app/api/webhooks/erp`, com autorização do titular, e publicou a prévia. | Banco da instância: o Interos. Endereço: o ERP |
 | A2 | Credenciais, **todas novas** (o Interos não guardou as de 27/11) | **Trocadas em 12/12.** O titular opera pelo iPad, sem terminal, e pediu que o ERP gerasse e gravasse os valores. É uma exceção só da homologação: os valores passaram pelo assistente de desenvolvimento. Na produção segue a regra de sempre: cada valor é colado por quem tem acesso às variáveis. O ERP gerou os dez valores com `scripts/interos/credenciais-homologacao.mjs --empresas=<A>,<B>` (`credenciais.md` §7): as três `interos-*-hml` (a de licenças restrita à A e à B), o segredo de assinatura, o segredo dos avisos e o `INTEROS_CREDENCIAIS`. Criou na instância as cinco variáveis que faltavam (Production, sensíveis) e trocou na prévia só as três linhas da branch. A lista nova substituiu a de 27/11, e as credenciais antigas deixaram de valer. As duas foram publicadas de novo. | O ERP, a pedido do titular |
 | A3 | Empresa da rodada: **B** | Já vinculada, sem vínculo novo a fazer (abaixo). | O Interos |
 | A4 | Versão e estado da B | Sem licença até hoje (abaixo). | O Interos |
@@ -278,6 +278,24 @@ Interos em 12/12.
    dada em 12/12.
 4. Avisos antigos da fila da homologação, de empresa sem vínculo na instância, recebem `200` e ficam como "ignorado"
    ("Empresa do ERP sem vínculo ativo com um cliente do INTEROS."). O ERP não repete, e nada muda no Interos.
+
+**Situação em 12/12, 06:40 UTC.** Os passos 1 e 3 estão feitos. O passo 4 acontece sozinho, conforme a fila do ERP
+reenviar os avisos antigos. O destino foi ligado antes do teste de conexão
+porque os avisos não dependem dos tokens: o segredo dos avisos e o banco da instância já estavam conferidos. Falta o
+passo 2, que precisa de login na instância. O titular ainda não tem login no Supabase da homologação: ele cria o login,
+o Interos vincula ao usuário dele no INTEROS, e então ele roda o teste.
+
+**Instância da rodada (Interos, 12/12).**
+- A instância roda a branch `claude/wonderful-tesla-ptkfpn`, commit `5b6856b`, com o banco só da homologação. Ela já
+  inclui a leitura do ERP em sequência (licença, depois módulos), o aviso das unidades na linha do `license.transition`,
+  a conferência de retratos depois de data vencida e o "Ler no ERP" do histórico de licença.
+- Antes da rodada, o Interos congela a instância e informa o hash. Até lá, um push na `main` do Interos publica a
+  instância de novo com a `main`, que ainda não tem essas correções.
+- A rotina de 5 minutos do Interos não roda na homologação (sem agendamento). Por isso:
+  - o Interos não lê a B sozinho, o que reforça o protocolo do D+1 e do D+2;
+  - o catálogo entra pelo botão "Importar catálogo agora";
+  - um envio que falhar só é repetido pelo botão "Tentar de novo". A tela promete uma nova tentativa automática, que
+    na homologação não acontece.
 
 **A3: a B já está vinculada.** A B (`e90d007639b0684d930829cffb8a5b3c`, "Boreal Papelaria 202611261623") foi criada em
 26/11 pelo provisionamento, na homologação do ERP, com a conta `homolog-b-202611261623`. Por isso:
