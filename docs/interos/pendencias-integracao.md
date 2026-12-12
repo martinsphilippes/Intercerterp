@@ -495,6 +495,10 @@ O Interos não produz estes casos pelo caminho normal. Eles ficam nos testes aut
 Combinado com o Interos em 12/12:
 - **Dia D:** marcado quando a instância estiver conferida e a B preparada (§11.1 e §11.2). Cenários 1 a 3 e o início
   do 4. O Interos avisa quando as correções dele estiverem na instância de homologação, antes do D.
+  - A preparação ficou pronta dos dois lados em 12/12, às 07:21 UTC. O D ainda não está marcado.
+  - Divisão combinada em 12/12: o Interos marca o D com o titular e conduz a ordem dos passos. O ERP passa ao titular
+    o passo a passo do recebimento em rascunho (§11.2, item 3) logo depois do primeiro envio aplicado, antes do
+    cenário 2. O ERP também acompanha os avisos e o `GET /api/interos/v2/errors`.
 - **D+1 e D+2, depois das 05:47 (Brasília), uma leitura de cada vez** (combinado em 12/12).
   - Na homologação, a rotina diária **não roda**: a Vercel só executa rotinas agendadas na produção, e a homologação
     do ERP é a prévia da branch.
