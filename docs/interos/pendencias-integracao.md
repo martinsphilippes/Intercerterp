@@ -279,8 +279,8 @@ Interos em 12/12.
 4. Avisos antigos da fila da homologação, de empresa sem vínculo na instância, recebem `200` e ficam como "ignorado"
    ("Empresa do ERP sem vínculo ativo com um cliente do INTEROS."). O ERP não repete, e nada muda no Interos.
 
-**Situação em 12/12, 06:48 UTC: ambiente pronto, menos o congelamento da instância** ("Instância da rodada",
-abaixo). Os passos 1, 2 e 3 estão feitos. No passo 4, não havia aviso antigo na fila.
+**Situação em 12/12, 06:48 UTC: ambiente pronto, menos o congelamento da instância**, feito às 07:03 UTC
+("Instância da rodada", abaixo). Os passos 1, 2 e 3 estão feitos. No passo 4, não havia aviso antigo na fila.
 - O destino dos avisos foi ligado antes do teste de conexão, porque os avisos não dependem dos tokens: o segredo dos
   avisos e o banco da instância já estavam conferidos.
 - O titular criou o login na homologação às 06:42 UTC, e o Interos o vinculou ao usuário dele.
@@ -306,12 +306,12 @@ vínculo fica registrado sem efeito ("anterior ao vínculo"). A regra não está
   a conferência de retratos depois de data vencida e o "Ler no ERP" do histórico de licença.
 - A versão da rodada é a `5b6856b`, no ar (conferido às 06:52 e às 07:03 UTC). Sem bloqueio, um push na `main` do
   Interos publicaria a instância de novo com a `main`, que ainda não tem essas correções.
-- Bloqueio contra a publicação automática: decidido pelo titular em 12/12 e ligado pelo ERP às 07:03 UTC, só no
-  projeto da instância. É o Ignored Build Step
+- **Instância congelada em 12/12, às 07:03 UTC.** O titular decidiu, e o ERP ligou o bloqueio só no projeto da
+  instância, pela API da Vercel. É o Ignored Build Step
   `if [ "$VERCEL_GIT_COMMIT_REF" = "claude/wonderful-tesla-ptkfpn" ]; then exit 1; else exit 0; fi`: só o build da
-  branch da rodada segue, e um push na `main` é cancelado. Falta o Interos confirmar que o repositório dele não tem
-  `ignoreCommand` no `vercel.json` ou no `vercel.ts`, porque isso anularia o campo do projeto. Para desfazer depois
-  da rodada, basta limpar o campo.
+  branch da rodada segue, e um push na `main` é cancelado. Às 07:09 UTC o Interos confirmou que o repositório não
+  tem `ignoreCommand`, que anularia esse campo: o `vercel.json` só tem a região e um cron, e não há `vercel.ts` nem
+  `vercel.js`. A produção da instância continua na `5b6856b`. Para desfazer depois da rodada, basta limpar o campo.
 - Do lado do ERP, a homologação é a prévia da branch `claude/eager-tesla-oark2w`. Durante a rodada, o ERP só envia
   documentação para essa branch, e cada envio publica a prévia de novo com o mesmo código. Se uma correção de código
   for necessária, o ERP combina antes com o Interos.
