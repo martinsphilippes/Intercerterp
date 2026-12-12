@@ -370,10 +370,21 @@ O Interos não produz estes casos pelo caminho normal. Eles ficam nos testes aut
 
 ### 11.5 Conferência do histórico de licença (passo 5)
 
-- **Interos:** lê `GET …/companies/{B}/license/history` e confere, um a um, com o que enviou: `licenseVersion`,
-  `eventId` e `status`. As transições locais (`kind: "transition"`, cenário 4) aparecem sem `eventId`, com
-  `source: "local"`, e trazem `changes`, `units` e `companyNotice`. Para confirmar um envio, o Interos usa só as
-  linhas `kind: "snapshot"`; as de transição têm a mesma versão e nenhum evento (Interos, 12/12).
+- **Interos:** a instância lê `GET …/companies/{B}/license/history` (aba "Módulos ERP" › Histórico › "Ler no ERP")
+  e confere sozinha, linha a linha (Interos, 12/12):
+  - cada versão recebida pelo ERP, pelo `eventId` (o id da alteração no Interos), com `licenseVersion` e `status`
+    (`applied`, `rejected` e `stale` contra aplicada, recusada e conflito);
+  - envio do Interos sem linha no histórico do ERP;
+  - cada linha `kind: "transition"` contra o `license.transition` recebido pela instância: mesma versão e hora mais
+    próxima, até 10 minutos.
+
+  O resultado sai como "Tudo confere" ou "Pede atenção", com a lista em texto, no horário de Brasília, com a hora de
+  cada transição e de cada aviso recebido. É essa lista que o Interos manda no D+2. Ler o histórico também aplica o
+  que venceu.
+
+  As transições locais (`kind: "transition"`, cenário 4) aparecem sem `eventId`, com `source: "local"`, e trazem
+  `changes`, `units` e `companyNotice`. Para confirmar um envio, o Interos usa só as linhas `kind: "snapshot"`; as de
+  transição têm a mesma versão e nenhum evento (Interos, 12/12).
 - **ERP:** na B, Administração › Módulos contratados › Histórico de alterações mostra cada versão aplicada, com o autor
   (`interos`) e o motivo "Licença vN (push)".
 - Como a B não tinha licença, o histórico é conferível de ponta a ponta.
@@ -386,17 +397,29 @@ Combinado com o Interos em 12/12:
 - **D+1 e D+2, depois das 05:47 (Brasília), uma leitura de cada vez** (combinado em 12/12).
   - Na homologação, a rotina diária **não roda**: a Vercel só executa rotinas agendadas na produção, e a homologação
     do ERP é a prévia da branch.
-  - A instância também não consulta a B sozinha (Interos, 12/12).
-  - O que venceu à meia-noite entra na primeira leitura da B depois desse instante.
+  - A instância também não consulta a B sozinha (Interos, 12/12). Ela só lê a B, e aplica o que venceu, quando
+    alguém abre a aba "Módulos ERP", a Torre de Controle, a revisão ou a aprovação de uma alteração, ou o histórico
+    de licença. A rotina de 5 minutos dela só lê a B com uma alteração pendente de confirmação, e o Interos confere
+    que nenhuma fica pendente no fim do D.
+  - As listas de empresas também aplicam o que venceu, para todas as empresas da credencial. O Interos não chama
+    `GET /api/interos/v1/companies`. Ele chama `GET /api/interos/v2/companies` só na busca do vínculo por
+    identificação ("Procurar no ERP") e na confirmação do vínculo: uma vez, na preparação da B, antes do D.
+  - No ERP, as rotas da Torre (`/api/interos/v1/empresas/{id}/torre/…`) não aplicam transições. Se a tela da Torre
+    da instância também lê a licença ou os módulos, é essa leitura que aplica.
+  - O que venceu à meia-noite entra na primeira leitura da B depois desse instante. Com tudo isso, no D+1 e no D+2
+    a hora da transição deve bater com a abertura da aba.
 
   1. Do lado do ERP, ninguém abre a B antes do aviso do Interos.
   2. O Interos abre a aba "Módulos ERP" da B, e essa leitura aplica o que venceu. Ele confere a aba: no D+1, a 10.17
      "Desativado"; no D+2, a 18.18 "Em teste", com o aviso da carência.
   3. O `license.transition` sai em seguida. O Interos confere o aviso recebido e a linha "Mudança automática de módulos
-     no ERP" no histórico do cliente.
-  4. A linha `kind: "transition"` do histórico de licença entra na lista do passo 5, no D+2 (§11.5), com a hora de
-     cada transição, para bater com a abertura da aba. O ERP não tem tela do histórico de licença nem o token de
-     licenças, que só existe na instância. Proposta do ERP em 12/12, no lugar da leitura pelo ERP a cada dia.
+     no ERP" no histórico do cliente, e avisa o ERP.
+  4. No D+2, depois disso, o Interos lê o histórico de licença na instância e manda a lista do passo 5 (§11.5). O
+     histórico fica para depois da aba porque também aplica o que venceu.
+
+  O ERP não tem tela do histórico de licença nem o token de licenças, que só existe na instância. Por isso o ERP
+  propôs, e o Interos resolveu em 12/12, que a linha `kind: "transition"` seja conferida na lista do D+2, com a hora
+  de cada transição.
 
   Se a B for aberta do lado do ERP antes, também vale: a transição entra nessa leitura, e a conferência segue pelos
   itens 2 e 3.
@@ -410,8 +433,8 @@ Combinado com o Interos em 12/12:
   `units` (correção de 12/12, §11.3). O Interos já trata `units` e `companyNotice` (12/12): a linha mostra o aviso
   de cada unidade e o da empresa, também com `changes` vazio, e guarda os dois campos como vieram. No D+2 ela sai
   assim: "18.18: Teste vencido em <D+1>: carência até <D+8>. · situação da empresa: ativa".
-- **D+2:** depois dessa conferência, o Interos tira a lista do passo 5 (§11.5), com as transições do D+1 e do D+2 e
-  a hora de cada uma.
+- **D+2:** depois dessa conferência, o Interos lê o histórico na instância e manda a lista do passo 5 (§11.5): "Tudo
+  confere" ou "Pede atenção", com as transições do D+1 e do D+2, a hora de cada uma e a de cada aviso recebido.
 - **D+9:** o desligamento do teste, depois da carência. Depois dessa conferência, o Interos devolve a 18.18 como
   ativa, para a B voltar ao estado de antes (proposta do Interos em 12/12, de acordo o ERP).
 - A instância do Interos fica no ar até a verificação do D+9 e, se ela falhar, até a repetição.
