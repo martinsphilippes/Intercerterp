@@ -10,7 +10,7 @@ import { unscoped } from "@/lib/db/scoped-store";
 import { createCompanyWithDefaults } from "@/domain/setup";
 import { takeBaseline, provisionModules } from "@/domain/modules/baseline";
 import { decide, loadCompanyModules } from "@/lib/modules/access";
-import { companyCap, itemEffective, pathDisplay, resolveCode, resolveDisplays, unitByCode, type DisplayMode, type LicenseSnapshot } from "@/domain/licensing/effective";
+import { companyCap, desiredByUnit, itemEffective, pathDisplay, resolveCode, resolveDisplays, unitByCode, type DisplayMode, type LicenseSnapshot } from "@/domain/licensing/effective";
 import { applyLicense, displayMode, displayResolver, licenseId, licenseStatus, maintainLicense, offerableFor, planLicense, shownDisplayResolver } from "@/domain/licensing/license";
 import { applyDueTransitions } from "@/domain/licensing/due";
 import { assertWithinLimit, noteFiscalDocumentUsage } from "@/domain/licensing/limits";
@@ -66,6 +66,14 @@ describe("estado efetivo (puro)", () => {
     }
     const cap = companyCap({ commercialStatus: "active", validUntil: "2026-12-14T02:59:59.999Z" }, at);
     expect(cap.notice).toBe("Vigência encerrada em 13/12/2026 sem renovação recebida: carência até 20/12/2026, depois somente leitura.");
+  });
+
+  it("próximo instante em ordem cronológica, mesmo com fusos diferentes no retrato", () => {
+    const at = new Date("2026-12-15T12:00:00Z");
+    // 16/12 23:59:59 em Brasília é 17/12 02:59:59Z: depois das 01:00Z de 17/12, embora venha antes na ordem do texto
+    const items = [{ code: "05.02", state: "trial" as const, until: "2026-12-16T23:59:59-03:00" }, { code: "18.10", state: "suspension_scheduled" as const, effectiveAt: "2026-12-17T01:00:00Z" }];
+    expect(desiredByUnit(snap("x", 1, items), at).nextAt).toBe("2026-12-17T01:00:00Z");
+    expect(companyCap({ commercialStatus: "trial", trial: { until: "2026-12-16T23:59:59-03:00" }, validUntil: "2026-12-17T01:00:00Z" } as any, at).nextAt).toBe("2026-12-17T01:00:00Z");
   });
 
   it("agendamentos e estados de bloqueio", () => {
@@ -265,6 +273,44 @@ describe("aplicação do retrato de licença", () => {
     expect(transitions.length).toBe(2);
     const allChanges = transitions.flatMap((j) => j.payload.event.data.changes);
     expect(allChanges).toEqual(expect.arrayContaining([expect.objectContaining({ code: "05.02", module: "compras.cotacoes", action: "disable" }), expect.objectContaining({ code: "18.10", module: "financeiro.conciliacao" })]));
+  });
+
+  it("rodada final, D+2: o teste que vence e entra na carência manda license.transition com o aviso da unidade e entra no histórico; sem nada vencido, nada sai", async () => {
+    const t0 = Date.now();
+    const hour = 3_600_000;
+    const items = [...ALL_SELLABLE_RETAIL.filter((c) => c !== "05.02").map((code) => ({ code, state: "active" as const })), { code: "05.02", state: "trial" as const, until: iso(t0 + day) }];
+    await applyLicense(store, A.id, snap(A.id, 1, items, { controlMode: "enforced" }), meta);
+    const sent = async () => (await listAll(store, "jobs", { filters: [["eq", "type", "interos.event"]] })).filter((j) => j.payload?.event?.type === "license.transition").map((j) => j.payload.event.data);
+    // rotina diária antes do instante: nada
+    expect(await maintainLicense(store, A.id, new Date(t0 + day / 2))).toMatchObject({ changes: 0, units: 0 });
+    expect(await sent()).toEqual([]);
+    // depois do fim do teste: a unidade continua ligada, agora com o aviso de carência
+    expect(await maintainLicense(store, A.id, new Date(t0 + day + hour))).toMatchObject({ changes: 0, units: 1 });
+    expect(decide(await loadCompanyModules(store, A.id), "compras.cotacoes").level).toBe("full");
+    const notice = /^Teste vencido em \d\d\/\d\d\/\d{4}: carência até \d\d\/\d\d\/\d{4}\.$/;
+    const [ev, ...more] = await sent();
+    expect(more).toEqual([]);
+    expect(ev).toEqual({ licenseVersion: 1, companyState: "active", companyNotice: null, changes: [], units: [{ code: "05.02", module: "compras.cotacoes", on: true, state: "trial", notice: expect.stringMatching(notice) }] });
+    const lic = await store.get("company_licenses", licenseId(A.id));
+    expect(lic!.transitions).toEqual([expect.objectContaining({ licenseVersion: 1, changes: [], units: ev.units, runtimeVersion: null })]);
+    // outra leitura na mesma manhã (ou a rotina): nada novo
+    expect(await maintainLicense(store, A.id, new Date(t0 + day + 2 * hour))).toMatchObject({ changes: 0, units: 0 });
+    expect((await sent()).length).toBe(1);
+  });
+
+  it("vigência da empresa vencida, na carência: nada liga nem desliga, mas sai license.transition com o aviso da empresa; depois, somente leitura", async () => {
+    const t0 = Date.now();
+    await applyLicense(store, A.id, snap(A.id, 1, ALL_SELLABLE_RETAIL.map((code) => ({ code, state: "active" as const })), { validUntil: iso(t0 + day) }), meta);
+    const sent = async () => (await listAll(store, "jobs", { filters: [["eq", "type", "interos.event"]] })).filter((j) => j.payload?.event?.type === "license.transition").map((j) => j.payload.event.data);
+    await maintainLicense(store, A.id, new Date(t0 + 2 * day));
+    expect(await sent()).toEqual([{ licenseVersion: 1, companyState: "active", companyNotice: expect.stringMatching(/^Vigência encerrada em .+ sem renovação recebida: carência até .+, depois somente leitura\.$/), changes: [], units: [] }]);
+    await maintainLicense(store, A.id, new Date(t0 + 3 * day)); // na carência, sem nada vencido
+    expect((await sent()).length).toBe(1);
+    await maintainLicense(store, A.id, new Date(t0 + 10 * day)); // fim da carência
+    const last = (await sent())[1];
+    expect(last).toMatchObject({ companyState: "read_only", companyNotice: "Vigência encerrada sem renovação: somente leitura." });
+    expect(last.changes).toEqual(expect.arrayContaining([expect.objectContaining({ module: "vendas.pdv", action: "disable" })]));
+    expect(last.units).toEqual(expect.arrayContaining([expect.objectContaining({ module: "vendas.pdv", on: false, state: "read_only" })]));
   });
 
   it("vigência vencida sem renovação: carência e depois somente leitura; em modo legacy nada é bloqueado", async () => {
@@ -638,7 +684,9 @@ describe("API /api/interos/v2", () => {
       expect(decide(await loadCompanyModules(store, A.id), "compras.cotacoes").level).toBe("read");
       const hist = await (await import("@/app/api/interos/v2/companies/[companyId]/license/history/route")).GET(new Request("http://erp.local/x", { headers: { authorization: `Bearer ${token}` } }), params());
       const rows = (await hist.json()).data;
-      expect(rows[0]).toMatchObject({ kind: "transition", licenseVersion: 1, source: "local", changes: [expect.objectContaining({ module: "compras.cotacoes", action: "disable" })] });
+      expect(rows[0]).toMatchObject({ kind: "transition", licenseVersion: 1, source: "local", companyNotice: null, changes: [expect.objectContaining({ module: "compras.cotacoes", action: "disable" })] });
+      // a unidade com o estado e o aviso novos, como o cliente vê
+      expect(rows[0].units).toEqual([expect.objectContaining({ code: "05.02", module: "compras.cotacoes", on: false, state: "suspended", notice: "Teste encerrado sem contratação." })]);
       expect(rows.some((h: any) => h.kind === "snapshot" && h.licenseVersion === 1)).toBe(true);
     } finally {
       vi.useRealTimers();

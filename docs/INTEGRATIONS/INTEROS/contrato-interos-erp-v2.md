@@ -123,7 +123,8 @@ vendáveis preservadas (NF-e, NFC-e, NFS-e, Banco Intercert, Canais):
 
 **Quando vale.** Transições de teste, carência, agendamento e vigência valem **no instante devido**, sem esperar a
 rotina diária. A primeira requisição da empresa, ou leitura do Interos (licença, sincronização, histórico, módulos),
-depois do instante aplica. O histórico mostra a transição (`kind: "transition"`).
+depois do instante aplica. O histórico mostra a transição (`kind: "transition"`), com `changes`, `units` e
+`companyNotice`, como no evento `license.transition`.
 
 **Filiais (`branches`).** `{ "mode": "all" }` (ou ausente) libera todas. `{ "mode": "list", "branchIds": [...] }`
 libera só essas (ids ERP das unidades). As outras continuam acessíveis **só em consulta**: nenhuma gravação a partir
@@ -202,7 +203,7 @@ Usa o mecanismo de tarefas duráveis já existente (`jobs`, tipo `interos.event`
 | Evento | Quando |
 |---|---|
 | `license.applied` / `license.rejected` | Depois de cada `PUT` (ou retrato aplicado pela consulta diária) |
-| `license.transition` | Transição local no instante devido: teste ou carência vencidos, agendamento executado, fim de vigência. Cada item de `data.changes` traz `code` (unidade comercial, por exemplo `07.01`), `module` (chave interna, por exemplo `vendas.pdv`) e `action`. |
+| `license.transition` | Transição local no instante devido: teste ou carência vencidos, agendamento executado, fim de vigência. `data` traz `licenseVersion`, `companyState`, `companyNotice` (aviso da empresa, ou `null`), `changes` e `units`. Cada item de `changes` é uma unidade que ligou ou desligou: `code` (unidade comercial, por exemplo `07.01`), `module` (chave interna, por exemplo `vendas.pdv`) e `action`. Cada item de `units` é uma unidade que mudou de estado, de aviso ou de acesso, já com o estado novo: `code`, `module`, `on`, `state` e `notice` (o aviso que o cliente vê, ou `null`). `changes` pode vir vazio: o teste que vence e entra na carência continua ligado e só ganha o aviso (em `units`); a vigência vencida, na carência, só muda `companyNotice`. Sem nada vencido, nada é enviado. |
 | `upsell.requested` | Usuário clicou em "Solicitar contratação" numa função bloqueada |
 | `limit.reached` | Um limite contratado foi atingido |
 | `sync.stale` | Sem **confirmação** do Interos há mais de 3 dias. Contam como confirmação: retrato recebido (novo ou repetido), consulta do Interos à licença, sincronização ou histórico, e consulta diária que responde. Uma empresa estável não fica "atrasada" só porque não recebeu licença nova. **Só é enviado com a consulta diária (`INTEROS_LICENSE_URL`) configurada**; sem ela, fica só o registro local. No máximo um por empresa e dia. |

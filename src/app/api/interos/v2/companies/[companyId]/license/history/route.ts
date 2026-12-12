@@ -18,7 +18,9 @@ export function GET(req: Request, { params }: { params: Promise<{ companyId: str
     // do mais recente para o mais antigo
     const rows = [
       ...res.items.map((h) => ({ kind: "snapshot" as const, licenseVersion: h.licenseVersion, status: h.status, source: h.source, clientId: h.clientId, eventId: h.eventId, at: h.at, rejectedItems: h.result?.plan?.rejectedItems ?? [] })),
-      ...(((lic?.transitions as any[]) ?? []).map((t) => ({ kind: "transition" as const, licenseVersion: t.licenseVersion, status: "applied", source: "local", clientId: null, eventId: null, at: t.at, companyState: t.companyState, changes: t.changes ?? [] }))),
+      // `units`: unidades que mudaram de estado ou de aviso sem ligar nem desligar (teste vencido em carência);
+      // `companyNotice`: aviso da empresa (vigência vencida em carência). Linhas antigas não os têm.
+      ...(((lic?.transitions as any[]) ?? []).map((t) => ({ kind: "transition" as const, licenseVersion: t.licenseVersion, status: "applied", source: "local", clientId: null, eventId: null, at: t.at, companyState: t.companyState, companyNotice: t.companyNotice ?? null, changes: t.changes ?? [], units: t.units ?? [] }))),
     ].sort((a, b) => String(b.at).localeCompare(String(a.at)) || b.licenseVersion - a.licenseVersion);
     return ok(rows, { requestId: r.requestId });
   });
