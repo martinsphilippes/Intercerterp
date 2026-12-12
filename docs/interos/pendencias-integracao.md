@@ -21,7 +21,7 @@
 |---|---|---|---|
 | 1 | Alta | `POST /empresas` com outra `Idempotency-Key` nunca refaz a criação. A empresa já criada volta **como está** (`200`, `criacao: "ja_existia"`, `aviso`): não voltam módulos, unidade inicial nem situação (empresa inativada continua inativa). Implantação incompleta só completa as etapas que faltam. | `interos-provisionamento` ("correção 1") |
 | 2 | Alta | O teto da empresa (suspensa, somente leitura, vigência vencida depois da carência) vale para **todas** as unidades, inclusive NF-e, NFC-e, NFS-e, Banco Intercert e Canais. O direito preservado continua registrado (`preservedAccess`) e volta na reativação. Só um item `inactive` explícito, ou a saída de uma dependência, encerra o direito. | `licensing` ("correção 2") |
-| 3 | Alta | Teste, carência, agendamentos, fim de vigência, operações agendadas e desligamentos em conclusão valem **na hora**. A primeira requisição da empresa, ou leitura do Interos (licença, sincronização, histórico, módulos e as listas `GET /v2/companies` e `GET /v1/companies`, que aplicam o vencido de todas as empresas listadas), depois do instante aplica. Com a consulta do Interos a cada 5 minutos, o atraso máximo é de 5 minutos. O histórico de licença mostra a transição (`kind: "transition"`). A rotina diária fica como rede de segurança. | `licensing` ("correção 3") |
+| 3 | Alta | Teste, carência, agendamentos, fim de vigência, operações agendadas e desligamentos em conclusão valem **na hora**. A primeira requisição da empresa, ou leitura do Interos (licença, sincronização, histórico, módulos e as listas `GET /v2/companies` e `GET /v1/companies`, que aplicam o vencido de todas as empresas listadas), depois do instante aplica. O atraso vai até a primeira leitura da empresa e, na produção, no máximo até a rotina diária seguinte (05:47 em Brasília): o Interos não consulta as empresas de tempos em tempos, só lê a licença de quem tem alteração pendente (Interos, 12/12). O histórico de licença mostra a transição (`kind: "transition"`). A rotina diária fica como rede de segurança e só roda na produção. | `licensing` ("correção 3") |
 | 4 | Alta | `upsell-requests` manda `requestedBy` como identificador pseudônimo e estável (`usr_…`) e `requesterRole` (perfil), nunca o nome. O ERP deixou de gravar o nome na solicitação. | `licensing` ("correção 4 (LGPD)") |
 | 5 | Alta | Devoluções (CDC, 90 dias): pendência declarada (vendas no prazo). Desligar o PDV, direto ou em cascata, deixa as devoluções **em conclusão** até a última venda sair do prazo. A simulação mostra a pendência e a obrigação. | `modules-enablement` ("correção 5") |
 | 6 | Média | A Torre respeita o contrato. O bloco de módulo não contratado vem `null` no resumo, a rota própria responde `409 modulo_nao_contratado` e `meta.modulosContratados` lista os contratados. Suspenso continua contratado. | `interos-torre` ("respeita o contrato") |
@@ -257,6 +257,23 @@ Interos em 12/12.
 | A3 | Empresa da rodada: **B** | Já vinculada, sem vínculo novo a fazer (abaixo). | O Interos |
 | A4 | Versão e estado da B | Sem licença até hoje (abaixo). | O Interos |
 
+**A1 e A2: ordem combinada em 12/12.**
+1. O titular gera os valores e cola os de 1 a 7 na instância e os de 8 a 10 na prévia. Publica as duas de novo; o
+   `INTEROS_EVENTS_URL` da prévia continua vazio.
+2. Na instância, o titular abre Administração › Integrações › "Testar conexão". O teste chama
+   `GET /api/interos/v1/status` uma vez por credencial e não altera nada. Esperado:
+   - "Licenças e módulos: aceita · lista fechada de 2 empresa(s)";
+   - "Criação e vínculo de empresas: aceita · só empresas vinculadas ao INTEROS";
+   - "Torre de Controle: aceita · só empresas vinculadas ao INTEROS".
+
+   O teste recusa família trocada, permissão faltando, licenças sem assinatura exigida e provisionamento com
+   assinatura exigida: "aceita" nas três linhas cobre família, lista e assinatura. A tela mostra quantas empresas a
+   lista tem, não quais; a B se confirma no vínculo por identificação, que só encontra empresa da lista.
+3. Com os três "aceita" e o painel "Avisos do ERP na hora" em "Recebendo · nenhum recebido ainda", o titular
+   autoriza, e o ERP liga o `INTEROS_EVENTS_URL` da prévia e a publica de novo.
+4. Avisos antigos da fila da homologação, de empresa sem vínculo na instância, recebem `200` e ficam como "ignorado"
+   ("Empresa do ERP sem vínculo ativo com um cliente do INTEROS."). O ERP não repete, e nada muda no Interos.
+
 **A3: a B já está vinculada.** A B (`e90d007639b0684d930829cffb8a5b3c`, "Boreal Papelaria 202611261623") foi criada em
 26/11 pelo provisionamento, na homologação do ERP, com a conta `homolog-b-202611261623`. Por isso:
 - o cartão "Vínculo com o Interos" dela mostra "vinculada", e o ERP não gera código de vínculo para empresa vinculada;
@@ -366,32 +383,42 @@ O Interos não produz estes casos pelo caminho normal. Eles ficam nos testes aut
 Combinado com o Interos em 12/12:
 - **Dia D:** marcado quando a instância estiver conferida e a B preparada (§11.1 e §11.2). Cenários 1 a 3 e o início
   do 4. O Interos avisa quando as correções dele estiverem na instância de homologação, antes do D.
-- **D+1 e D+2, depois das 05:47 (Brasília).** Na homologação, a rotina diária **não roda** (correção do roteiro em
-  12/12).
-  - A Vercel só executa rotinas agendadas na produção, e a homologação do ERP é a prévia da branch.
-  - O que venceu à meia-noite entra na primeira leitura da B depois desse instante: uma consulta da instância ou uma
-    tela do ERP.
-  - Se a instância não consultou a B desde a meia-noite, a conferência começa pelo item 4: essa leitura aplica o que
-    venceu, e o aviso sai em seguida.
+- **D+1 e D+2, depois das 05:47 (Brasília), uma leitura de cada vez** (combinado em 12/12).
+  - Na homologação, a rotina diária **não roda**: a Vercel só executa rotinas agendadas na produção, e a homologação
+    do ERP é a prévia da branch.
+  - A instância também não consulta a B sozinha (Interos, 12/12).
+  - O que venceu à meia-noite entra na primeira leitura da B depois desse instante.
 
-  O Interos confere:
-  1. o `license.transition` recebido pela instância;
-  2. a linha "Mudança automática de módulos no ERP" no histórico do cliente, no Interos;
-  3. a aba "Módulos ERP" da B;
-  4. a linha `kind: "transition"` do histórico de licença do ERP (§11.5).
+  1. Do lado do ERP, ninguém abre a B antes do aviso do Interos.
+  2. O Interos abre a aba "Módulos ERP" da B, e essa leitura aplica o que venceu. Ele confere a aba: no D+1, a 10.17
+     "Desativado"; no D+2, a 18.18 "Em teste", com o aviso da carência.
+  3. O `license.transition` sai em seguida. O Interos confere o aviso recebido e a linha "Mudança automática de módulos
+     no ERP" no histórico do cliente.
+  4. A linha `kind: "transition"` do histórico de licença entra na lista do passo 5, no D+2 (§11.5), com a hora de
+     cada transição, para bater com a abertura da aba. O ERP não tem tela do histórico de licença nem o token de
+     licenças, que só existe na instância. Proposta do ERP em 12/12, no lugar da leitura pelo ERP a cada dia.
+
+  Se a B for aberta do lado do ERP antes, também vale: a transição entra nessa leitura, e a conferência segue pelos
+  itens 2 e 3.
+
+  A aba lê a licença primeiro, que é a leitura que aplica a transição, e os módulos depois. É uma correção do
+  Interos de 12/12, com teste automático, que entra na instância antes do D. No ERP, uma leitura simultânea à
+  transição não espera a trava da licença: volta com o estado gravado (`src/domain/licensing/due.ts`), e a leitura
+  seguinte já mostra o novo.
 
   No D+1, o evento traz o desligamento agendado em `changes`. No D+2, `changes` vem vazio e o aviso da carência vem em
   `units` (correção de 12/12, §11.3). O Interos já trata `units` e `companyNotice` (12/12): a linha mostra o aviso
   de cada unidade e o da empresa, também com `changes` vazio, e guarda os dois campos como vieram. No D+2 ela sai
   assim: "18.18: Teste vencido em <D+1>: carência até <D+8>. · situação da empresa: ativa".
-- **D+2:** depois dessa conferência, o Interos tira a lista do passo 5 (§11.5), com as transições do D+1 e do D+2.
+- **D+2:** depois dessa conferência, o Interos tira a lista do passo 5 (§11.5), com as transições do D+1 e do D+2 e
+  a hora de cada uma.
 - **D+9:** o desligamento do teste, depois da carência. Depois dessa conferência, o Interos devolve a 18.18 como
   ativa, para a B voltar ao estado de antes (proposta do Interos em 12/12, de acordo o ERP).
 - A instância do Interos fica no ar até a verificação do D+9 e, se ela falhar, até a repetição.
 
-A transição pode entrar antes da abertura da aba. Vale a primeira leitura da B depois do instante devido: uma consulta
-do Interos, uma tela do ERP ou, só na produção, a rotina diária (05:47 em Brasília). A aba mostra o resultado, e o histórico da licença
-(`GET …/license/history`, linha com `kind: "transition"`) diz a hora em que ela entrou.
+A transição entra na primeira leitura da B depois do instante devido: a abertura da aba pelo Interos, uma tela do ERP
+ou, só na produção, a rotina diária (05:47 em Brasília). O histórico da licença (`GET …/license/history`, linha com
+`kind: "transition"`) diz a hora em que ela entrou.
 
 **Decidido pelo titular em 12/12, de acordo o Interos:** o D+9 não segura o aceite. Com os cenários até o D+2 e o histórico conferidos, a
 homologação fica pronta para o aceite do titular (`docs/pendencias-externas.md`, item 18). O D+9 é conferido depois,

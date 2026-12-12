@@ -10,7 +10,7 @@ export function GET(req: Request) {
   return handle(req, "erp.license.read", async ({ store, client, requestId }) => {
     // só as empresas que a credencial alcança (lista `empresas`; sem lista, as ligadas ao Interos)
     const reachable = new Set((await listAll(store, "companies")).filter((c) => reachesCompanyDoc(client, c)).map((c) => String(c.id)));
-    // as transições vencidas delas valem na hora (o Interos consulta a cada 5 minutos); as das outras, na rotina do ERP
+    // as transições vencidas delas valem na hora, nesta leitura; as das outras, na primeira leitura de cada uma ou na rotina do ERP
     await applyDueTransitionsForAll(store, [...reachable]);
     const [companies, lics, mods] = await Promise.all([listAll(store, "companies"), listAll(store, "company_licenses"), listAll(store, "company_modules")]);
     const lic = new Map(lics.map((l) => [l.companyId, l]));

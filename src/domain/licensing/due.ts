@@ -51,8 +51,7 @@ export async function applyDueTransitions(store: Store, companyId: string, now =
 }
 
 /**
- * Transições vencidas de VÁRIAS empresas de uma vez (listas consultadas periodicamente pelo Interos, como
- * `GET /api/interos/v2/companies`): sem esperar a rotina diária, mesmo para a empresa que ninguém abriu. Só toca as
+ * Transições vencidas de VÁRIAS empresas de uma vez (listas do Interos, como `GET /api/interos/v2/companies`): sem esperar a rotina diária, mesmo para a empresa que ninguém abriu. Só toca as
  * empresas com algo vencido (licença com `nextTransitionAt` passado ou operação agendada vencida).
  */
 export async function applyDueTransitionsForAll(store: Store, onlyCompanyIds: string[] | null = null, now = new Date()): Promise<number> {

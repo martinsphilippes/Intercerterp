@@ -10,7 +10,7 @@ import { nowIso } from "@/lib/dates";
  *
  * Configuração (servidor): INTEROS_EVENTS_URL (destino) e INTEROS_OUTBOUND_SECRET (segredo da assinatura).
  * Sem configuração o evento fica NA FILA como "não enviado" (nunca marcado como entregue) e aparece em GET /v2/errors —
- * nunca bloqueia a operação do ERP. Nesta fase o Interos acompanha pelo histórico de licença (consulta a cada 5 min).
+ * nunca bloqueia a operação do ERP. Sem aviso, o Interos só fica sabendo quando ler a empresa (licença, histórico...).
  */
 export type InterosEventType = "license.applied" | "license.rejected" | "license.transition" | "upsell.requested" | "limit.reached" | "sync.stale";
 
@@ -52,7 +52,7 @@ function deliverSoon(jobId: string) {
 const g = globalThis as unknown as { __interosEventsRetryAt?: number };
 /**
  * Novas tentativas dos avisos vencidos a cada consulta do Interos (no máximo a cada 30 s por instância), fora do tempo
- * da resposta: com o Interos consultando a cada 5 minutos, um aviso que falhou não espera a rotina diária.
+ * da resposta: um aviso que falhou volta a ser tentado na próxima leitura do Interos, sem esperar a rotina diária.
  */
 export function retryDueEventsSoon() {
   if (!destinationConfigured()) return;

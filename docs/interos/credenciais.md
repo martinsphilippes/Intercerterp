@@ -154,11 +154,12 @@ ficam para a rotina do ERP ou para a próxima requisição da própria empresa (
      nenhuma credencial anterior vale mais na prévia;
    - `INTEROS_ASSINATURA_HML`: o mesmo segredo de assinatura;
    - `INTEROS_OUTBOUND_SECRET`: o mesmo segredo dos avisos.
-4. Por último, ligue o destino dos avisos e publique a prévia de novo:
+4. Publique a prévia de novo e confira as três credenciais em `GET /api/interos/v1/status`, que não altera nada (§1).
+   Na instância: Administração › Integrações › "Testar conexão", com "aceita" nas três linhas.
+5. Por último, ligue o destino dos avisos e publique a prévia de novo:
    `INTEROS_EVENTS_URL=https://<instância>/api/webhooks/erp`, na mesma linha da prévia.
    - A ordem importa: a instância precisa estar publicada com o segredo novo antes.
    - O ERP repete um aviso que recebeu `503`, mas não repete um recusado com `4xx`, como uma assinatura que não confere.
-5. O Interos confere as três credenciais em `GET /api/interos/v1/status`, sem efeito nenhum (§1).
 
 **Passo a passo (produção)**, com o mesmo cuidado (cada valor direto na Vercel). **Feito:** registradas no ERP em
 29/11 e em uso pelo Interos desde 01/12, antes da aprovação da homologação.
