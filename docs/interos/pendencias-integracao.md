@@ -593,3 +593,14 @@ produção, em 01/12 (`docs/regras-assumidas.md` §54). Consequências:
 - a rotina diária da produção não alcança a B;
 - os avisos da B saem da prévia, com o destino e o segredo da branch;
 - nenhuma gravação da instância alcança empresa da produção.
+
+**Acesso do titular à B (13/12).** O titular não achou a senha do login da B. "Esqueci minha senha" não serve: o
+e-mail é fictício e a publicação não mostra o link. Com o OK do titular:
+- variável adicional `INTEROS_CREDENCIAIS_EXTRA` (commit 2d69f6a; `docs/interos/credenciais.md` §2) com uma credencial
+  temporária, só `provisionamento:escrita` e só a B;
+- publicação dpl_DG56vNwaTgdWQuT9rCxVqNksxE9D, no ar às 20:15:28 UTC, sem outra mudança;
+- `POST …/administradores` com `entregaConvite: "interos"`: 201 às 20:15:41 UTC, um administrador de reserva com convite
+  de uso único. O link foi só para o Interos, que o repassou ao titular;
+- variável esvaziada às 20:17:13 UTC. A credencial deixa de valer na publicação do S1, que confere o 401.
+
+Lição: guardar os logins da homologação no app Senhas logo na ativação.
