@@ -435,8 +435,8 @@ usa, mais 03.13 e 05.06.
 |---|---|---|---|
 | 1 | Dois usuários na mesma empresa | Uma alteração aberta por empresa, com a versão conferida na confirmação. O segundo operador é barrado antes do ERP: "Outra pessoa alterou os módulos desta empresa enquanto você revisava" (revisa e envia na versão seguinte) ou "Há outra alteração de módulos desta empresa em andamento". Combinado em 12/12: o Operador Teste e o titular preparam, ao mesmo tempo, uma alteração cada um; uma liga a 06.13 e a outra, a 21.02. | Dois envios em sequência, vN e vN+1, ambos `applied`. Um liga a 06.13 (Metas comerciais) e o outro, a 21.02 (Relatórios de vendas), na ordem em que chegarem. O vN+1 lista como `active` a unidade ligada no vN: no fim, as duas ficam ligadas, e nada desliga. As duas estão desligadas na B, não exigem outra unidade, nenhuma unidade depende delas e não têm pendência (combinado em 12/12). |
 | 2 | Desligar com pendência e aprovação | Desligar 05.06 leva 03.13 em cascata. A revisão mostra a simulação do ERP e exige aprovação (pendência, encerramento gradual e cascata). Quem pede não aprova: outra pessoa aprova, e o Interos envia. | Simulação: 05.06 em `to: "draining"`, com o bloqueio "Recebimentos em rascunho ou em conferência" (1), e 03.13 desligando na hora. Aplicação: 05.06 em conclusão por até 15 dias (o rascunho ainda pode ser salvo, conferido ou cancelado); depois, só o histórico. |
-| 3 | Falha de assinatura | Combinado em 12/12: o Interos grava um valor errado só em `ERP_INTERCERT_SEGREDO_ASSINATURA` e publica a instância; o envio falha. A variável dos avisos do ERP não muda. Depois, o rollback da Vercel volta a produção para a `dpl_12i5c`, publicada com o segredo certo (na Hobby, só para a publicação imediatamente anterior: nenhuma outra no meio). Com o `/api/health` em 5b6856b, o titular usa "Tentar de novo", que reenvia com o mesmo Event-Id. | Primeiro `401 signature_invalid`, sem mudar nada. O reenvio é aplicado: a recusa da assinatura não consome o Event-Id. A recusa não aparece no `/v2/errors`: o ERP confere nos logs da prévia. |
-| 4 | Teste com data | Datas a partir de amanhã, por dia, no horário de Brasília: o teste vale até o fim do dia escolhido, e o desligamento agendado acontece às 00:00. No dia D da rodada, num mesmo envio: um teste da 10.17 (Curva ABC, desligada na B) até D+1 e um desligamento agendado da 18.18 (DRE gerencial, ligada na B) para D+1. Os papéis foram trocados em 12/12: a tela do Interos só oferece teste para unidade desligada e agendamento de desligamento para unidade ligada. Caminho na tela: aba Módulos ERP › "Ver catálogo completo (avançado)" › menu "…" na linha de cada unidade. Na aba Módulos ERP, depois da data vale o que o ERP aplicou: D+1, 18.18 "Desativado"; D+2, 10.17 "Em teste", com o aviso da carência; D+9, 10.17 "Desativado", com "Teste encerrado sem contratação."; no cenário 2, 05.06 "Em encerramento" enquanto durar. Até o D+9, nenhum outro envio para a B: um retrato com a 10.17 como `active` transformaria o teste em contratação. | Simulado no ERP com as datas reais em 12/12. Na aplicação, só a 10.17 liga. D+1, de manhã: na primeira leitura do Interos, o ERP aplica o desligamento vencido da 18.18, na hora e sem cascata (nenhuma unidade depende dela, e ela não tem pendência), e manda `license.transition` (depende de A1). D+2: o teste continua ligado, com "Teste vencido em D+1: carência até D+8.", e sai `license.transition` com `changes` vazio e o aviso em `units` (correção abaixo). D+9, depois da carência: desliga, com "Teste encerrado sem contratação." e `license.transition` (conferido depois do aceite, §11.6). |
+| 3 | Falha de assinatura | Combinado em 12/12: o Interos grava um valor errado só em `ERP_INTERCERT_SEGREDO_ASSINATURA` e publica a instância; o envio falha. A variável dos avisos do ERP não muda. Depois, o rollback da Vercel volta a produção para a `dpl_12i5c`, publicada com o segredo certo (na Hobby, só para a publicação imediatamente anterior: nenhuma outra no meio). Com o `/api/health` em 5b6856b, o titular usa "Tentar de novo", que reenvia com o mesmo Event-Id. Depois do rollback, a variável fica com o valor errado até a troca de segredos do fim da rodada, nos dois lados, depois do D+9; até lá, nenhuma publicação nova da instância vai para produção (13/12). | Primeiro `401 signature_invalid`, sem mudar nada. O reenvio é aplicado: a recusa da assinatura não consome o Event-Id. A recusa não aparece no `/v2/errors` nem nos logs da prévia, porque o ERP só registra erro inesperado (conferido em 13/12). A prova do ERP é a B igual depois do 401 e com a mudança depois do reenvio. |
+| 4 | Teste com data | Datas a partir de amanhã, por dia, no horário de Brasília: o teste vale até o fim do dia escolhido, e o desligamento agendado acontece às 00:00. No dia D da rodada, num mesmo envio: um teste da 10.17 (Curva ABC, desligada na B) até D+1 e um desligamento agendado da 18.18 (DRE gerencial, ligada na B) para D+1. Os papéis foram trocados em 12/12: a tela do Interos só oferece teste para unidade desligada e agendamento de desligamento para unidade ligada. Caminho na tela: aba Módulos ERP › "Ver catálogo completo (avançado)" › menu "…" na linha de cada unidade. Na aba Módulos ERP, depois da data vale o que o ERP aplicou: D+1, 18.18 "Desativado"; D+2, 10.17 "Em teste", com o aviso da carência; D+9, 10.17 "Desativado", com "Teste encerrado sem contratação."; no cenário 2, 05.06 "Em encerramento" enquanto durar. Até o D+9, nenhum outro envio para a B: um retrato com a 10.17 como `active` transformaria o teste em contratação. | Simulado no ERP com as datas reais em 12/12 e de novo em 13/12, com o D em 13/12: muda só o deslocamento de um dia. Na aplicação, só a 10.17 liga. D+1, de manhã: na primeira leitura do Interos, o ERP aplica o desligamento vencido da 18.18, na hora e sem cascata (nenhuma unidade depende dela, e ela não tem pendência), e manda `license.transition` (depende de A1). D+2: o teste continua ligado, com "Teste vencido em D+1: carência até D+8.", e sai `license.transition` com `changes` vazio e o aviso em `units` (correção abaixo). D+9, depois da carência: desliga, com "Teste encerrado sem contratação." e `license.transition` (conferido depois do aceite, §11.6). |
 
 **Datas dos avisos (corrigido em 12/12).** Os avisos de carência recortavam a data em UTC. Um teste até o fim de 13/12
 em Brasília aparecia como "vencido em 2026-12-14", com a carência um dia depois. Agora as datas saem no horário de
@@ -498,17 +498,29 @@ Combinado com o Interos em 12/12:
 - **Dia D:** marcado quando a instância estiver conferida e a B preparada (§11.1 e §11.2). Cenários 1 a 3 e o início
   do 4. O Interos avisa quando as correções dele estiverem na instância de homologação, antes do D.
   - A preparação ficou pronta dos dois lados em 12/12, às 07:21 UTC.
-  - **O D é 12/12**, decidido pelo titular no mesmo dia (aviso do Interos). Datas da rodada: D+1 = 13/12, D+2 = 14/12,
-    fim da carência (D+8) = 20/12 e D+9 = 21/12. No cenário 4, o teste da 10.17 vale até o fim de 13/12, e o
-    desligamento da 18.18 fica agendado para 13/12, às 00:00 (Brasília). Aviso esperado no D+2: "10.17: Teste vencido
-    em 13/12/2026: carência até 20/12/2026."
+  - **O D passou para 13/12.** Ele estava marcado para 12/12, mas o titular só voltou em 13/12, às 15:57 (Brasília),
+    e o D começou nessa hora (aviso do Interos, 19:00 UTC). Datas da rodada: D+1 = 14/12, D+2 = 15/12, fim da
+    carência (D+8) = 21/12 e D+9 = 22/12. No cenário 4, o teste da 10.17 vale até o fim de 14/12, e o desligamento da
+    18.18 fica agendado para 14/12, às 00:00 (Brasília). Aviso esperado no D+2: "10.17: Teste vencido em 14/12/2026:
+    carência até 21/12/2026." O ERP refez a simulação com essas datas em 13/12: muda só o deslocamento de um dia. Se
+    o cenário 4 passar para outro dia, o Interos manda as novas datas antes do envio.
   - Ordem do D, conduzida pelo Interos: primeiro envio para a B (38 itens, só 03.13 e 05.06 ligando, com a simulação
     conferida antes); com o envio aplicado, o recebimento em rascunho (§11.2, item 3); depois os cenários 1, 2 e 3 e o
     início do 4, na ordem da §11.3.
   - Divisão combinada em 12/12: o Interos marca o D com o titular e conduz a ordem dos passos. O ERP passa ao titular
     o passo a passo do recebimento em rascunho (§11.2, item 3) logo depois do primeiro envio aplicado, antes do
     cenário 2. O ERP também acompanha os avisos e o `GET /api/interos/v2/errors`.
-- **D+1 (13/12) e D+2 (14/12), depois das 05:47 (Brasília), uma leitura de cada vez** (combinado em 12/12).
+  - **Mudança em 13/12.** A sessão do ERP mudou de contêiner e perdeu o arquivo local com os valores das credenciais
+    de homologação. O ERP guarda só os hashes, então não lê mais o `/v2/errors` nem a visão da B pela API. O
+    acompanhamento passou a ser:
+    - os logs da prévia, que a Vercel guarda por 1 hora: falha na entrega de aviso, transição vencida não aplicada e
+      erro inesperado;
+    - o estado da B visto pelo titular no ERP, em Administração › Módulos contratados;
+    - do lado do Interos, o status e a versão de cada envio e os avisos recebidos.
+
+    O passo a passo do recebimento em rascunho foi para o Interos, que o repassa ao titular junto com os passos
+    dele.
+- **D+1 (14/12) e D+2 (15/12), depois das 05:47 (Brasília), uma leitura de cada vez** (combinado em 12/12).
   - Na homologação, a rotina diária **não roda**: a Vercel só executa rotinas agendadas na produção, e a homologação
     do ERP é a prévia da branch.
   - A instância também não consulta a B sozinha (Interos, 12/12). Ela só lê a B, e aplica o que venceu, quando
@@ -523,7 +535,8 @@ Combinado com o Interos em 12/12:
   - O que venceu à meia-noite entra na primeira leitura da B depois desse instante. Com tudo isso, no D+1 e no D+2
     a hora da transição deve bater com a abertura da aba.
 
-  1. Do lado do ERP, ninguém abre a B antes do aviso do Interos.
+  1. Do lado do ERP, ninguém abre a B antes do aviso do Interos. Qualquer tela da B no ERP aplica o que venceu, antes
+     de ler os módulos (`src/lib/server/modules.ts`).
   2. O Interos abre a aba "Módulos ERP" da B, e essa leitura aplica o que venceu. Ele confere a aba: no D+1, a 18.18
      "Desativado"; no D+2, a 10.17 "Em teste", com o aviso da carência.
   3. O `license.transition` sai em seguida. O Interos confere o aviso recebido e a linha "Mudança automática de módulos
@@ -546,10 +559,10 @@ Combinado com o Interos em 12/12:
   No D+1, o evento traz o desligamento agendado em `changes`. No D+2, `changes` vem vazio e o aviso da carência vem em
   `units` (correção de 12/12, §11.3). O Interos já trata `units` e `companyNotice` (12/12): a linha mostra o aviso
   de cada unidade e o da empresa, também com `changes` vazio, e guarda os dois campos como vieram. No D+2 ela sai
-  assim: "10.17: Teste vencido em 13/12/2026: carência até 20/12/2026. · situação da empresa: ativa".
-- **D+2 (14/12):** depois dessa conferência, o Interos lê o histórico na instância e manda a lista do passo 5 (§11.5): "Tudo
+  assim: "10.17: Teste vencido em 14/12/2026: carência até 21/12/2026. · situação da empresa: ativa".
+- **D+2 (15/12):** depois dessa conferência, o Interos lê o histórico na instância e manda a lista do passo 5 (§11.5): "Tudo
   confere" ou "Pede atenção", com as transições do D+1 e do D+2, a hora de cada uma e a de cada aviso recebido.
-- **D+9 (21/12):** o desligamento do teste da 10.17, depois da carência. Depois dessa conferência, o Interos devolve a
+- **D+9 (22/12):** o desligamento do teste da 10.17, depois da carência. Depois dessa conferência, o Interos devolve a
   18.18, desligada desde o D+1, como ativa, para a B voltar ao estado de antes (proposta do Interos em 12/12, de acordo
   o ERP). Até lá, nenhum outro envio para a B (§11.3, cenário 4).
 - A instância do Interos fica no ar até a verificação do D+9 e, se ela falhar, até a repetição.
