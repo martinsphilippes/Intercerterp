@@ -585,3 +585,11 @@ formato da §10.
 | Passo | Resultado |
 |---|---|
 | Primeiro envio para a B | Alteração `KNyX62baOnEXkfT4fBPs` (o X-Interos-Event-Id), aplicada na primeira tentativa às 19:38:55 UTC: licenseVersion 1, appliedVersion 1, runtimeVersion 2. Retrato com 38 itens: 03.13 e 05.06 ligando, 18.18 ativa e sem data, e 06.13, 10.17 e 21.02 fora; `limits: null`. Nenhum aviso e nenhum item recusado. O `license.applied` do ERP chegou à instância no mesmo segundo e foi processado. Nos logs da prévia, nenhuma falha de entrega nem erro (conferido às 19:40 UTC). |
+
+**Banco da homologação (conferido em 13/12, só com leituras).** A prévia do ERP não usa o banco da produção, embora a
+variável do banco tenha uma única entrada na Vercel para os dois ambientes. A prova: `/loja/loja-modelo` responde 200
+na prévia e 404 na produção, e o código da loja é o mesmo na main e na branch. A demonstração saiu só do banco de
+produção, em 01/12 (`docs/regras-assumidas.md` §54). Consequências:
+- a rotina diária da produção não alcança a B;
+- os avisos da B saem da prévia, com o destino e o segredo da branch;
+- nenhuma gravação da instância alcança empresa da produção.
