@@ -56,6 +56,13 @@ O ERP guarda **só o hash SHA-256 do segredo**, numa lista JSON:
 - Imprime a entrada pronta para `INTEROS_CREDENCIAIS`.
 - Recusa misturar famílias e recusa uma credencial de licenças com escrita sem `--assinatura`.
 
+**Variável adicional (`INTEROS_CREDENCIAIS_EXTRA`, opcional):**
+- Mesmo formato da principal. O ERP aceita as credenciais das duas.
+- Serve para cadastrar uma credencial nova sem reescrever a principal. O valor de uma variável sensível não volta para leitura; acrescentar na principal exigiria conhecer todos os hashes já cadastrados.
+- Usos: a rotação com sobreposição (§5) e uma credencial temporária, sempre restrita por `empresas` e retirada logo depois do uso.
+- Um `id` repetido vale só na primeira variável: a adicional não redefine uma credencial da principal. O ERP registra um aviso.
+- JSON inválido em uma das variáveis invalida só as credenciais daquela variável.
+
 ## 3. Assinatura das gravações (`X-Interos-Signature`)
 
 **Formato:** `X-Interos-Signature: t=<unix>,v1=<hex>`, em que `v1 = HMAC-SHA256(segredo, "<t>.<corpo bruto>")`.
@@ -105,6 +112,7 @@ ficam para a rotina do ERP ou para a próxima requisição da própria empresa (
 
 **Token:**
 1. O ERP cadastra a credencial nova (outro `id`, mesmos escopos) **junto** com a antiga e publica.
+   Se a principal não puder ser reescrita com as duas, a nova vai na variável adicional (§2).
 2. O Interos troca o valor da variável e publica.
 3. O ERP retira a antiga e publica. Daí em diante o token antigo responde `401`.
 

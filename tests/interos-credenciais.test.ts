@@ -314,3 +314,74 @@ describe("assinatura das gravações e rotação sem parada", () => {
     expect((await prov("GET", `/empresas/${beta}`, "empresas/[idEmpresa]", PROV_ASSINADA, { params: { idEmpresa: beta } })).status).toBe(200);
   });
 });
+
+describe("variável adicional (`INTEROS_CREDENCIAIS_EXTRA`): credencial nova sem reescrever a principal", () => {
+  const hash = (segredo: string) => `sha256:${crypto.createHash("sha256").update(segredo, "utf8").digest("hex")}`;
+  const TEMP = `interos-prov-temp.${S("x")}`;
+  const PROV_ESCOPOS = ["provisionamento:leitura", "provisionamento:escrita"];
+  let delta: string;
+
+  beforeAll(async () => {
+    // empresa própria: as anteriores podem ter sido suspensas pelos testes de assinatura
+    delta = (await createCompanyWithDefaults(store, { name: "Delta Reserva Ltda", cnpj: "73190524000166", key: "cred-delta" })).company.id;
+    await store.update("companies", delta, { interosAccountId: "acc-cred-delta" });
+  });
+
+  afterEach(() => {
+    delete process.env.INTEROS_CREDENCIAIS;
+    delete process.env.INTEROS_CREDENCIAIS_EXTRA;
+  });
+
+  function fromEnv(extra: unknown) {
+    setServiceCredentials(null);
+    process.env.INTEROS_CREDENCIAIS = JSON.stringify([{ id: "interos-prov", escopos: PROV_ESCOPOS, hash: hash(S("p")) }]);
+    process.env.INTEROS_CREDENCIAIS_EXTRA = typeof extra === "string" ? extra : JSON.stringify(extra);
+  }
+
+  it("vale junto com a principal, só nas empresas da lista, e convida um administrador novo; id repetido não redefine a principal", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      fromEnv([
+        { id: "interos-prov-temp", escopos: PROV_ESCOPOS, hash: hash(S("x")), empresas: [delta] },
+        { id: "interos-prov", escopos: PROV_ESCOPOS, hash: hash(S("z")) },
+      ]);
+      expect((await prov("GET", "/status", "status", PROV)).status).toBe(200);
+      expect((await prov("GET", "/status", "status", TEMP)).status).toBe(200);
+      // o segredo repetido da adicional não entra: a principal continua mandando no id
+      expect((await prov("GET", "/status", "status", `interos-prov.${S("z")}`)).status).toBe(401);
+      expect(warn.mock.calls.flat().join(" ")).toContain('"interos-prov" repetida em INTEROS_CREDENCIAIS_EXTRA');
+      // a temporária só alcança a empresa da lista
+      const fora = await prov("GET", `/empresas/${alfa}`, "empresas/[idEmpresa]", TEMP, { params: { idEmpresa: alfa } });
+      expect(fora.status).toBe(403);
+      expect(fora.body.erro.codigo).toBe("empresa_nao_permitida");
+      // administrador novo com o link de ativação devolvido na primeira resposta (e só nela)
+      const body = { administrador: { nome: "Administradora de reserva", email: "reserva@delta-reserva.example" }, entregaConvite: "interos" };
+      const opts = { params: { idEmpresa: delta }, key: "k-temp-admin-0001", body };
+      const r = await prov("POST", `/empresas/${delta}/administradores`, "empresas/[idEmpresa]/administradores", TEMP, opts);
+      expect(r.status).toBe(201);
+      expect(r.body.convite.link).toMatch(/\/convite\/[0-9a-f]{48}$/);
+      const again = await prov("POST", `/empresas/${delta}/administradores`, "empresas/[idEmpresa]/administradores", TEMP, opts);
+      expect(again.body.convite.link).toBeNull();
+      expect(again.body.convite.linkRedigido).toBe(true);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("adicional com JSON inválido não derruba a principal; sem a adicional, a temporária deixa de valer", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      fromEnv("{ não é json");
+      expect((await prov("GET", "/status", "status", PROV)).status).toBe(200);
+      expect((await prov("GET", "/status", "status", TEMP)).status).toBe(401);
+      expect(warn.mock.calls.flat().join(" ")).toContain("INTEROS_CREDENCIAIS_EXTRA não é um JSON válido");
+      fromEnv([{ id: "interos-prov-temp", escopos: PROV_ESCOPOS, hash: hash(S("x")), empresas: [delta] }]);
+      expect((await prov("GET", "/status", "status", TEMP)).status).toBe(200);
+      delete process.env.INTEROS_CREDENCIAIS_EXTRA;
+      expect((await prov("GET", "/status", "status", TEMP)).status).toBe(401);
+      expect((await prov("GET", "/status", "status", PROV)).status).toBe(200);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
