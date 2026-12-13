@@ -282,6 +282,30 @@ describe("assinatura das gravações e rotação sem parada", () => {
     expect((await none.json()).error.code).toBe("signature_required");
   });
 
+  it("cada chamada v2 deixa uma linha de log sem segredo: token errado, 401 signature_invalid e o reenvio com o mesmo Event-Id", async () => {
+    const spy = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      const body = JSON.stringify({ licenseVersion: "x" });
+      const id = evt();
+      await put(`interos-licencas.${S("z")}`, body, { "x-interos-signature": signBody(SIGN_NEW, body), "x-interos-event-id": id });
+      await put(LIC, body, { "x-interos-signature": signBody("c".repeat(40), body), "x-interos-event-id": id, "x-request-id": "erp-teste-log" });
+      await put(LIC, body, { "x-interos-signature": signBody(SIGN_NEW, body), "x-interos-event-id": id });
+      const raw = spy.mock.calls.map((c) => String(c[0])).filter((l) => l.includes('"servico":"interos.v2"'));
+      const lines = raw.map((l) => JSON.parse(l));
+      expect(lines).toEqual([
+        expect.objectContaining({ metodo: "PUT", rota: "/x", cliente: null, status: 401, codigo: "unauthenticated", evento: id }),
+        expect.objectContaining({ metodo: "PUT", rota: "/x", cliente: "interos-licencas", status: 401, codigo: "signature_invalid", evento: id, requestId: "erp-teste-log" }),
+        expect.objectContaining({ metodo: "PUT", rota: "/x", cliente: "interos-licencas", evento: id }),
+      ]);
+      // o reenvio passa da assinatura (o corpo é que é inválido)
+      expect(lines[2].status).not.toBe(401);
+      expect(typeof lines[2].ms).toBe("number");
+      for (const secret of [S("z"), S("l"), SIGN_NEW, "c".repeat(40)]) expect(raw.join("\n")).not.toContain(secret);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("credencial antiga e nova valem ao mesmo tempo; retirar a antiga não afeta a nova", async () => {
     const body = JSON.stringify({ licenseVersion: "x" });
     for (const t of [LIC, LIC_NOVA]) expect((await put(t, body, { "x-interos-signature": signBody(SIGN_NEW, body), "x-interos-event-id": evt() })).status).not.toBe(401);
