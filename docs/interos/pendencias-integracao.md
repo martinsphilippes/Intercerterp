@@ -603,6 +603,7 @@ formato da §10.
 | Passo 5 (14/12) | Lista do histórico lida na instância às 16:26:50 (Brasília): "Tudo confere". São 6 versões recebidas, as 6 conferem e nenhuma diverge. São 3 transições, as 3 com o aviso recebido. |
 | Aceite | Dado pelo titular em 14/12/2026, às 16:29 (Brasília), na sessão do ERP. |
 | Desmontagem (14/12) | Feita em duas partes, cada uma com o OK do titular. **Interos:** a instância foi pausada às 19:31:42 UTC, e o banco dela ficou sem login às 19:31:48 UTC. Às 19:46 UTC, as 7 variáveis sensíveis dela foram esvaziadas. Nada foi apagado. **ERP:** as 5 variáveis de homologação da prévia foram esvaziadas entre 16:38 e 16:39 (Brasília), cada uma pelo seu identificador. As variáveis da produção não foram tocadas. **Conferido:** a prévia nova responde 503 `integration_not_configured`, e a instância responde 503 `DEPLOYMENT_PAUSED`. Detalhes abaixo da tabela. |
+| Produção (14/12) | Cada passo teve o OK do titular. O Interos foi publicado às 20:04:02 UTC, e o ERP às 20:16:37 UTC (merge do PR #22, `abaa80b`). Às 20:17 UTC, o Interos de produção leu uma empresa real no ERP novo: 8 leituras com 200, sem erro nos logs dos dois lados. A rodada está fechada. Detalhes abaixo da tabela. |
 
 **D+2 simulado (14/12).** O Interos propôs, e o titular aprovou, simular em 14/12 o fim do teste da 10.17 em 13/12, às
 23:59:59 (Brasília), em vez de esperar 15/12.
@@ -689,7 +690,8 @@ O banco da instância bate com a lista. O titular deu o aceite da homologação 
 (Brasília).
 
 Próximos passos, cada um com o OK do titular:
-1. Publicar em produção o código homologado, que ainda está só na branch, junto com a publicação do Interos.
+1. Publicar em produção o código homologado, que ainda está só na branch, junto com a publicação do Interos. Feito em
+   14/12 (veja "Produção (14/12)", abaixo).
 2. Desmontar a homologação: segredos e instância. Feito em 14/12 (veja "Desmontagem (14/12)", logo abaixo).
 3. Fazer as melhorias anotadas.
 
@@ -722,6 +724,26 @@ Próximos passos, cada um com o OK do titular:
   19:46 UTC. As publicações antigas da instância também guardam os valores da época. Mas o projeto está pausado, e o
   usuário do banco está sem login. Se a instância voltar um dia, a regra é publicar de novo com valores novos, nunca
   promover uma publicação antiga.
+
+**Produção (14/12).** Cada passo teve o OK do titular, na ordem combinada: primeiro o Interos, depois o ERP.
+- **Interos.** Publicou a produção dele às 20:04:02 UTC, com o CI verde. Conferiu numa empresa real de produção:
+  licença, módulos e catálogo com 200, e a lista do histórico com "Tudo confere". O Interos de produção já aceita o
+  `license.transition` com e sem `units` e `companyNotice`.
+- **ERP.** O PR #22 foi juntado na master às 20:14:14 UTC, com um merge commit (`abaa80b`) que tem a mesma árvore do
+  `a0ed564`. Os testes passaram no `c45be3d`: 105 arquivos e 1915 testes. Os commits seguintes só mudam documentação.
+  A publicação de produção ficou pronta às 20:16:37 UTC.
+- **Conferência do ERP.** Às 20:17:05 UTC, a rota v2 do catálogo, chamada sem credencial, respondeu 401
+  `unauthenticated`. Isso mostra que as credenciais de produção estão carregadas. A linha de log v2, nova nesta versão,
+  mostra que é o código novo que responde. A publicação anterior (master `7e27b7a`) ficou guardada como volta.
+- **Leitura do Interos de produção com o ERP novo.** Às 17:17 (Brasília), o titular abriu a aba de uma empresa real de
+  produção e clicou em "Atualizar" duas vezes. Entre 20:17:12 e 20:17:25 UTC, as 8 leituras deram 200: 4 da licença
+  (v2) e 4 dos módulos (v1), sempre a licença primeiro. O log do ERP registra as 4 leituras da licença. A tela mostra
+  a licença v1 com o contrato aplicado, com os mesmos cartões de antes. Não houve erro nem aviso nos logs, dos dois
+  lados.
+- **O que ainda não aconteceu na produção.** Nenhum `license.transition` foi emitido depois do merge. O formato novo
+  foi homologado, e o Interos de produção aceita os dois formatos.
+
+Com isso, a rodada final está fechada dos dois lados.
 
 **Firewall da Vercel (14/12).** Desde cerca de 09:02 UTC, as chamadas que saem dos contêineres das sessões, do ERP e
 do Interos, recebem o desafio do firewall (403, `x-vercel-mitigated: challenge`), até na loja. As chamadas da
