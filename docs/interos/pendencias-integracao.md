@@ -585,6 +585,14 @@ formato da §10.
 | Passo | Resultado |
 |---|---|
 | Primeiro envio para a B | Alteração `KNyX62baOnEXkfT4fBPs` (o X-Interos-Event-Id), aplicada na primeira tentativa às 19:38:55 UTC: licenseVersion 1, appliedVersion 1, runtimeVersion 2. Retrato com 38 itens: 03.13 e 05.06 ligando, 18.18 ativa e sem data, e 06.13, 10.17 e 21.02 fora; `limits: null`. Nenhum aviso e nenhum item recusado. O `license.applied` do ERP chegou à instância no mesmo segundo e foi processado. Nos logs da prévia, nenhuma falha de entrega nem erro (conferido às 19:40 UTC). |
+| Envio v2 (titular) | 02:03:39 UTC de 14/12 (23:03 de 13/12 em Brasília): 06.13 ligado. Aplicado pelo ERP. |
+| Cenário 1 | O operador estava com a revisão aberta na v1 e confirmou depois da v2: envio barrado por `versao_mudou`, estado recarregado e seleção mantida. Reenvio: v3 às 02:12:36 UTC, 21.02 ligado, pedido em nome do operador. Aplicado pelo ERP. |
+| Cenário 2 | O operador pediu para desligar 05.06. A revisão mostrou a cascata para 03.13 e a simulação de encerramento da 05.06 com "Recebimentos em rascunho ou em conferência (1)". O pedido aguardou aprovação (02:16:02 UTC); o titular aprovou e saiu a v4 às 02:17:49 UTC. No contrato, 05.06 e 03.13 inativos; no ERP, 05.06 em encerramento. Aplicado pelo ERP. |
+| Cenário 4 | v5 às 02:25:37 UTC: 10.17 em teste até 14/12 23:59:59 e 18.18 com desligamento agendado para 14/12 00:00 (horários de Brasília). Aplicado pelo ERP. |
+| Cenário 3 | Remarcado para o envio do D+9, que devolve 18.18. |
+
+Achado do cenário 2, para depois da rodada: a simulação chama a 03.13 pelo nome do catálogo interno ("CT-e de frete
+(entrada)"). No catálogo 2.0.0 ela é "Importação de CT-e recebido". As respostas v2 devem usar os nomes do 2.0.0.
 
 **Banco da homologação (conferido em 13/12, só com leituras).** A prévia do ERP não usa o banco da produção, embora a
 variável do banco tenha uma única entrada na Vercel para os dois ambientes. A prova: `/loja/loja-modelo` responde 200
