@@ -21,6 +21,7 @@ Monólito modular: um modelo de dados (`src/lib/db/schema.ts`), serviços de dom
 - **Esquema único** em `schema.ts` → no Postgres, uma tabela por coleção, criada e atualizada sozinha na primeira consulta de cada versão (só acrescenta; `npm run db:setup` faz o mesmo sob demanda).
 - Tipos: dinheiro em **centavos** (`money`), quantidade em **milésimos** (`qty`, 1 un = 1000), percentuais em **pontos-base** (`…Bps`, 1% = 100), datas de calendário `AAAA-MM-DD`, instantes ISO UTC, JSON serializado.
 - Filtros: `["eq", campo, valor|valores]`, `["contains", "searchText", termo]`, `["between", …]`, `["or", [...]]` etc. Campos `id/createdAt/updatedAt` são colunas de sistema; a ordem padrão é a de inserção (`_seq`).
+- **Uma cópia dos módulos por camada do Next.js.** A página roda na camada `rsc`, e as ações chamadas da tela rodam em `action-browser`. Cada camada tem a sua cópia dos módulos do servidor. O Store e os arquivos ficam em `globalThis` e passam de uma camada para a outra, junto com os erros que lançam. Por isso as classes que cruzam camadas (`PostgresStore`, `ConflictError`, `NotFoundError`, `BusinessError` e `PermissionError`) levam a marca de `brandClass` (`src/lib/core/brand.ts`), e o `instanceof` delas vale entre cópias. Uma classe nova guardada em `globalThis`, ou lançada por algo guardado lá, também precisa da marca. Origem: o erro de 11/12 em /produtos/novo, em que a ação não reconheceu o banco criado pela página e recusou a imagem do produto (teste em `tests/copias-de-modulo.test.ts`).
 
 ## Consistência e concorrência
 

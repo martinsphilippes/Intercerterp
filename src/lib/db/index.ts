@@ -74,7 +74,11 @@ export function setStore(store: Store) {
   g.__intercertStore = store;
 }
 
-/** O PostgresStore em uso, sem as camadas de memória de leitura — ou `null` quando o armazenamento é outro. */
+/**
+ * O PostgresStore em uso, sem as camadas de memória de leitura — ou `null` quando o armazenamento é outro. O Store
+ * global pode ter sido criado por outra cópia deste módulo (página e ação são camadas diferentes do Next.js); o
+ * `instanceof` reconhece pela marca da classe (`brandClass`), não pela cópia.
+ */
 export function postgresStore(): PostgresStore | null {
   let s: unknown = getStore();
   while (s && !(s instanceof PostgresStore) && (s as { inner?: unknown }).inner) s = (s as { inner?: unknown }).inner;

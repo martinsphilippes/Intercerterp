@@ -3,6 +3,7 @@ import { getCollection, type CollectionDef } from "../schema";
 import { fromStored, toStored } from "../serialize";
 import { ConflictError, type Doc, type Filter, type ListOptions, type ListResult, NotFoundError, type Store, type WriteGuard } from "../types";
 import { newId } from "../ids";
+import { brandClass } from "../../core/brand";
 import { normText } from "../norm";
 import type { PgConn, PgDriver, PgResult } from "./driver";
 import { columnKind, ensureSchema, ident, type ColumnKind } from "./ddl";
@@ -439,6 +440,9 @@ export class PostgresStore implements Store {
     });
   }
 }
+
+// O Store global é criado pela primeira camada do Next.js que o usa e serve às outras (ver brandClass).
+brandClass(PostgresStore, "PostgresStore");
 
 /** READ COMMITTED por padrão; `PG_TX_ISOLATION` aceita REPEATABLE READ ou SERIALIZABLE (conflitos viram nova tentativa). */
 const ISOLATION = (() => {

@@ -241,3 +241,21 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
   antes da publicação). Ele não tem homologação desde 01/12. A instância de teste da rodada final importa a `2.0.0` da
   homologação do ERP na primeira conferência.
 - [ ] Fase 5 da SEFAZ: ao liberar NF-e, NFC-e e NFS-e no catálogo, subir a versão (o teste avisa).
+
+## Envio de arquivo na produção: imagem do produto (14/12)
+
+- [x] Causa do erro de 11/12 em /produtos/novo ("Arquivos no banco exigem o armazenamento Postgres."): o Next.js
+  carrega uma cópia dos módulos do servidor por camada. A página roda em `rsc`, e a ação do botão Salvar roda em
+  `action-browser`. O banco e os arquivos ficam em `globalThis`, e a ação não reconheceu, pela classe, o banco criado
+  pela página. O build de produção leva duas cópias dos módulos de arquivos e de tipos na página de produto novo.
+- [x] Reproduzido com o build de produção num Postgres local. Com o servidor recém-ligado, abrir a tela e salvar com
+  imagem dava o mesmo erro, e o produto ficava gravado sem a imagem atrás da mensagem "Erro inesperado".
+- [x] Correção: marca nas classes que cruzam camadas (`brandClass`, `src/lib/core/brand.ts`). O `instanceof` passa a
+  valer entre cópias para o banco, os erros do banco e os erros de regra. Também volta a funcionar a nova tentativa
+  automática quando duas gravações se cruzam, e a mensagem de regra aparece no lugar de "Erro inesperado".
+- [x] A imagem é conferida (tipo e tamanho) antes de gravar o produto: imagem recusada não deixa produto gravado sem
+  ela.
+- [x] Conferido no build de produção corrigido: a imagem é salva e aparece na página do produto, e um arquivo que não é
+  imagem recebe a mensagem certa, sem produto gravado. Testes em `tests/copias-de-modulo.test.ts`: falham sem a
+  correção e passam com ela. A bateria toda passa (107 arquivos, 1936 testes).
+- [ ] Publicar em produção, com o OK do titular.
