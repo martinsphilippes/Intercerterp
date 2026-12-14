@@ -10,7 +10,7 @@ import { systemCtx } from "@/lib/core/ctx";
 import { createCompanyWithDefaults } from "@/domain/setup";
 import { setSetting } from "@/lib/core/settings";
 import { decide, loadCompanyModules, accessMap, legacyModulesFor } from "@/lib/modules/access";
-import { takeBaseline, computeBaseline, provisionModules, baselineAllCompanies, validateSelection } from "@/domain/modules/baseline";
+import { takeBaseline, computeBaseline, provisionModules, baselineAllCompanies, validateSelection, baselineSummary } from "@/domain/modules/baseline";
 import { applyChanges, simulateChanges, finalizePendingDeactivations, companyModulesStatus, moduleHistory, VersionConflictError, ChangeRejectedError } from "@/domain/modules/changes";
 import { submitApply, IdempotencyMismatchError, runModulesMaintenance } from "@/domain/modules/operations";
 import { assertActionModule, ModuleUnavailableError } from "@/lib/server/modules";
@@ -284,6 +284,24 @@ describe("provisionamento de empresa nova", () => {
     expect(decide(doc, "tec.fiscal").level).toBe("full"); // componente ativo pela loja
     expect(decide(doc, "tec.pagamentos").level).toBe("none");
     expect(() => validateSelection("retail", ["ecommerce.loja", "cadastros.produtos"])).toThrow(/NF-e/);
+  });
+
+  it("tela Módulos contratados: linha de base \"Não se aplica\" para a empresa criada já com controle", async () => {
+    const C = (await createCompanyWithDefaults(store, { name: "Delta Loja Virtual Ficticia", key: "delta" })).company;
+    // ainda sem estado de módulos (comportamento anterior): a linha de base virá com a migração
+    expect(baselineSummary(await loadCompanyModules(store, C.id), null)).toEqual({ value: "Ainda não registrada", tone: "default" });
+    await provisionModules(store, C.id, ["ecommerce.loja", "cadastros.produtos", "fiscal.nfe"], "teste");
+    const st = await companyModulesStatus(store, C.id);
+    expect(st.baseline).toBeNull();
+    expect(baselineSummary(await loadCompanyModules(store, C.id), st.baseline)).toEqual({ value: "Não se aplica", hint: "Empresa criada já com controle de módulos.", tone: "default" });
+    // empresa migrada: a situação da linha de base registrada
+    await takeBaseline(store, A.id);
+    const a = await companyModulesStatus(store, A.id);
+    expect(baselineSummary(await loadCompanyModules(store, A.id), a.baseline).value).toMatch(/^(Sem divergências|Divergências a revisar)$/);
+    await store.update("module_baselines", detId("modbase", A.id), { status: "pending_review" });
+    expect(baselineSummary(await loadCompanyModules(store, A.id), (await companyModulesStatus(store, A.id)).baseline)).toEqual({ value: "Divergências a revisar", tone: "warn" });
+    await store.update("module_baselines", detId("modbase", A.id), { status: "reviewed" });
+    expect(baselineSummary(await loadCompanyModules(store, A.id), (await companyModulesStatus(store, A.id)).baseline).value).toBe("Revisada");
   });
 });
 
