@@ -119,7 +119,7 @@ export async function planLicense(store: Store, companyId: string, snapshot: Lic
         continue;
       }
       effective[key] = { unit: u, on: true, state: "active", notice: "Acesso preservado (unidade aguardando homologação para venda)." };
-      warnings.push({ code: u, reason: "preserved_access", message: `${def.name}: acesso existente preservado; a unidade ainda não é vendável e só desliga com o teto da empresa ou inativação explícita.` });
+      warnings.push({ code: u, reason: "preserved_access", message: `${unitName(key)}: acesso existente preservado; a unidade ainda não é vendável e só desliga com o teto da empresa ou inativação explícita.` });
       continue;
     }
     effective[key] = { unit: unitByV1KeyCode(key), on: false, state: "inactive" };
@@ -142,7 +142,7 @@ export async function planLicense(store: Store, companyId: string, snapshot: Lic
       }
       const u = unitByV1KeyCode(key);
       effective[key] = { unit: u, on: true, state: "active", notice: "Acesso preservado restabelecido." };
-      warnings.push({ code: u, reason: "preserved_access", message: `${MODULE_MAP.get(key)!.name}: acesso que a empresa já tinha, restabelecido com a reativação.` });
+      warnings.push({ code: u, reason: "preserved_access", message: `${unitName(key)}: acesso que a empresa já tinha, restabelecido com a reativação.` });
       changes.push({ module: key, action: "enable" });
     }
   }
@@ -164,16 +164,18 @@ export async function planLicense(store: Store, companyId: string, snapshot: Lic
     // como ativo e ficaria sem dependência recusa o retrato (consistência explícita)
     const { entries: _e, ...sim } = await simulateChanges(store, { companyId, changes, mode, cascade: true, reviewDivergences: reviewed }, doc);
     void _e;
-    simulation = sim;
+    // o plano é a visão do contrato (Interos): cada impacto com o nome do catálogo 2.0.0, e não o do catálogo interno
+    simulation = { ...sim, impacts: sim.impacts.map((i) => ({ ...i, name: unitName(i.module) })) };
     for (const e of sim.errors) rejectedItems.push({ code: e.module ? unitByV1KeyCode(e.module) : "-", reason: e.code === "kind_not_supported" ? "kind_not_supported" : "dependency_missing", message: e.message });
     for (const imp of sim.impacts.filter((i) => i.cascadedFrom)) {
       const explicit = [...desired.entries()].some(([u, eff]) => eff.on && unitByCode(u)?.v1Key === imp.module);
-      if (explicit) rejectedItems.push({ code: unitByV1KeyCode(imp.module), reason: "dependency_missing", message: `${imp.name} foi licenciado como ativo, mas depende de ${MODULE_MAP.get(imp.cascadedFrom!)?.name ?? imp.cascadedFrom}, que o retrato desliga.` });
+      const from = unitName(imp.cascadedFrom!);
+      if (explicit) rejectedItems.push({ code: unitByV1KeyCode(imp.module), reason: "dependency_missing", message: `${unitName(imp.module)} foi licenciado como ativo, mas depende de ${from}, que o retrato desliga.` });
       else {
         // desligado em cascata porque a dependência saiu do contrato: o direito preservado (se havia) acaba junto
         if (cap.allowOn) preserved.delete(imp.module);
-        effective[imp.module] = { unit: unitByV1KeyCode(imp.module), on: false, state: "inactive", notice: `Desligado junto com ${MODULE_MAP.get(imp.cascadedFrom!)?.name ?? imp.cascadedFrom}.` };
-        warnings.push({ code: unitByV1KeyCode(imp.module), reason: "preserved_access", message: `${imp.name} desligado em cascata com ${imp.cascadedFrom}.` });
+        effective[imp.module] = { unit: unitByV1KeyCode(imp.module), on: false, state: "inactive", notice: `Desligado junto com ${from}.` };
+        warnings.push({ code: unitByV1KeyCode(imp.module), reason: "preserved_access", message: `${unitName(imp.module)} desligado em cascata com ${from}.` });
       }
     }
   }
@@ -185,7 +187,7 @@ export async function planLicense(store: Store, companyId: string, snapshot: Lic
   for (const [key, entry] of Object.entries(effective)) entry.display = displays.byKey.get(key) ?? fallback;
   return {
     companyId, licenseVersion: snapshot.licenseVersion, appliedVersion, stale: snapshot.licenseVersion <= appliedVersion, changes, rejectedItems, warnings, effective,
-    companyState: cap.state, companyNotice: cap.notice, nextTransitionAt: nextAt, simulation,
+    companyState: cap.state, companyNotice: cap.notice, nextTransitionAt: utcIso(nextAt), simulation,
     valid: !rejectedItems.some((r) => r.reason === "dependency_missing" || r.reason === "kind_not_supported"),
     preservedAccess: [...preserved].sort(),
     controlMode: mode ?? null,
@@ -199,6 +201,17 @@ function resolveCodeUnits(code: string): string[] {
 
 const UNIT_CODE_BY_KEY = new Map(UNITS_V2.filter((u) => u.v1Key).map((u) => [u.v1Key!, u.code]));
 const unitByV1KeyCode = (key: string) => UNIT_CODE_BY_KEY.get(key) ?? key;
+/** Nome da unidade no catálogo 2.0.0 (o que o Interos mostra); sem unidade comercial, o nome do catálogo interno. */
+const unitName = (key: string) => unitByV1Key(key)?.name ?? MODULE_MAP.get(key)?.name ?? key;
+/**
+ * Instante em UTC (`toISOString`). O retrato traz datas com fuso (`…-03:00`), e a busca das empresas com transição
+ * vencida compara o texto gravado (`applyDueTransitionsForAll`): gravado em UTC, a ordem do texto é a do tempo.
+ */
+export const utcIso = (v: string | null | undefined): string | null => {
+  if (!v) return null;
+  const t = Date.parse(v);
+  return Number.isFinite(t) ? new Date(t).toISOString() : v;
+};
 /** Mudança com o código comercial v2 (`code`, a referência do contrato) e a chave interna (`module`). */
 const changeWithCode = (c: ModuleChange) => ({ code: UNIT_CODE_BY_KEY.get(c.module) ?? null, module: c.module, action: c.action, ...(c.history ? { history: c.history } : {}) });
 
@@ -467,7 +480,7 @@ export async function licenseStatus(store: Store, companyId: string) {
   return {
     companyId, companyName: company.tradeName || company.name, appliedVersion: lic?.licenseVersion ?? 0, commercialStatus: lic?.commercialStatus ?? null,
     display: lic?.display ? (lic.display as DisplayMode) : defaultDisplayOf(null, doc), displays, limits: lic?.limits ?? null, effective: lic?.effective ?? null, rejectedItems: lic?.rejectedItems ?? [],
-    warnings: lic?.warnings ?? [], appliedAt: lic?.appliedAt ?? null, nextTransitionAt: lic?.nextTransitionAt ?? null,
+    warnings: lic?.warnings ?? [], appliedAt: lic?.appliedAt ?? null, nextTransitionAt: utcIso(lic?.nextTransitionAt), // linha gravada antes de 14/12 pode ter fuso
     runtime: { mode: doc?.mode ?? "legacy", version: doc?.version ?? 0 },
     sync: { lastSnapshotAt: lic?.lastSnapshotAt ?? null, lastSyncAt: lic?.lastSyncAt ?? null, lastSyncResult: lic?.lastSyncResult ?? null },
   };

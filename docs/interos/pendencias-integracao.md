@@ -603,6 +603,8 @@ formato da §10.
 | Passo 5 (14/12) | Lista do histórico lida na instância às 16:26:50 (Brasília): "Tudo confere". São 6 versões recebidas, as 6 conferem e nenhuma diverge. São 3 transições, as 3 com o aviso recebido. |
 | Aceite | Dado pelo titular em 14/12/2026, às 16:29 (Brasília), na sessão do ERP. |
 | Desmontagem (14/12) | Feita em duas partes, cada uma com o OK do titular. **Interos:** a instância foi pausada às 19:31:42 UTC, e o banco dela ficou sem login às 19:31:48 UTC. Às 19:46 UTC, as 7 variáveis sensíveis dela foram esvaziadas. Nada foi apagado. **ERP:** as 5 variáveis de homologação da prévia foram esvaziadas entre 16:38 e 16:39 (Brasília), cada uma pelo seu identificador. As variáveis da produção não foram tocadas. **Conferido:** a prévia nova responde 503 `integration_not_configured`, e a instância responde 503 `DEPLOYMENT_PAUSED`. Detalhes abaixo da tabela. |
+| Produção (14/12) | Cada passo teve o OK do titular. O Interos foi publicado às 20:04:02 UTC, e o ERP às 20:16:37 UTC (merge do PR #22, `abaa80b`). Às 20:17 UTC, o Interos de produção leu uma empresa real no ERP novo: 8 leituras com 200, sem erro nos logs dos dois lados. A rodada está fechada. Detalhes abaixo da tabela. |
+| Melhorias (14/12) | As cinco melhorias anotadas na rodada foram feitas na branch de teste, com testes, com o OK do titular. A publicação em produção espera um novo OK dele. Detalhes abaixo da tabela. |
 
 **D+2 simulado (14/12).** O Interos propôs, e o titular aprovou, simular em 14/12 o fim do teste da 10.17 em 13/12, às
 23:59:59 (Brasília), em vez de esperar 15/12.
@@ -646,7 +648,7 @@ formato da §10.
 - **O D+9.** A primeira leitura da B depois de 00:00 de 21/12 (Brasília) desliga a 10.17, com o aviso "Teste
   encerrado sem contratação." (resultado do ensaio no PGlite). Até lá, nenhum envio para a B.
 
-Achados, para depois da rodada:
+Achados, para depois da rodada (corrigidos em 14/12 na branch de teste; veja "Melhorias (14/12)"):
 - **Leitura simultânea à transição.** Ela volta com o estado anterior (veja acima), e foi o que aconteceu com as duas
   abas reabertas. Melhoria possível: com a trava ocupada, esperar até cerca de 2 s e reler antes de responder.
 - **Formato do `nextTransitionAt`.** Ele guarda o instante no formato em que veio no retrato (`…-03:00`). A busca das
@@ -689,9 +691,11 @@ O banco da instância bate com a lista. O titular deu o aceite da homologação 
 (Brasília).
 
 Próximos passos, cada um com o OK do titular:
-1. Publicar em produção o código homologado, que ainda está só na branch, junto com a publicação do Interos.
+1. Publicar em produção o código homologado, que ainda está só na branch, junto com a publicação do Interos. Feito em
+   14/12 (veja "Produção (14/12)", abaixo).
 2. Desmontar a homologação: segredos e instância. Feito em 14/12 (veja "Desmontagem (14/12)", logo abaixo).
-3. Fazer as melhorias anotadas.
+3. Fazer as melhorias anotadas. Feitas na branch de teste em 14/12 (veja "Melhorias (14/12)", abaixo); a publicação em
+   produção espera o OK do titular.
 
 **Desmontagem (14/12).** Foi feita em duas partes, cada uma com o OK do titular.
 - **Parte 1, no Interos.** A instância de teste (`interos-hml`) foi pausada às 19:31:42 UTC, e a chamada de pausa
@@ -723,6 +727,54 @@ Próximos passos, cada um com o OK do titular:
   usuário do banco está sem login. Se a instância voltar um dia, a regra é publicar de novo com valores novos, nunca
   promover uma publicação antiga.
 
+**Produção (14/12).** Cada passo teve o OK do titular, na ordem combinada: primeiro o Interos, depois o ERP.
+- **Interos.** Publicou a produção dele às 20:04:02 UTC, com o CI verde. Conferiu numa empresa real de produção:
+  licença, módulos e catálogo com 200, e a lista do histórico com "Tudo confere". O Interos de produção já aceita o
+  `license.transition` com e sem `units` e `companyNotice`.
+- **ERP.** O PR #22 foi juntado na master às 20:14:14 UTC, com um merge commit (`abaa80b`) que tem a mesma árvore do
+  `a0ed564`. Os testes passaram no `c45be3d`: 105 arquivos e 1915 testes. Os commits seguintes só mudam documentação.
+  A publicação de produção ficou pronta às 20:16:37 UTC.
+- **Conferência do ERP.** Às 20:17:05 UTC, a rota v2 do catálogo, chamada sem credencial, respondeu 401
+  `unauthenticated`. Isso mostra que as credenciais de produção estão carregadas. A linha de log v2, nova nesta versão,
+  mostra que é o código novo que responde. A publicação anterior (master `7e27b7a`) ficou guardada como volta.
+- **Leitura do Interos de produção com o ERP novo.** Às 17:17 (Brasília), o titular abriu a aba de uma empresa real de
+  produção e clicou em "Atualizar" duas vezes. Entre 20:17:12 e 20:17:25 UTC, as 8 leituras deram 200: 4 da licença
+  (v2) e 4 dos módulos (v1), sempre a licença primeiro. O log do ERP registra as 4 leituras da licença. A tela mostra
+  a licença v1 com o contrato aplicado, com os mesmos cartões de antes. Não houve erro nem aviso nos logs, dos dois
+  lados.
+- **O que ainda não aconteceu na produção.** Nenhum `license.transition` foi emitido depois do merge. O formato novo
+  foi homologado, e o Interos de produção aceita os dois formatos.
+
+Com isso, a rodada final está fechada dos dois lados.
+
+**Melhorias (14/12).** O titular autorizou fazer na branch de teste as melhorias anotadas na rodada, com um novo OK só
+na hora de publicar em produção. As cinco estão feitas, cada uma com testes que falham sem a mudança. A bateria toda
+passa: 106 arquivos e 1931 testes.
+- **Leitura durante uma transição** (achado do D+2). Com a trava ocupada por outra requisição, a leitura espera até
+  2 s e relê. Duas leituras juntas saem com o estado novo, e a transição entra uma vez só. Se a trava não sair a
+  tempo, a leitura segue como antes, com o estado gravado (`8e95fef`).
+- **`nextTransitionAt` em UTC** (achado do D+2). Passa a ser gravado sempre em UTC. A busca das empresas com transição
+  vencida também acha os valores antigos gravados com fuso, e a leitura da sincronização já os devolve em UTC
+  (`8e95fef`).
+- **Nomes do catálogo 2.0.0** (achado do cenário 2). O plano da simulação, as recusas por dependência e os avisos de
+  desligamento em cascata usam o nome comercial. A 03.13 aparece como "Importação de CT-e recebido" (`8e95fef`).
+- **Tela Módulos contratados** (pergunta do Interos em 13/12). A tela mostrava "Versão: 2 · Catálogo 1.0.0" e "Linha
+  de base: Ainda não registrada" numa empresa criada já com controle. Agora mostra:
+  - "Versão dos módulos", com a versão da licença do Interos ao lado;
+  - o catálogo comercial 2.0.0, com o interno 1.0.0 ao lado;
+  - "Linha de base: Não se aplica" para a empresa criada já com controle.
+
+  No iPad, os cartões ficam dois por linha (`74c117c`).
+- **Banco parado** (ativação do convite em 13/12). A conexão que não abre por falha passageira é tentada de novo, 1 s
+  depois. Nada chegou ao banco, então é seguro. A conexão que ficou parada além do limite é descartada. E a queda da
+  conexão no meio de uma transação não derruba mais a função. Num Postgres 16 local, o código anterior gerava exceção
+  solta nesse caso, e o novo entrega o erro a quem chamou (`a7593d2`). Medição de 14/12: a prévia, parada havia 1 h,
+  respondeu em 1,8 s. Os 10,9 s anotados antes foram um caso raro.
+- **Para o Interos.** Três mudanças aparecem nas respostas v2, todas compatíveis: os nomes do 2.0.0, o
+  `nextTransitionAt` sempre em UTC e a espera de até 2 s na leitura durante uma transição. O contrato v2 foi atualizado
+  (`docs/INTEGRATIONS/INTEROS/contrato-interos-erp-v2.md`).
+- **Falta.** A publicação em produção, com o OK do titular.
+
 **Firewall da Vercel (14/12).** Desde cerca de 09:02 UTC, as chamadas que saem dos contêineres das sessões, do ERP e
 do Interos, recebem o desafio do firewall (403, `x-vercel-mitigated: challenge`), até na loja. As chamadas da
 instância passam. Isso não afeta a homologação, só os testes feitos dos contêineres. As conferências do ERP passam a
@@ -735,7 +787,7 @@ carência). A rotina diária fica coberta pelo teste automático (§11.4) e pelo
 aceita datas vencidas: cada item é decidido pelo instante da leitura (`itemEffective`). Em 14/12, o D+2 e o
 D+9 foram simulados (veja "D+2 simulado (14/12)" e "D+9 simulado (14/12)").
 
-Achado do cenário 2, para depois da rodada: a simulação chama a 03.13 pelo nome do catálogo interno ("CT-e de frete
+Achado do cenário 2, para depois da rodada (corrigido em 14/12; veja "Melhorias (14/12)"): a simulação chama a 03.13 pelo nome do catálogo interno ("CT-e de frete
 (entrada)"). No catálogo 2.0.0 ela é "Importação de CT-e recebido". As respostas v2 devem usar os nomes do 2.0.0.
 
 **Banco da homologação (conferido em 13/12, só com leituras).** A prévia do ERP não usa o banco da produção, embora a

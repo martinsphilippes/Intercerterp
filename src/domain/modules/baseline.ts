@@ -175,6 +175,18 @@ async function writeInitialState(store: Store, companyId: string, modules: Recor
   return { created: true, report: report ?? undefined };
 }
 
+/**
+ * O que a tela Módulos contratados mostra em "Linha de base". Ela só existe para a empresa que já operava antes do
+ * controle de módulos (migração). A criada pelo provisionamento nasce com o controle aplicado e não tem linha de base
+ * (`baselineAt` nulo): para ela, "Não se aplica", e não "Ainda não registrada" (achado da rodada final, 13/12).
+ */
+export function baselineSummary(state: Pick<CompanyModulesDoc, "baselineAt"> | null, baseline: { status: string } | null): { value: string; hint?: string; tone: "default" | "warn" } {
+  if (baseline?.status === "pending_review") return { value: "Divergências a revisar", tone: "warn" };
+  if (baseline) return { value: baseline.status === "reviewed" ? "Revisada" : "Sem divergências", tone: "default" };
+  if (state && !state.baselineAt) return { value: "Não se aplica", hint: "Empresa criada já com controle de módulos.", tone: "default" };
+  return { value: "Ainda não registrada", tone: "default" };
+}
+
 /** Linha de base de todas as empresas sem estado (migração em lote; repetível). */
 export async function baselineAllCompanies(store: Store) {
   const companies = await listAll(store, "companies");

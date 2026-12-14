@@ -4,7 +4,11 @@ import { Card, Stat } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { unscoped } from "@/lib/db/scoped-store";
 import { companyModulesStatus, moduleHistory } from "@/domain/modules/changes";
-import { FAMILIES, MODULE_MAP } from "@/lib/modules/catalog";
+import { CATALOG_VERSION, FAMILIES, MODULE_MAP } from "@/lib/modules/catalog";
+import { CATALOG_V2_VERSION } from "@/lib/modules/units-v2.generated";
+import { loadCompanyModules } from "@/lib/modules/access";
+import { baselineSummary } from "@/domain/modules/baseline";
+import { licenseId } from "@/domain/licensing/license";
 
 export const metadata = { title: "Módulos contratados" };
 
@@ -25,16 +29,23 @@ const ACCESS: Record<string, string> = { full: "operação completa", drain: "co
 export default async function Page() {
   const s = await requireSession("admin", "view");
   const store = unscoped(s.ctx.store);
-  const st = await companyModulesStatus(store, s.ctx.companyId);
-  const history = await moduleHistory(store, s.ctx.companyId, 10);
+  const [st, history, doc, lic] = await Promise.all([
+    companyModulesStatus(store, s.ctx.companyId),
+    moduleHistory(store, s.ctx.companyId, 10),
+    loadCompanyModules(store, s.ctx.companyId),
+    store.get("company_licenses", licenseId(s.ctx.companyId)),
+  ]);
+  const baseline = baselineSummary(doc, st.baseline);
   const families = [...new Set(st.modules.map((m) => MODULE_MAP.get(m.module)!.family))];
   return (
     <>
       <PageHeader title="Módulos contratados" crumbs={[{ label: "Administração" }, { label: "Módulos contratados" }]} description="Módulos habilitados para esta empresa. Alterações chegam pelo Interos; os dados de módulos desligados ficam preservados." />
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      {/* a versão dos módulos conta cada alteração aplicada no ERP; a da licença é a do último retrato do Interos */}
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Controle" value={MODE[st.mode] ?? st.mode} />
-        <Stat label="Versão" value={st.version} hint={`Catálogo ${st.catalogVersion}`} />
-        <Stat label="Linha de base" value={st.baseline ? (st.baseline.status === "pending_review" ? "Divergências a revisar" : st.baseline.status === "reviewed" ? "Revisada" : "Sem divergências") : "Ainda não registrada"} tone={st.baseline?.status === "pending_review" ? "warn" : "default"} />
+        <Stat label="Versão dos módulos" value={st.version} hint={lic ? `Licença do Interos: versão ${lic.licenseVersion}` : "Nenhuma licença recebida do Interos."} />
+        <Stat label="Catálogo" value={CATALOG_V2_VERSION} hint={`Comercial, o do Interos · interno ${CATALOG_VERSION}`} />
+        <Stat label="Linha de base" value={baseline.value} hint={baseline.hint} tone={baseline.tone} />
       </div>
       {st.baseline?.divergences?.length ? (
         <Card title="Divergências da linha de base" className="mb-4" description="Direitos que não puderam ser determinados com segurança: continuam habilitados até a revisão.">
