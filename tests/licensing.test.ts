@@ -12,7 +12,7 @@ import { takeBaseline, provisionModules } from "@/domain/modules/baseline";
 import { decide, loadCompanyModules } from "@/lib/modules/access";
 import { companyCap, desiredByUnit, itemEffective, pathDisplay, resolveCode, resolveDisplays, unitByCode, type DisplayMode, type LicenseSnapshot } from "@/domain/licensing/effective";
 import { applyLicense, displayMode, displayResolver, licenseId, licenseStatus, maintainLicense, offerableFor, planLicense, shownDisplayResolver } from "@/domain/licensing/license";
-import { applyDueTransitions } from "@/domain/licensing/due";
+import { applyDueTransitions, applyDueTransitionsForAll, setLicenseBusyWaitForTests } from "@/domain/licensing/due";
 import { assertWithinLimit, noteFiscalDocumentUsage } from "@/domain/licensing/limits";
 import { reconcileLicense } from "@/domain/licensing/sync";
 import { signBody, verifySignature } from "@/domain/licensing/events";
@@ -774,5 +774,106 @@ describe("API /api/interos/v2", () => {
     const { PUT } = await import("@/app/api/interos/v2/companies/[companyId]/license/route");
     const body = JSON.stringify(snap(A.id, 1, []));
     expect((await PUT(req(body, { "x-interos-signature": signBody(secret, body), "x-interos-event-id": "evt-0003-abcdef" }), params())).status).toBe(503);
+  });
+});
+
+describe("melhorias da rodada final (14/12)", () => {
+  const hour = 3_600_000;
+  /** Instante com fuso (`…-03:00`, `…+05:00`), como o retrato traz; precisão de segundos. */
+  const withOffset = (ms: number, offH: number) => {
+    const local = new Date(ms + offH * hour).toISOString().replace(/\.\d{3}Z$/, "");
+    return `${local}${offH >= 0 ? "+" : "-"}${String(Math.abs(offH)).padStart(2, "0")}:00`;
+  };
+  const transitionsSent = async () => (await listAll(store, "jobs", { filters: [["eq", "type", "interos.event"]] })).filter((j) => j.payload?.event?.type === "license.transition");
+  const trialOf0502 = (until: string) => [...ALL_SELLABLE_RETAIL.filter((c) => c !== "05.02").map((code) => ({ code, state: "active" as const })), { code: "05.02", state: "trial" as const, until }];
+
+  it("UTC: o próximo instante é gravado em UTC mesmo quando o retrato traz a data com fuso", async () => {
+    const due = Math.floor((Date.now() + 1 * day) / 1000) * 1000;
+    const r = await applyLicense(store, A.id, snap(A.id, 1, trialOf0502(withOffset(due, -3)), { controlMode: "enforced" }), meta);
+    expect(r.status).toBe("applied");
+    expect(r.plan!.nextTransitionAt).toBe(new Date(due).toISOString());
+    expect((await store.get("company_licenses", licenseId(A.id)))!.nextTransitionAt).toBe(new Date(due).toISOString());
+    // a carência que começa no fim do teste também sai em UTC
+    await maintainLicense(store, A.id, new Date(due + hour));
+    expect((await store.get("company_licenses", licenseId(A.id)))!.nextTransitionAt).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+  });
+
+  it("UTC: a busca das empresas com transição vencida acha um valor antigo gravado com fuso e não antecipa o que ainda não venceu", async () => {
+    const now = Date.now();
+    await applyLicense(store, A.id, snap(A.id, 1, trialOf0502(iso(now + 2 * day))), meta);
+    await applyLicense(store, B.id, snap(B.id, 1, trialOf0502(iso(now + 2 * day))), meta);
+    // A: venceu há 1 h, gravado com +05:00 (o texto fica 4 h "à frente" do agora em UTC: a busca antiga não acharia)
+    await store.update("company_licenses", licenseId(A.id), { nextTransitionAt: withOffset(now - hour, 5) });
+    // B: vence daqui a 1 h, gravado com -03:00 (o texto fica 2 h "atrás": a busca antiga leria antes da hora)
+    await store.update("company_licenses", licenseId(B.id), { nextTransitionAt: withOffset(now + hour, -3) });
+    expect(await applyDueTransitionsForAll(store, null, new Date(now))).toBe(1);
+    // A foi relida e regravada em UTC; B ficou como estava
+    expect((await store.get("company_licenses", licenseId(A.id)))!.nextTransitionAt).toBe(iso(now + 2 * day));
+    expect((await store.get("company_licenses", licenseId(B.id)))!.nextTransitionAt).toBe(withOffset(now + hour, -3));
+    // e a leitura do Interos (sincronização) já devolve esse valor antigo em UTC
+    expect((await licenseStatus(store, B.id)).nextTransitionAt).toBe(new Date(Date.parse(withOffset(now + hour, -3))).toISOString());
+  });
+
+  it("trava: a leitura que chega durante a transição de outra requisição espera a trava e sai com o estado novo", async () => {
+    const t0 = Date.now();
+    await applyLicense(store, A.id, snap(A.id, 1, trialOf0502(iso(t0 + day)), { controlMode: "enforced" }), meta);
+    await store.update("company_licenses", licenseId(A.id), { lock: 1, lockedAt: new Date().toISOString() }); // outra requisição com a trava
+    setTimeout(() => void store.update("company_licenses", licenseId(A.id), { lock: 0, lockedAt: null }), 250);
+    const started = Date.now();
+    const out = await applyDueTransitions(store, A.id, new Date(t0 + day + hour));
+    expect(Date.now() - started).toBeGreaterThanOrEqual(200);
+    expect(out.license).toBe(true);
+    const st = await licenseStatus(store, A.id);
+    expect(st.effective!["compras.cotacoes"]).toMatchObject({ on: true, state: "trial", notice: expect.stringMatching(/^Teste vencido em .*: carência até /) });
+    expect((await store.get("company_licenses", licenseId(A.id)))!.transitions).toHaveLength(1);
+  });
+
+  it("trava: duas leituras juntas saem as duas com o estado novo, e a transição entra uma vez só", async () => {
+    const t0 = Date.now();
+    await applyLicense(store, A.id, snap(A.id, 1, trialOf0502(iso(t0 + day)), { controlMode: "enforced" }), meta);
+    const now = new Date(t0 + day + hour);
+    const [a, b] = await Promise.all([applyDueTransitions(store, A.id, now), applyDueTransitions(store, A.id, now)]);
+    expect([a.license, b.license]).toEqual([true, true]);
+    expect((await store.get("company_licenses", licenseId(A.id)))!.transitions).toHaveLength(1);
+    expect(await transitionsSent()).toHaveLength(1);
+  });
+
+  it("trava: se a trava não sair a tempo, a leitura segue com o estado gravado, sem erro", async () => {
+    const t0 = Date.now();
+    await applyLicense(store, A.id, snap(A.id, 1, trialOf0502(iso(t0 + day)), { controlMode: "enforced" }), meta);
+    await store.update("company_licenses", licenseId(A.id), { lock: 1, lockedAt: new Date().toISOString() });
+    const before = setLicenseBusyWaitForTests(300);
+    try {
+      const started = Date.now();
+      const out = await applyDueTransitions(store, A.id, new Date(t0 + day + hour));
+      expect(out.license).toBe(false);
+      expect(Date.now() - started).toBeLessThan(1500);
+      expect((await store.get("company_licenses", licenseId(A.id)))!.transitions ?? []).toHaveLength(0);
+    } finally {
+      setLicenseBusyWaitForTests(before);
+    }
+  });
+
+  it("nomes do catálogo 2.0.0: a simulação, a recusa por dependência e o desligamento em cascata usam o nome da unidade comercial", async () => {
+    const all = ALL_SELLABLE_RETAIL.map((code) => ({ code, state: "active" as const }));
+    const r1 = await applyLicense(store, A.id, snap(A.id, 1, all, { controlMode: "enforced" }), meta);
+    expect(r1.status).toBe("applied");
+    const v2Name = (key: string) => UNITS_V2.find((u) => u.v1Key === key)?.name ?? MODULE_MAP.get(key)!.name;
+    // desligamento em cascata (as unidades preservadas que dependem da Loja virtual, fora do retrato)
+    const cascaded = r1.plan!.simulation!.impacts.filter((i) => i.cascadedFrom);
+    expect(cascaded.length).toBeGreaterThan(0);
+    for (const imp of cascaded) {
+      expect(imp.name).toBe(v2Name(imp.module));
+      expect(r1.plan!.effective[imp.module].notice).toBe(`Desligado junto com ${v2Name(imp.cascadedFrom!)}.`);
+    }
+    // cenário 2 da rodada: desligar 05.06 com 03.13 ligado. A 03.13 é "Importação de CT-e recebido" (no catálogo
+    // interno, "CT-e de frete (entrada)")
+    const u0313 = unitByCode("03.13")!;
+    expect(MODULE_MAP.get(u0313.v1Key!)!.name).not.toBe(u0313.name);
+    const off = all.map((i) => (i.code === "05.06" ? { ...i, state: "inactive" as const } : i));
+    const plan = await planLicense(store, A.id, snap(A.id, 2, off));
+    expect(plan.simulation!.impacts.find((i) => i.module === u0313.v1Key)!.name).toBe(u0313.name);
+    const refused = plan.rejectedItems.find((i) => i.code === "03.13" && i.reason === "dependency_missing")!;
+    expect(refused.message).toBe(`${u0313.name} foi licenciado como ativo, mas depende de ${unitByCode("05.06")!.name}, que o retrato desliga.`);
   });
 });

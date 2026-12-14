@@ -167,7 +167,7 @@ Ativar, desativar, suspender, reativar, programar e atualizar limites são todos
 
   O mesmo `Event-Id` com o mesmo corpo devolve a resposta anterior (idempotência). Com corpo diferente, devolve 409.
 - **Ordem.** O `licenseVersion` monotônico garante que um retrato antigo, chegando atrasado, nunca sobrescreve um mais novo.
-- **Concorrência.** Dois `PUT` com a mesma versão: o primeiro aplica e o segundo recebe a mesma resposta (`status: "duplicate"`). Duas versões diferentes ao mesmo tempo: aplica a maior; a menor recebe `200` com `status: "stale"` e a `appliedVersion` vigente. Duas aplicações simultâneas da mesma empresa: a segunda recebe `409 license_busy` e pode repetir.
+- **Concorrência.** Dois `PUT` com a mesma versão: o primeiro aplica e o segundo recebe a mesma resposta (`status: "duplicate"`). Duas versões diferentes ao mesmo tempo: aplica a maior; a menor recebe `200` com `status: "stale"` e a `appliedVersion` vigente. Duas aplicações simultâneas da mesma empresa: a segunda recebe `409 license_busy` e pode repetir. Uma leitura (`GET .../license`, `.../sync` ou `.../license/history`) que chega enquanto outra requisição aplica uma transição automática espera essa aplicação por até 2 s e responde já com o estado novo; a transição entra uma vez só. Se não terminar a tempo, a leitura responde com o estado gravado e a próxima aplica (desde 14/12).
 - **Event-Id só depois da validação.** Corpo inválido (`400`) não consome o `X-Interos-Event-Id`: corrija e reenvie com o mesmo id. O mesmo evento ainda em processamento responde `409 event_in_progress`.
 - **Isolamento.** A credencial de um cliente Interos pode ser restrita a uma lista de empresas (fora dela, `403 company_not_allowed`). Sem lista, ela só alcança as empresas ligadas ao Interos: uma não vinculada responde `404 company_not_found`, igual a uma inexistente, e fica fora das listas (`docs/interos/credenciais.md` §4). Uma empresa nunca altera outra, porque o `companyId` vem da rota e é conferido contra o retrato.
 - **Confirmação.** A resposta do `PUT` traz:
@@ -177,11 +177,15 @@ Ativar, desativar, suspender, reativar, programar e atualizar limites são todos
     retrato não aparece). A lista completa das escolhas de exibição vem em `displays` do `GET .../license`;
   - `rejectedItems`, com motivo `unknown_code`, `not_contractable`, `not_homologated`, `dependency_missing` ou `kind_not_supported`;
   - `warnings`, com motivo `preserved_access`, `module_expanded`, `alias_resolved`, `included_item`, `duplicate_entitlement`, `review_required`, `unknown_branch`, `no_branch_allowed` ou `display_not_supported`;
-  - `nextTransitionAt`.
+  - `nextTransitionAt`: o próximo instante em que o estado muda sozinho, sempre em UTC (`…Z`). Até 14/12 ele vinha
+    no fuso do retrato (`…-03:00`); a leitura já devolve em UTC também os valores gravados antes.
 - **Pendências antes de desligar.** `POST .../license/simulate` devolve o plano completo. Em `simulation.impacts[]` estão, por unidade desligada:
   - `to` (`disabled`, `draining` ou `scheduled_off`) e `policy`;
   - `blockers[]`, as pendências em andamento com contagem (por exemplo, vendas no prazo de devolução do CDC);
   - `obligations[]`, as obrigações que continuam.
+
+  Os nomes das unidades no plano (`impacts[].name`), nos avisos e nas recusas são os do catálogo 2.0.0, os que o
+  Interos mostra (por exemplo, "Importação de CT-e recebido" para a 03.13). Até 14/12 vinham os do catálogo interno.
 
 ### Eventos do ERP para o Interos (saída)
 
