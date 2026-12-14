@@ -602,7 +602,7 @@ formato da §10.
 | D+9 simulado (14/12) | A pedido do titular, o fim da carência da 10.17 foi trazido para 13/12, às 23:59:59 (Brasília). A troca com guarda foi feita no banco da prévia às 16:19 (Brasília) e na cópia do Interos às 19:22:34 UTC. A leitura das 19:23:36 UTC desligou a 10.17 numa única transição: `changes` com o desligamento (histórico em leitura) e `units` com "Teste encerrado sem contratação.". A instância processou o `license.transition` às 19:23:37.265 UTC. Na aba, a 10.17 aparece "Desativado", e as ativas no ERP passaram de 40 para 39. Detalhes abaixo da tabela. |
 | Passo 5 (14/12) | Lista do histórico lida na instância às 16:26:50 (Brasília): "Tudo confere". São 6 versões recebidas, as 6 conferem e nenhuma diverge. São 3 transições, as 3 com o aviso recebido. |
 | Aceite | Dado pelo titular em 14/12/2026, às 16:29 (Brasília), na sessão do ERP. |
-| Desmontagem (14/12) | Feita em duas partes, cada uma com o OK do titular. **Interos:** a instância foi pausada às 19:31:42 UTC, e o banco dela ficou sem login às 19:31:48 UTC. Nada foi apagado. **ERP:** as 5 variáveis de homologação da prévia foram esvaziadas entre 16:38 e 16:39 (Brasília), cada uma pelo seu identificador. As variáveis da produção não foram tocadas. Detalhes abaixo da tabela. |
+| Desmontagem (14/12) | Feita em duas partes, cada uma com o OK do titular. **Interos:** a instância foi pausada às 19:31:42 UTC, e o banco dela ficou sem login às 19:31:48 UTC. Às 19:46 UTC, as 7 variáveis sensíveis dela foram esvaziadas. Nada foi apagado. **ERP:** as 5 variáveis de homologação da prévia foram esvaziadas entre 16:38 e 16:39 (Brasília), cada uma pelo seu identificador. As variáveis da produção não foram tocadas. **Conferido:** a prévia nova responde 503 `integration_not_configured`, e a instância responde 503 `DEPLOYMENT_PAUSED`. Detalhes abaixo da tabela. |
 
 **D+2 simulado (14/12).** O Interos propôs, e o titular aprovou, simular em 14/12 o fim do teste da 10.17 em 13/12, às
 23:59:59 (Brasília), em vez de esperar 15/12.
@@ -694,8 +694,11 @@ Próximos passos, cada um com o OK do titular:
 3. Fazer as melhorias anotadas.
 
 **Desmontagem (14/12).** Foi feita em duas partes, cada uma com o OK do titular.
-- **Parte 1, no Interos.** A instância de teste (`interos-hml`) foi pausada por volta de 19:31:42 UTC e está fora do
-  ar. O usuário do banco dela ficou sem login às 19:31:48 UTC, sem nenhuma conexão aberta. Nada foi apagado.
+- **Parte 1, no Interos.** A instância de teste (`interos-hml`) foi pausada às 19:31:42 UTC, e a chamada de pausa
+  respondeu sem erro. Às 19:48:19 UTC, o endereço da instância respondia 503 `DEPLOYMENT_PAUSED`. O usuário do banco
+  dela ficou sem login às 19:31:48 UTC, sem nenhuma conexão aberta. Entre 19:46:05 e 19:46:54 UTC, as 7 variáveis
+  sensíveis da instância foram esvaziadas, cada uma com uma nota: os 3 tokens das APIs do ERP, os 2 segredos, o
+  endereço do banco e o segredo da sessão. Nada foi apagado.
 - **Parte 2, no ERP.** Entre 16:38 e 16:39 (Brasília), cinco variáveis da prévia foram esvaziadas, cada uma pelo seu
   identificador:
   - o registro das credenciais de teste (`INTEROS_CREDENCIAIS` da branch);
@@ -709,12 +712,16 @@ Próximos passos, cada um com o OK do titular:
   na fila como `not_configured`.
 - **Notas e limpeza.** Cada variável ficou com uma nota da revogação e pode ser apagada depois, no painel. É preciso
   cuidado, porque a produção tem variáveis com os mesmos nomes. As variáveis da produção não foram tocadas.
-- **Quando passa a valer.** A partir da publicação seguinte da prévia, disparada por este registro. Às 19:38:40 UTC,
-  antes da troca, a rota v2 do catálogo chamada sem credencial respondia 401 `unauthenticated`. Na publicação nova, a
-  resposta esperada é 503 `integration_not_configured`.
-- **Publicações antigas da prévia.** Elas guardam a configuração da época, porque a Vercel fixa as variáveis em cada
-  publicação. Os tokens de teste só existem na instância de teste do Interos, que está pausada. Esvaziar também as
-  cópias de lá fecha a revogação de vez.
+- **Quando passa a valer.** A partir da publicação seguinte da prévia, que ficou pronta às 19:43:34 UTC. Às 19:38:40
+  UTC, antes da troca, a rota v2 do catálogo chamada sem credencial respondia 401 `unauthenticated`. Na publicação
+  nova, a mesma chamada respondeu 503 `integration_not_configured`: às 19:44:06 UTC no endereço da publicação e às
+  19:44:08 UTC no endereço da branch. A linha de log v2 registrou as duas chamadas. A tela de entrada da prévia seguiu
+  normal, com o acesso rápido.
+- **Publicações antigas.** As da prévia guardam a configuração da época, porque a Vercel fixa as variáveis em cada
+  publicação. Os tokens de teste só existiam na instância de teste do Interos, e as cópias de lá foram esvaziadas às
+  19:46 UTC. As publicações antigas da instância também guardam os valores da época. Mas o projeto está pausado, e o
+  usuário do banco está sem login. Se a instância voltar um dia, a regra é publicar de novo com valores novos, nunca
+  promover uma publicação antiga.
 
 **Firewall da Vercel (14/12).** Desde cerca de 09:02 UTC, as chamadas que saem dos contêineres das sessões, do ERP e
 do Interos, recebem o desafio do firewall (403, `x-vercel-mitigated: challenge`), até na loja. As chamadas da
