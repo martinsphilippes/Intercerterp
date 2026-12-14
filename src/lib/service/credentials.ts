@@ -23,6 +23,8 @@ import crypto from "node:crypto";
  *    gravações (`X-Interos-Signature`), ou uma lista de nomes durante a troca do segredo (vale qualquer um deles).
  *  - Rotação sem parada: cadastre a credencial nova (outro id) junto com a antiga, troque no Interos e só então remova
  *    a antiga; o segredo de assinatura troca do mesmo jeito (lista com os dois nomes).
+ *  - Variável adicional `INTEROS_CREDENCIAIS_EXTRA` (opcional, mesmo formato): credencial nova sem reescrever a
+ *    principal (rotação com sobreposição, credencial temporária). Um id repetido vale só na primeira variável.
  * Gerador: `node scripts/interos/credencial.mjs <id> <escopo> [escopo...]` (mostra o segredo uma única vez).
  */
 
@@ -93,20 +95,42 @@ function normalize(raw: any): CredentialDef | null {
   return { id, nome: String(raw.nome ?? id).slice(0, 120), escopos, familia, empresas, assinatura, hash };
 }
 
-function loadDefs(): CredentialDef[] {
-  if (override) return override;
-  const raw = process.env.INTEROS_CREDENCIAIS;
+/**
+ * Variáveis do registro, na ordem de precedência. A adicional (`INTEROS_CREDENCIAIS_EXTRA`, mesmo formato) cadastra uma
+ * credencial nova sem reescrever a principal — o valor de uma variável sensível não volta para leitura, então acrescentar
+ * na principal exige conhecer todos os hashes. Serve para a rotação com sobreposição e para credenciais temporárias.
+ */
+export const CREDENTIAL_ENV_VARS = ["INTEROS_CREDENCIAIS", "INTEROS_CREDENCIAIS_EXTRA"] as const;
+
+function parseEnvVar(name: string): CredentialDef[] {
+  const raw = process.env[name];
   if (!raw?.trim()) return [];
   try {
     const parsed = JSON.parse(raw);
     const list = (Array.isArray(parsed) ? parsed : [parsed]).map(normalize);
     const ok = list.filter((d): d is CredentialDef => Boolean(d));
-    if (ok.length !== list.length) console.warn(`[servico] ${list.length - ok.length} credencial(is) de INTEROS_CREDENCIAIS ignorada(s): id, escopos (de uma só família), empresas, assinatura ou hash inválidos.`);
+    if (ok.length !== list.length) console.warn(`[servico] ${list.length - ok.length} credencial(is) de ${name} ignorada(s): id, escopos (de uma só família), empresas, assinatura ou hash inválidos.`);
     return ok;
   } catch {
-    console.warn("[servico] INTEROS_CREDENCIAIS não é um JSON válido: a interface de serviço recusa todas as chamadas.");
+    console.warn(`[servico] ${name} não é um JSON válido: nenhuma credencial desta variável é aceita.`);
     return [];
   }
+}
+
+function loadDefs(): CredentialDef[] {
+  if (override) return override;
+  const defs: CredentialDef[] = [];
+  for (const name of CREDENTIAL_ENV_VARS) {
+    for (const d of parseEnvVar(name)) {
+      // id repetido: vale o primeiro cadastrado (a principal vem antes) — a adicional não redefine uma credencial existente
+      if (defs.some((x) => x.id === d.id)) {
+        console.warn(`[servico] credencial "${d.id}" repetida em ${name}: vale a primeira cadastrada.`);
+        continue;
+      }
+      defs.push(d);
+    }
+  }
+  return defs;
 }
 
 /** Há alguma credencial configurada (sem isso a interface de serviço responde 503 com a explicação). */

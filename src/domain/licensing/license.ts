@@ -6,7 +6,7 @@ import { loadCompanyModules } from "@/lib/modules/access";
 import { MODULE_MAP } from "@/lib/modules/catalog";
 import { applyChanges, companyOrThrow, simulateChanges, VersionConflictError, type ModuleChange, type Simulation } from "../modules/changes";
 import { takeBaseline } from "../modules/baseline";
-import { desiredByUnit, licenseSnapshotSchema, resolveCode, resolveDisplays, unitByCode, unitByV1Key, type DisplayMode, type ItemIssue, type LicenseSnapshot } from "./effective";
+import { companyCap, desiredByUnit, licenseSnapshotSchema, resolveCode, resolveDisplays, unitByCode, unitByV1Key, type DisplayMode, type ItemIssue, type LicenseSnapshot } from "./effective";
 import { emitInterosEvent } from "./events";
 import { UNITS_V2 } from "@/lib/modules/units-v2.generated";
 
@@ -348,6 +348,11 @@ async function recordHistory(store: Store, id: string, companyId: string, snapsh
 /**
  * Manutenção local (rotina diária e sob demanda): reaplica o retrato vigente no instante atual — fim de teste e
  * carência, agendamentos de ativação/suspensão e fim de vigência acontecem sem depender do Interos.
+ *
+ * Transição é o que muda para o cliente: uma unidade liga ou desliga (`changes`); ou, no instante devido, uma unidade
+ * muda de estado ou de aviso sem ligar nem desligar (`units`: o teste que vence e entra na carência), ou a empresa
+ * muda de estado ou de aviso (`companyNotice`: vigência ou teste da empresa vencidos). Cada transição manda
+ * `license.transition` e entra no histórico da licença. A rotina diária sem nada vencido não manda nada.
  */
 export async function maintainLicense(store: Store, companyId: string, now = new Date()) {
   const first = await store.get("company_licenses", licenseId(companyId));
@@ -358,20 +363,33 @@ export async function maintainLicense(store: Store, companyId: string, now = new
     if (!lic?.snapshot || !(lic.licenseVersion > 0)) return { skipped: "no_license" };
     const snapshot = lic.snapshot as LicenseSnapshot;
     const plan = await planLicense(store, companyId, { ...snapshot, controlMode: null }, now);
+    // venceu um instante desde a última aplicação? (relido na trava: quem chegou depois de outra manutenção não repete)
+    const due = Boolean(lic.nextTransitionAt) && Date.parse(lic.nextTransitionAt) <= now.getTime();
+    // unidades com estado, aviso ou acesso diferente do gravado, já com o estado novo
+    const before = (lic.effective ?? {}) as LicensePlan["effective"];
+    const units = Object.entries(plan.effective)
+      .filter(([key, e]) => before[key] && (before[key].on !== e.on || before[key].state !== e.state || (before[key].notice ?? null) !== (e.notice ?? null)))
+      .map(([key, e]) => ({ code: e.unit, module: key, on: e.on, state: e.state, notice: e.notice ?? null }));
+    // estado e aviso da empresa antes do instante: não são gravados, mas não mudam entre a última aplicação e o
+    // próximo instante devido (é como nextTransitionAt é calculado); basta calculá-los 1 ms antes dele
+    const prevCap = due ? companyCap(snapshot, new Date(Date.parse(lic.nextTransitionAt) - 1)) : null;
+    const companyChanged = Boolean(prevCap) && (prevCap!.state !== plan.companyState || (prevCap!.notice ?? null) !== (plan.companyNotice ?? null));
+    const transitioned = plan.changes.length > 0 || (due && (units.length > 0 || companyChanged));
     let runtimeVersion: number | null = null;
     if (plan.changes.length) {
       // transição local: desligar uma unidade leva junto os dependentes (cascata), registrada como "system"
       const r = await applyChanges(store, { companyId, changes: plan.changes, cascade: true }, { actor: "rotina de licença", actorType: "system", reason: `Transição local da licença v${snapshot.licenseVersion} (${plan.companyState})` });
       runtimeVersion = r.version;
-      // cada mudança com o código comercial da unidade (07.01) além da chave interna (vendas.pdv)
-      await emitInterosEvent(store, companyId, "license.transition", { licenseVersion: snapshot.licenseVersion, changes: plan.changes.map(changeWithCode), companyState: plan.companyState });
     }
+    // cada mudança com o código comercial da unidade (07.01) além da chave interna (vendas.pdv)
+    const transition = transitioned
+      ? { licenseVersion: snapshot.licenseVersion, companyState: plan.companyState, companyNotice: plan.companyNotice ?? null, changes: plan.changes.map(changeWithCode), units }
+      : null;
+    if (transition) await emitInterosEvent(store, companyId, "license.transition", transition);
     // transição local registrada no histórico da licença (o Interos acompanha pelo GET .../license/history)
-    const transitions = plan.changes.length
-      ? [...(((lic.transitions as unknown[]) ?? []) as unknown[]), { at: now.toISOString(), licenseVersion: snapshot.licenseVersion, companyState: plan.companyState, changes: plan.changes.map(changeWithCode), runtimeVersion }].slice(-100)
-      : undefined;
+    const transitions = transition ? [...(((lic.transitions as unknown[]) ?? []) as unknown[]), { at: now.toISOString(), ...transition, runtimeVersion }].slice(-100) : undefined;
     await store.update("company_licenses", lic.id, { effective: plan.effective, nextTransitionAt: plan.nextTransitionAt, preservedAccess: plan.preservedAccess, ...(transitions ? { transitions } : {}), ...(runtimeVersion ? { appliedRuntimeVersion: runtimeVersion } : {}) });
-    return { changes: plan.changes.length, companyState: plan.companyState, nextTransitionAt: plan.nextTransitionAt };
+    return { changes: plan.changes.length, units: transition ? units.length : 0, companyState: plan.companyState, nextTransitionAt: plan.nextTransitionAt };
   });
 }
 

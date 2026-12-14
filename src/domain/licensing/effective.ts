@@ -161,6 +161,9 @@ const noticeDate = (iso: string) => {
   return `${d}/${m}/${y}`;
 };
 const DAY = 86400000;
+/** Ordem cronológica de instantes ISO. A ordem do texto erra com fusos diferentes: "…16T23:59:59-03:00" (17, 02:59Z)
+ * viria antes de "…17T01:00:00Z", que é mais cedo. */
+const byInstant = (a: string, b: string) => Date.parse(a) - Date.parse(b);
 
 /** Estado efetivo de um item (sem o limite da empresa). */
 export function itemEffective(item: { state: ItemState; until?: string | null; effectiveAt?: string | null }, now: Date): Effective {
@@ -202,7 +205,7 @@ export function companyCap(s: Pick<LicenseSnapshot, "commercialStatus" | "activa
     if (t <= Date.parse(graceEnd)) return { allowOn: true, state: base.state, notice: `Vigência encerrada em ${noticeDate(s.validUntil)} sem renovação recebida: carência até ${noticeDate(graceEnd)}, depois somente leitura.`, nextAt: graceEnd };
     return { allowOn: false, state: "read_only", notice: "Vigência encerrada sem renovação: somente leitura." };
   }
-  const next = [base.nextAt, s.validUntil].filter(Boolean).sort()[0] ?? null;
+  const next = [base.nextAt, s.validUntil].filter((x): x is string => Boolean(x)).sort(byInstant)[0] ?? null;
   return { allowOn: true, state: base.state, notice: base.notice, nextAt: next };
 }
 
@@ -225,7 +228,7 @@ export function desiredByUnit(snapshot: LicenseSnapshot, now: Date): { desired: 
       if (!prev || (!prev.on && capped.on)) desired.set(u, { ...capped, config: it.config ?? prev?.config ?? null });
     }
   }
-  const nextAt = nexts.filter((x) => Date.parse(x) > now.getTime()).sort()[0] ?? null;
+  const nextAt = nexts.filter((x) => Date.parse(x) > now.getTime()).sort(byInstant)[0] ?? null;
   return { desired, issues, nextAt, cap };
 }
 

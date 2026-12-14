@@ -32,19 +32,48 @@ export interface V2Request {
 }
 
 export async function handle(req: Request, scope: InterosScope, fn: (r: V2Request) => Promise<Response>): Promise<Response> {
+  const started = Date.now();
   const requestId = req.headers.get("x-request-id")?.slice(0, 80) || crypto.randomUUID();
   const auth = authenticateInteros(req.headers.get("authorization"), scope);
-  if (!auth.ok) return fail(auth.status, auth.code, auth.message, requestId);
+  if (!auth.ok) {
+    logCall(req, auth.status, auth.code, null, requestId, started);
+    return fail(auth.status, auth.code, auth.message, requestId);
+  }
   // avisos do ERP que falharam: nova tentativa a cada consulta do Interos (fora do tempo da resposta)
   retryDueEventsSoon();
+  let res: Response;
+  let code: string | null = null;
   try {
     await ensureBootstrap();
-    return await fn({ client: auth.client, store: unscoped(getStore()), requestId });
+    res = await fn({ client: auth.client, store: unscoped(getStore()), requestId });
   } catch (e: any) {
-    if (e instanceof BusinessError) return fail(STATUS[e.code] ?? 422, e.code, e.message, requestId, e.details);
-    console.error("[interos v2] erro inesperado", e);
-    return fail(500, "internal_error", "Erro interno no ERP. Reenvie o mesmo evento (mesmo X-Interos-Event-Id).", requestId);
+    if (e instanceof BusinessError) {
+      code = e.code;
+      res = fail(STATUS[e.code] ?? 422, e.code, e.message, requestId, e.details);
+    } else {
+      console.error("[interos v2] erro inesperado", e);
+      code = "internal_error";
+      res = fail(500, "internal_error", "Erro interno no ERP. Reenvie o mesmo evento (mesmo X-Interos-Event-Id).", requestId);
+    }
   }
+  logCall(req, res.status, code, auth.client.id, requestId, started);
+  return res;
+}
+
+/**
+ * Uma linha por chamada v2 nos logs da Vercel, como já fazem as rotas v1 (`src/lib/service/http.ts`): método, rota,
+ * credencial, status, código da recusa, X-Interos-Event-Id, requestId e duração. Nunca o corpo, o token ou a
+ * assinatura. É a única marca de uma recusa de autenticação ou de assinatura do lado do ERP: ela não grava nada no banco.
+ */
+function logCall(req: Request, status: number, code: string | null, client: string | null, requestId: string, started: number) {
+  let rota = "";
+  try {
+    rota = new URL(req.url).pathname;
+  } catch {
+    /* sem rota */
+  }
+  const evento = req.headers.get("x-interos-event-id")?.trim().slice(0, 200) || null;
+  console.info(JSON.stringify({ servico: "interos.v2", metodo: req.method, rota, cliente: client, status, codigo: code, evento, requestId, ms: Date.now() - started }));
 }
 
 /** Empresa da rota: formato válido e alcançada pela credencial (lista `empresas`: senão 403; sem lista, ligada ao Interos: senão 404). */

@@ -282,6 +282,30 @@ describe("assinatura das gravações e rotação sem parada", () => {
     expect((await none.json()).error.code).toBe("signature_required");
   });
 
+  it("cada chamada v2 deixa uma linha de log sem segredo: token errado, 401 signature_invalid e o reenvio com o mesmo Event-Id", async () => {
+    const spy = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      const body = JSON.stringify({ licenseVersion: "x" });
+      const id = evt();
+      await put(`interos-licencas.${S("z")}`, body, { "x-interos-signature": signBody(SIGN_NEW, body), "x-interos-event-id": id });
+      await put(LIC, body, { "x-interos-signature": signBody("c".repeat(40), body), "x-interos-event-id": id, "x-request-id": "erp-teste-log" });
+      await put(LIC, body, { "x-interos-signature": signBody(SIGN_NEW, body), "x-interos-event-id": id });
+      const raw = spy.mock.calls.map((c) => String(c[0])).filter((l) => l.includes('"servico":"interos.v2"'));
+      const lines = raw.map((l) => JSON.parse(l));
+      expect(lines).toEqual([
+        expect.objectContaining({ metodo: "PUT", rota: "/x", cliente: null, status: 401, codigo: "unauthenticated", evento: id }),
+        expect.objectContaining({ metodo: "PUT", rota: "/x", cliente: "interos-licencas", status: 401, codigo: "signature_invalid", evento: id, requestId: "erp-teste-log" }),
+        expect.objectContaining({ metodo: "PUT", rota: "/x", cliente: "interos-licencas", evento: id }),
+      ]);
+      // o reenvio passa da assinatura (o corpo é que é inválido)
+      expect(lines[2].status).not.toBe(401);
+      expect(typeof lines[2].ms).toBe("number");
+      for (const secret of [S("z"), S("l"), SIGN_NEW, "c".repeat(40)]) expect(raw.join("\n")).not.toContain(secret);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("credencial antiga e nova valem ao mesmo tempo; retirar a antiga não afeta a nova", async () => {
     const body = JSON.stringify({ licenseVersion: "x" });
     for (const t of [LIC, LIC_NOVA]) expect((await put(t, body, { "x-interos-signature": signBody(SIGN_NEW, body), "x-interos-event-id": evt() })).status).not.toBe(401);
@@ -312,5 +336,76 @@ describe("assinatura das gravações e rotação sem parada", () => {
     expect(certa.status).not.toBe(401);
     // leitura não exige assinatura
     expect((await prov("GET", `/empresas/${beta}`, "empresas/[idEmpresa]", PROV_ASSINADA, { params: { idEmpresa: beta } })).status).toBe(200);
+  });
+});
+
+describe("variável adicional (`INTEROS_CREDENCIAIS_EXTRA`): credencial nova sem reescrever a principal", () => {
+  const hash = (segredo: string) => `sha256:${crypto.createHash("sha256").update(segredo, "utf8").digest("hex")}`;
+  const TEMP = `interos-prov-temp.${S("x")}`;
+  const PROV_ESCOPOS = ["provisionamento:leitura", "provisionamento:escrita"];
+  let delta: string;
+
+  beforeAll(async () => {
+    // empresa própria: as anteriores podem ter sido suspensas pelos testes de assinatura
+    delta = (await createCompanyWithDefaults(store, { name: "Delta Reserva Ltda", cnpj: "73190524000166", key: "cred-delta" })).company.id;
+    await store.update("companies", delta, { interosAccountId: "acc-cred-delta" });
+  });
+
+  afterEach(() => {
+    delete process.env.INTEROS_CREDENCIAIS;
+    delete process.env.INTEROS_CREDENCIAIS_EXTRA;
+  });
+
+  function fromEnv(extra: unknown) {
+    setServiceCredentials(null);
+    process.env.INTEROS_CREDENCIAIS = JSON.stringify([{ id: "interos-prov", escopos: PROV_ESCOPOS, hash: hash(S("p")) }]);
+    process.env.INTEROS_CREDENCIAIS_EXTRA = typeof extra === "string" ? extra : JSON.stringify(extra);
+  }
+
+  it("vale junto com a principal, só nas empresas da lista, e convida um administrador novo; id repetido não redefine a principal", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      fromEnv([
+        { id: "interos-prov-temp", escopos: PROV_ESCOPOS, hash: hash(S("x")), empresas: [delta] },
+        { id: "interos-prov", escopos: PROV_ESCOPOS, hash: hash(S("z")) },
+      ]);
+      expect((await prov("GET", "/status", "status", PROV)).status).toBe(200);
+      expect((await prov("GET", "/status", "status", TEMP)).status).toBe(200);
+      // o segredo repetido da adicional não entra: a principal continua mandando no id
+      expect((await prov("GET", "/status", "status", `interos-prov.${S("z")}`)).status).toBe(401);
+      expect(warn.mock.calls.flat().join(" ")).toContain('"interos-prov" repetida em INTEROS_CREDENCIAIS_EXTRA');
+      // a temporária só alcança a empresa da lista
+      const fora = await prov("GET", `/empresas/${alfa}`, "empresas/[idEmpresa]", TEMP, { params: { idEmpresa: alfa } });
+      expect(fora.status).toBe(403);
+      expect(fora.body.erro.codigo).toBe("empresa_nao_permitida");
+      // administrador novo com o link de ativação devolvido na primeira resposta (e só nela)
+      const body = { administrador: { nome: "Administradora de reserva", email: "reserva@delta-reserva.example" }, entregaConvite: "interos" };
+      const opts = { params: { idEmpresa: delta }, key: "k-temp-admin-0001", body };
+      const r = await prov("POST", `/empresas/${delta}/administradores`, "empresas/[idEmpresa]/administradores", TEMP, opts);
+      expect(r.status).toBe(201);
+      expect(r.body.convite.link).toMatch(/\/convite\/[0-9a-f]{48}$/);
+      const again = await prov("POST", `/empresas/${delta}/administradores`, "empresas/[idEmpresa]/administradores", TEMP, opts);
+      expect(again.body.convite.link).toBeNull();
+      expect(again.body.convite.linkRedigido).toBe(true);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("adicional com JSON inválido não derruba a principal; sem a adicional, a temporária deixa de valer", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      fromEnv("{ não é json");
+      expect((await prov("GET", "/status", "status", PROV)).status).toBe(200);
+      expect((await prov("GET", "/status", "status", TEMP)).status).toBe(401);
+      expect(warn.mock.calls.flat().join(" ")).toContain("INTEROS_CREDENCIAIS_EXTRA não é um JSON válido");
+      fromEnv([{ id: "interos-prov-temp", escopos: PROV_ESCOPOS, hash: hash(S("x")), empresas: [delta] }]);
+      expect((await prov("GET", "/status", "status", TEMP)).status).toBe(200);
+      delete process.env.INTEROS_CREDENCIAIS_EXTRA;
+      expect((await prov("GET", "/status", "status", TEMP)).status).toBe(401);
+      expect((await prov("GET", "/status", "status", PROV)).status).toBe(200);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
