@@ -601,6 +601,19 @@ e-mail é fictício e a publicação não mostra o link. Com o OK do titular:
 - publicação dpl_DG56vNwaTgdWQuT9rCxVqNksxE9D, no ar às 20:15:28 UTC, sem outra mudança;
 - `POST …/administradores` com `entregaConvite: "interos"`: 201 às 20:15:41 UTC, um administrador de reserva com convite
   de uso único. O link foi só para o Interos, que o repassou ao titular;
-- variável esvaziada às 20:17:13 UTC. A credencial deixa de valer na publicação do S1, que confere o 401.
+- variável esvaziada às 20:17:13 UTC. A credencial deixa de valer na publicação seguinte da prévia, que confere o 401;
+- o titular ativou o acesso na segunda tentativa, às 21:02 UTC. A primeira pegou o banco da prévia parado e recebeu
+  "O banco de dados não respondeu agora". A segunda achou o convite ainda válido: a primeira não chegou a ativar.
 
 Lição: guardar os logins da homologação no app Senhas logo na ativação.
+
+**Mudança de plano (13/12, 22:54 em Brasília).** O corte das 23:00 para a troca do segredo (S1 a S7) não cabia mais:
+- o cenário 3 passa para o envio do D+9, o que devolve 18.18. Nenhum segredo novo em 13/12;
+- os cenários 1, 2 e 4 seguem em 13/12, com a meta de aplicar o 4 antes de 00:00;
+- se o 4 não for aplicado até 23:55, o D passa para 14/12 e todas as datas andam um dia: D+1 em 15/12, D+2 em 16/12 e
+  D+9 em 23/12;
+- a publicação que tira a credencial temporária sai só depois do cenário 4, ou da remarcação, para não trocar a
+  publicação da prévia no meio dos envios. Ela não muda o código: leva só este roteiro.
+
+O banco da prévia fica parado quando ninguém o usa. A primeira leitura depois de um tempo parado pode estourar o tempo.
+O Interos mostra "Não foi possível ler esta empresa no ERP agora", e uma nova leitura resolve, sem efeito na licença.
