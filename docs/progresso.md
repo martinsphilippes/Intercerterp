@@ -258,4 +258,6 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
 - [x] Conferido no build de produção corrigido: a imagem é salva e aparece na página do produto, e um arquivo que não é
   imagem recebe a mensagem certa, sem produto gravado. Testes em `tests/copias-de-modulo.test.ts`: falham sem a
   correção e passam com ela. A bateria toda passa (107 arquivos, 1936 testes).
+- [x] Conferido na prévia da Vercel (`70b9d6f`), às 22:35 UTC: um produto de teste foi salvo com imagem, e a imagem
+  apareceu na página dele. Depois ele foi excluído. Nenhum erro ou aviso nos logs.
 - [ ] Publicar em produção, com o OK do titular.
