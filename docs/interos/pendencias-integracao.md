@@ -505,8 +505,9 @@ Combinado com o Interos em 12/12:
     carência até 21/12/2026." O ERP refez a simulação com essas datas em 13/12: muda só o deslocamento de um dia. Se
     o cenário 4 passar para outro dia, o Interos manda as novas datas antes do envio.
   - **D+2 simulado em 14/12.** O titular decidiu não esperar 15/12. O fim do teste da 10.17 foi trazido para 13/12,
-    às 23:59:59 (Brasília), e o D+2 aconteceu em 14/12. A carência agora vai até 20/12, e o D+9 é a primeira leitura
-    depois de 00:00 de 21/12. O registro está em "D+2 simulado (14/12)", abaixo da tabela de resultados.
+    às 23:59:59 (Brasília), e o D+2 aconteceu em 14/12. Com isso, a carência ia até 20/12, e o D+9 seria a primeira
+    leitura depois de 00:00 de 21/12. A pedido do titular, o D+9 também foi simulado em 14/12. Os registros estão em
+    "D+2 simulado (14/12)" e "D+9 simulado (14/12)", abaixo da tabela de resultados.
   - Ordem do D, conduzida pelo Interos: primeiro envio para a B (38 itens, só 03.13 e 05.06 ligando, com a simulação
     conferida antes); com o envio aplicado, o recebimento em rascunho (§11.2, item 3); depois os cenários 1, 2 e 3 e o
     início do 4, na ordem da §11.3.
@@ -568,8 +569,8 @@ Combinado com o Interos em 12/12:
 - **D+9 (22/12):** o desligamento do teste da 10.17, depois da carência. Depois dessa conferência, o Interos devolve a
   18.18, desligada desde o D+1, como ativa, para a B voltar ao estado de antes (proposta do Interos em 12/12, de acordo
   o ERP). Até lá, nenhum outro envio para a B (§11.3, cenário 4).
-  - Em 14/12, a 18.18 já voltou ativa no envio da v6 (cenário 3, S6). Com a simulação do D+2, o D+9 passou para
-    21/12 e ficou só com o desligamento da 10.17.
+  - Em 14/12, a 18.18 já voltou ativa no envio da v6 (cenário 3, S6), e o D+9 ficou só com o desligamento da 10.17.
+    Ele também foi simulado em 14/12 (veja "D+9 simulado (14/12)", abaixo da tabela).
 - A instância do Interos fica no ar até a verificação do D+9 e, se ela falhar, até a repetição.
 
 A transição entra na primeira leitura da B depois do instante devido: a abertura da aba pelo Interos, uma tela do ERP
@@ -598,6 +599,9 @@ formato da §10.
 | D+1 (14/12) | A leitura das 00:02 não aconteceu: a sessão do Interos reiniciou. A primeira leitura do dia foi a do Interos, pela aba, às 08:35:02 UTC. Ela aplicou o desligamento do 18.18. O `license.transition` chegou à instância às 08:35:03 UTC e foi processado na primeira tentativa (history "read"). Histórico da licença com 5 versões e 1 transição. No Interos, 18.18 desativado, sem divergência, e 18.38 e 21.04 "Inativo via 18.18". |
 | Cenário 3 (14/12, S1 a S7) | **S1:** segredo de assinatura novo, com o OK do titular, gravado às 09:10:34 UTC no ERP e às 09:10:36 UTC na instância. Prévia dpl_E4C48Ay5p24JNB9yHB5mN71s2nq2, com a linha de log v2, criada às 09:10:45 UTC, depois das duas trocas. **S2:** uma leitura pela aba passou, com GET license 200 no log. **S3:** o envio que religa 18.18 (alteração `1xHx36ZdEdrQZDp4NC8F`, licença v6) foi recusado às 09:18:06 UTC com 401 `signature_invalid`, em 2 ms. A recusa vem antes de o evento ser registrado: nada gravado, e a v5 continuou aplicada. **S5:** a instância foi republicada com o segredo novo. **S6:** "Tentar de novo" às 09:21:18 UTC, com o mesmo Event-Id, deu 201 (aplicada, v6), tratado como aplicação nova e não como repetição. **S7:** 18.18 ativo; nas contagens do Interos, a única diferença é o 18.18. |
 | D+2 simulado (14/12) | O fim do teste da 10.17 foi trazido para 13/12, às 23:59:59 (Brasília), com o OK do titular. A primeira leitura depois da troca, às 18:58:33 UTC, aplicou a carência numa única transição: `changes` vazio e a 10.17 em `units`, com "Teste vencido em 13/12/2026: carência até 20/12/2026.". A instância processou o `license.transition` às 18:58:35.766 UTC. A próxima mudança fica para 21/12, às 02:59:59 UTC. O novo "Atualizar", às 19:08 UTC, não criou transição, e a aba mostra a 10.17 "Em carência". Detalhes abaixo da tabela. |
+| D+9 simulado (14/12) | A pedido do titular, o fim da carência da 10.17 foi trazido para 13/12, às 23:59:59 (Brasília). A troca com guarda foi feita no banco da prévia às 16:19 (Brasília) e na cópia do Interos às 19:22:34 UTC. A leitura das 19:23:36 UTC desligou a 10.17 numa única transição: `changes` com o desligamento (histórico em leitura) e `units` com "Teste encerrado sem contratação.". A instância processou o `license.transition` às 19:23:37.265 UTC. Na aba, a 10.17 aparece "Desativado", e as ativas no ERP passaram de 40 para 39. Detalhes abaixo da tabela. |
+| Passo 5 (14/12) | Lista do histórico lida na instância às 16:26:50 (Brasília): "Tudo confere". São 6 versões recebidas, as 6 conferem e nenhuma diverge. São 3 transições, as 3 com o aviso recebido. |
+| Aceite | Dado pelo titular em 14/12/2026, às 16:29 (Brasília), na sessão do ERP. |
 
 **D+2 simulado (14/12).** O Interos propôs, e o titular aprovou, simular em 14/12 o fim do teste da 10.17 em 13/12, às
 23:59:59 (Brasília), em vez de esperar 15/12.
@@ -648,6 +652,46 @@ Achados, para depois da rodada:
   empresas com algo vencido (`applyDueTransitionsForAll`) compara esse valor como texto. Com fuso negativo, isso só
   pode antecipar uma leitura sem efeito, nunca atrasar uma. A correção é gravar sempre em UTC.
 
+**D+9 simulado (14/12).** O titular pediu para terminar a rodada no mesmo dia, sem esperar 21/12. A carência tem 7 dias
+no código, então o D+9 em 14/12 exige um `until` da 10.17 sete dias antes. O Interos concordou com os valores e com a
+ordem às 19:21 UTC.
+- **A troca no ERP.** Às 16:19 (Brasília), o titular rodou no console do Neon um `UPDATE` com guarda. Ele só valia com
+  a licença v6, o `nextTransitionAt` em `2026-12-21T02:59:59.000Z` e a 10.17 em teste até 13/12. O comando alterou
+  uma linha:
+  - o `until` da 10.17 passou para `2026-12-06T23:59:59-03:00`;
+  - o `nextTransitionAt` passou para `2026-12-14T02:59:59.000Z`, o fim da carência, já vencido.
+
+  O ensaio no PGlite, feito antes, deu o mesmo resultado da leitura real.
+- **A troca no Interos.** A cópia do Interos recebeu a mesma troca às 19:22:34 UTC, com guarda no `until` anterior e
+  antes da leitura.
+- **A leitura.** Saíram duas `GET v2 license` ao mesmo tempo, às 19:23:36 UTC, as duas com 200 (em 211 e 133 ms), na
+  prévia dpl_42MVfux5ti62NJak4JPjGYHC8gDT. A primeira aplicou a transição. Os logs não mostram nenhum aviso de falha.
+- **O aviso.** O `license.transition` saiu às 19:23:36.909 UTC, e a instância o processou às 19:23:37.265 UTC, na
+  primeira tentativa. O conteúdo:
+  - `changes`: 10.17 (`relatorios.curva_abc`), desligar, com o histórico em leitura;
+  - `units`: 10.17 desligada, `suspended`, "Teste encerrado sem contratação.";
+  - a empresa ativa.
+- **A tela** (lido às 16:24 em Brasília):
+  - 10.17 "Desativado", com o aviso;
+  - "38 contratadas · 39 ativas no ERP · 37 configuradas";
+  - Gestão de estoque com "5/6 ativos".
+- **O banco do ERP.** A lista do passo 5 lê as transições do banco do ERP e mostra 3, uma por instante. A queda das
+  ativas confirma a mudança de execução. Por isso, desta vez, o titular não precisou rodar a consulta no Neon.
+- **O estado final da B.** A 10.17 está desligada, com o teste encerrado sem contratação, que é o fim esperado do
+  cenário 4.
+
+**Passo 5 e aceite (14/12).** A lista do histórico, lida na instância às 16:26:50 (Brasília), saiu "Tudo confere":
+- 6 versões recebidas, e as 6 conferem;
+- 3 transições, as 3 com o aviso recebido. Em Brasília: D+1 às 05:35:02, D+2 às 15:58:33 e D+9 às 16:23:36.
+
+O banco da instância bate com a lista. O titular deu o aceite da homologação na sessão do ERP, em 14/12/2026, às 16:29
+(Brasília).
+
+Próximos passos, cada um com o OK do titular:
+1. Publicar em produção o código homologado, que ainda está só na branch, junto com a publicação do Interos.
+2. Desmontar a homologação: segredos e instância.
+3. Fazer as melhorias anotadas.
+
 **Firewall da Vercel (14/12).** Desde cerca de 09:02 UTC, as chamadas que saem dos contêineres das sessões, do ERP e
 do Interos, recebem o desafio do firewall (403, `x-vercel-mitigated: challenge`), até na loja. As chamadas da
 instância passam. Isso não afeta a homologação, só os testes feitos dos contêineres. As conferências do ERP passam a
@@ -657,8 +701,8 @@ ser pelos logs da Vercel.
 Na homologação, cada transição entra na primeira leitura depois do instante devido. O D+2 e o D+9 seguem como o D+1:
 ninguém abre a B antes, e o Interos lê pela aba depois de 00:00 de 15/12 (10.17 em carência) e de 22/12 (fim da
 carência). A rotina diária fica coberta pelo teste automático (§11.4) e pelo mesmo mecanismo que o D+1 prova. O retrato
-aceita datas vencidas: cada item é decidido pelo instante da leitura (`itemEffective`). Em 14/12, o D+2 foi
-simulado e o D+9 passou para 21/12 (veja "D+2 simulado (14/12)").
+aceita datas vencidas: cada item é decidido pelo instante da leitura (`itemEffective`). Em 14/12, o D+2 e o
+D+9 foram simulados (veja "D+2 simulado (14/12)" e "D+9 simulado (14/12)").
 
 Achado do cenário 2, para depois da rodada: a simulação chama a 03.13 pelo nome do catálogo interno ("CT-e de frete
 (entrada)"). No catálogo 2.0.0 ela é "Importação de CT-e recebido". As respostas v2 devem usar os nomes do 2.0.0.
