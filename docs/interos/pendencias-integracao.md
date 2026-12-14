@@ -602,6 +602,7 @@ formato da §10.
 | D+9 simulado (14/12) | A pedido do titular, o fim da carência da 10.17 foi trazido para 13/12, às 23:59:59 (Brasília). A troca com guarda foi feita no banco da prévia às 16:19 (Brasília) e na cópia do Interos às 19:22:34 UTC. A leitura das 19:23:36 UTC desligou a 10.17 numa única transição: `changes` com o desligamento (histórico em leitura) e `units` com "Teste encerrado sem contratação.". A instância processou o `license.transition` às 19:23:37.265 UTC. Na aba, a 10.17 aparece "Desativado", e as ativas no ERP passaram de 40 para 39. Detalhes abaixo da tabela. |
 | Passo 5 (14/12) | Lista do histórico lida na instância às 16:26:50 (Brasília): "Tudo confere". São 6 versões recebidas, as 6 conferem e nenhuma diverge. São 3 transições, as 3 com o aviso recebido. |
 | Aceite | Dado pelo titular em 14/12/2026, às 16:29 (Brasília), na sessão do ERP. |
+| Desmontagem (14/12) | Feita em duas partes, cada uma com o OK do titular. **Interos:** a instância foi pausada às 19:31:42 UTC, e o banco dela ficou sem login às 19:31:48 UTC. Nada foi apagado. **ERP:** as 5 variáveis de homologação da prévia foram esvaziadas entre 16:38 e 16:39 (Brasília), cada uma pelo seu identificador. As variáveis da produção não foram tocadas. Detalhes abaixo da tabela. |
 
 **D+2 simulado (14/12).** O Interos propôs, e o titular aprovou, simular em 14/12 o fim do teste da 10.17 em 13/12, às
 23:59:59 (Brasília), em vez de esperar 15/12.
@@ -689,8 +690,31 @@ O banco da instância bate com a lista. O titular deu o aceite da homologação 
 
 Próximos passos, cada um com o OK do titular:
 1. Publicar em produção o código homologado, que ainda está só na branch, junto com a publicação do Interos.
-2. Desmontar a homologação: segredos e instância.
+2. Desmontar a homologação: segredos e instância. Feito em 14/12 (veja "Desmontagem (14/12)", logo abaixo).
 3. Fazer as melhorias anotadas.
+
+**Desmontagem (14/12).** Foi feita em duas partes, cada uma com o OK do titular.
+- **Parte 1, no Interos.** A instância de teste (`interos-hml`) foi pausada por volta de 19:31:42 UTC e está fora do
+  ar. O usuário do banco dela ficou sem login às 19:31:48 UTC, sem nenhuma conexão aberta. Nada foi apagado.
+- **Parte 2, no ERP.** Entre 16:38 e 16:39 (Brasília), cinco variáveis da prévia foram esvaziadas, cada uma pelo seu
+  identificador:
+  - o registro das credenciais de teste (`INTEROS_CREDENCIAIS` da branch);
+  - o segredo de assinatura (`INTEROS_ASSINATURA_HML`);
+  - o segredo e o destino dos avisos (`INTEROS_OUTBOUND_SECRET` e `INTEROS_EVENTS_URL` da branch);
+  - o segredo antigo das prévias, de 27/11 (`INTEROS_OUTBOUND_SECRET` sem branch).
+
+  A variável adicional (`INTEROS_CREDENCIAIS_EXTRA`) já estava vazia desde 13/12.
+- **Por que esvaziar.** A ferramenta da Vercel disponível na sessão não apaga variáveis. Para o código, vazia vale o
+  mesmo que ausente: sem credencial, as APIs do Interos respondem 503 `integration_not_configured`, e os avisos ficam
+  na fila como `not_configured`.
+- **Notas e limpeza.** Cada variável ficou com uma nota da revogação e pode ser apagada depois, no painel. É preciso
+  cuidado, porque a produção tem variáveis com os mesmos nomes. As variáveis da produção não foram tocadas.
+- **Quando passa a valer.** A partir da publicação seguinte da prévia, disparada por este registro. Às 19:38:40 UTC,
+  antes da troca, a rota v2 do catálogo chamada sem credencial respondia 401 `unauthenticated`. Na publicação nova, a
+  resposta esperada é 503 `integration_not_configured`.
+- **Publicações antigas da prévia.** Elas guardam a configuração da época, porque a Vercel fixa as variáveis em cada
+  publicação. Os tokens de teste só existem na instância de teste do Interos, que está pausada. Esvaziar também as
+  cópias de lá fecha a revogação de vez.
 
 **Firewall da Vercel (14/12).** Desde cerca de 09:02 UTC, as chamadas que saem dos contêineres das sessões, do ERP e
 do Interos, recebem o desafio do firewall (403, `x-vercel-mitigated: challenge`), até na loja. As chamadas da
