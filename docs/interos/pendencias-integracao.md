@@ -591,6 +591,12 @@ formato da §10.
 | Cenário 4 | v5 às 02:25:37 UTC: 10.17 em teste até 14/12 23:59:59 e 18.18 com desligamento agendado para 14/12 00:00 (horários de Brasília). Aplicado pelo ERP. |
 | Cenário 3 | Remarcado para o envio do D+9, que devolve 18.18. Em 14/12, adiantado para o mesmo dia, junto com esse envio (S1 a S7). |
 | D+1 (14/12) | A leitura das 00:02 não aconteceu: a sessão do Interos reiniciou. A primeira leitura do dia foi a do Interos, pela aba, às 08:35:02 UTC. Ela aplicou o desligamento do 18.18. O `license.transition` chegou à instância às 08:35:03 UTC e foi processado na primeira tentativa (history "read"). Histórico da licença com 5 versões e 1 transição. No Interos, 18.18 desativado, sem divergência, e 18.38 e 21.04 "Inativo via 18.18". |
+| Cenário 3 (14/12, S1 a S7) | **S1:** segredo de assinatura novo, com o OK do titular, gravado às 09:10:34 UTC no ERP e às 09:10:36 UTC na instância. Prévia dpl_E4C48Ay5p24JNB9yHB5mN71s2nq2, com a linha de log v2, criada às 09:10:45 UTC, depois das duas trocas. **S2:** uma leitura pela aba passou, com GET license 200 no log. **S3:** o envio que religa 18.18 (alteração `1xHx36ZdEdrQZDp4NC8F`, licença v6) foi recusado às 09:18:06 UTC com 401 `signature_invalid`, em 2 ms. A recusa vem antes de o evento ser registrado: nada gravado, e a v5 continuou aplicada. **S5:** a instância foi republicada com o segredo novo. **S6:** "Tentar de novo" às 09:21:18 UTC, com o mesmo Event-Id, deu 201 (aplicada, v6), tratado como aplicação nova e não como repetição. **S7:** 18.18 ativo; nas contagens do Interos, a única diferença é o 18.18. |
+
+**Firewall da Vercel (14/12).** Desde cerca de 09:02 UTC, as chamadas que saem dos contêineres das sessões, do ERP e
+do Interos, recebem o desafio do firewall (403, `x-vercel-mitigated: challenge`), até na loja. As chamadas da
+instância passam. Isso não afeta a homologação, só os testes feitos dos contêineres. As conferências do ERP passam a
+ser pelos logs da Vercel.
 
 **Leituras dependentes do relógio.** A rotina diária das 05:47 só roda na produção do ERP, e a produção não alcança a B.
 Na homologação, cada transição entra na primeira leitura depois do instante devido. O D+2 e o D+9 seguem como o D+1:
