@@ -589,7 +589,14 @@ formato da §10.
 | Cenário 1 | O operador estava com a revisão aberta na v1 e confirmou depois da v2: envio barrado por `versao_mudou`, estado recarregado e seleção mantida. Reenvio: v3 às 02:12:36 UTC, 21.02 ligado, pedido em nome do operador. Aplicado pelo ERP. |
 | Cenário 2 | O operador pediu para desligar 05.06. A revisão mostrou a cascata para 03.13 e a simulação de encerramento da 05.06 com "Recebimentos em rascunho ou em conferência (1)". O pedido aguardou aprovação (02:16:02 UTC); o titular aprovou e saiu a v4 às 02:17:49 UTC. No contrato, 05.06 e 03.13 inativos; no ERP, 05.06 em encerramento. Aplicado pelo ERP. |
 | Cenário 4 | v5 às 02:25:37 UTC: 10.17 em teste até 14/12 23:59:59 e 18.18 com desligamento agendado para 14/12 00:00 (horários de Brasília). Aplicado pelo ERP. |
-| Cenário 3 | Remarcado para o envio do D+9, que devolve 18.18. |
+| Cenário 3 | Remarcado para o envio do D+9, que devolve 18.18. Em 14/12, adiantado para o mesmo dia, junto com esse envio (S1 a S7). |
+| D+1 (14/12) | A leitura das 00:02 não aconteceu: a sessão do Interos reiniciou. A primeira leitura do dia foi a do Interos, pela aba, às 08:35:02 UTC. Ela aplicou o desligamento do 18.18. O `license.transition` chegou à instância às 08:35:03 UTC e foi processado na primeira tentativa (history "read"). Histórico da licença com 5 versões e 1 transição. No Interos, 18.18 desativado, sem divergência, e 18.38 e 21.04 "Inativo via 18.18". |
+
+**Leituras dependentes do relógio.** A rotina diária das 05:47 só roda na produção do ERP, e a produção não alcança a B.
+Na homologação, cada transição entra na primeira leitura depois do instante devido. O D+2 e o D+9 seguem como o D+1:
+ninguém abre a B antes, e o Interos lê pela aba depois de 00:00 de 15/12 (10.17 em carência) e de 22/12 (fim da
+carência). A rotina diária fica coberta pelo teste automático (§11.4) e pelo mesmo mecanismo que o D+1 prova. O retrato
+aceita datas vencidas: cada item é decidido pelo instante da leitura (`itemEffective`).
 
 Achado do cenário 2, para depois da rodada: a simulação chama a 03.13 pelo nome do catálogo interno ("CT-e de frete
 (entrada)"). No catálogo 2.0.0 ela é "Importação de CT-e recebido". As respostas v2 devem usar os nomes do 2.0.0.
