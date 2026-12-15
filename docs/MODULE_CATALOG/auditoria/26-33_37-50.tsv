@@ -168,8 +168,8 @@
 39.12	NAO	-	Inexistente (grep sem ocorrência)
 39.13	NAO	-	sem bloqueio/quarentena
 39.14	PARC	src/domain/lots.ts:54	lote rastreável na venda; sem fluxo de recall estoque.lotes
-40.01	PLAN	docs/evolucao/04-ausentes.md:59	CAD-04 veículos; placa digitada na NF-e
-40.02	NAO	-	Inexistente (grep sem ocorrência)
+40.01	EXT	src/domain/transport/fleet.ts:1	Cadastro mínimo de veículos (tração e reboques) para o MDF-e [fiscal.mdfe_carga_propria]
+40.02	EXT	src/domain/transport/fleet.ts:1	Cadastro mínimo de motoristas (nome e CPF) para o MDF-e [fiscal.mdfe_carga_propria]
 40.03	NAO	-	Inexistente (grep sem ocorrência)
 40.04	NAO	-	Inexistente (grep sem ocorrência)
 40.05	NAO	-	Inexistente (grep sem ocorrência)

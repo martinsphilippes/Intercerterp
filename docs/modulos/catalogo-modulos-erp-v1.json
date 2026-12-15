@@ -3173,6 +3173,7 @@
         ],
         "dependents": [
           "ecommerce.loja",
+          "fiscal.mdfe_carga_propria",
           "ecommerce.promocoes",
           "ecommerce.banco",
           "ecommerce.canais",
@@ -4171,6 +4172,67 @@
       "notes": null
     },
     {
+      "key": "fiscal.mdfe_carga_propria",
+      "name": "MDF-e — carga própria",
+      "description": "Manifesto (MDF-e 3.00b) da carga própria no caminhão da empresa: montado a partir das NF-e autorizadas, com encerramento, cancelamento e inclusão de motorista; cadastros mínimos de veículos e motoristas. Simulação e SEFAZ direto (SVRS) só em homologação até o teste real.",
+      "family": "fiscal",
+      "version": "1.0.0",
+      "classification": "commercial",
+      "availability": "available",
+      "existing": "exists",
+      "companyKinds": [
+        "retail"
+      ],
+      "parent": null,
+      "dependencies": {
+        "required": [
+          "fiscal.nfe"
+        ],
+        "requiredAnyOf": [],
+        "transitive": [
+          "fiscal.nfe"
+        ],
+        "technicalComponents": [
+          "tec.fiscal"
+        ],
+        "dependents": []
+      },
+      "optionalIntegrations": [],
+      "configurationPrerequisites": [
+        {
+          "key": "fiscal.config",
+          "description": "Emitente (IE, endereço com município IBGE) e, para SEFAZ direto, certificado A1"
+        }
+      ],
+      "surfaces": {
+        "routes": [
+          "/transporte"
+        ],
+        "routines": [
+          "mdfe.open_alert"
+        ],
+        "permissions": [
+          "transport.manage",
+          "mdfe.issue",
+          "mdfe.cancel",
+          "mdfe.configure"
+        ]
+      },
+      "deactivation": {
+        "mode": "immediate",
+        "afterOff": "read_history",
+        "historyActions": [
+          "closeMdfeAction",
+          "cancelMdfeAction",
+          "consultMdfeAction"
+        ],
+        "obligations": [
+          "Manifestos autorizados continuam visíveis; o encerramento, a consulta e o cancelamento dentro do prazo continuam permitidos."
+        ]
+      },
+      "notes": null
+    },
+    {
       "key": "vendas.pdv_offline",
       "name": "PDV em contingência offline",
       "description": "Venda no caixa sem internet por até 24 horas: pacote do terminal guardado no aparelho, fila de vendas com chave de idempotência e sincronização automática; o que não bater com a regra do PDV vira pendência para o gerente. Filial com NFC-e real fica bloqueada até a contingência off-line da NFC-e.",
@@ -4770,6 +4832,38 @@
       "classification": "permission",
       "governedBy": [
         "vendas.pdv_offline"
+      ]
+    },
+    {
+      "key": "transport.manage",
+      "label": "Transporte: cadastrar, alterar e desativar veículos e motoristas",
+      "classification": "permission",
+      "governedBy": [
+        "fiscal.mdfe_carga_propria"
+      ]
+    },
+    {
+      "key": "mdfe.issue",
+      "label": "MDF-e: montar, emitir, encerrar e incluir motorista",
+      "classification": "permission",
+      "governedBy": [
+        "fiscal.mdfe_carga_propria"
+      ]
+    },
+    {
+      "key": "mdfe.cancel",
+      "label": "MDF-e: cancelar manifesto autorizado (até 24 h)",
+      "classification": "permission",
+      "governedBy": [
+        "fiscal.mdfe_carga_propria"
+      ]
+    },
+    {
+      "key": "mdfe.configure",
+      "label": "MDF-e: escolher Simulação ou SEFAZ direto e a série na filial",
+      "classification": "permission",
+      "governedBy": [
+        "fiscal.mdfe_carga_propria"
       ]
     }
   ],

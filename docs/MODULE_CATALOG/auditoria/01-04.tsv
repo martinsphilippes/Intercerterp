@@ -63,7 +63,7 @@
 04.02	EXT	src/domain/fiscal/service.ts:1114; tests/fiscal.test.ts	NFC-e do PDV com QR Code; falta CSC/token [fiscal.nfce]
 04.03	EXT	src/domain/fiscal/service.ts:2036; src/domain/fiscal/providers.ts:105	NFS-e municipal e nacional via Focus [fiscal.nfse]
 04.04	NAO	-	Só CT-e de entrada; sem emissão
-04.05	PLAN	src/lib/modules/catalog.ts:629; docs/evolucao/04-ausentes.md:138	MDF-e planejado [fiscal.mdfe]
+04.05	EXT	src/domain/transport/mdfe.ts:1; src/domain/transport/mdfe-xml.ts:1; src/domain/transport/mdfe-provider.ts:1	MDF-e 3.00b carga própria (rodoviário): Simulação e SEFAZ direto SVRS só homologação; produção após teste real [fiscal.mdfe_carga_propria]
 04.06	EXT	src/domain/fiscal/service.ts:1153; src/domain/fiscal/nfe.ts:313; src/domain/supplier-returns.ts:209	Devoluções prontas; autorização via Focus [fiscal.nfe]
 04.07	EXT	src/domain/fiscal/nfe.ts:256; src/domain/fiscal/service.ts:238	NF-e de transferência entre filiais [fiscal.nfe]
 04.08	PARC	src/domain/fiscal/tax-complete-codes.ts:171; src/app/(app)/fiscal/nfe/nova/nfe-wizard.tsx:417	Remessa só por NF-e manual [fiscal.nfe]
@@ -81,7 +81,7 @@
 04.20	OP	src/domain/fiscal/reports.ts:312; src/domain/help-content.ts:49	Relatório de rejeições e rotina fiscal.stuck [tec.fiscal]
 04.21	EXT	src/domain/fiscal/service.ts:1653; src/domain/fiscal/providers.ts:132	Consulta de situação via Focus [tec.fiscal]
 04.22	OP	src/app/(app)/fiscal/_components/print-docs.tsx:40; src/app/(app)/fiscal/_components/print-page.tsx:26	DANFE, DANFCE e DANFSE locais [tec.fiscal]
-04.23	PLAN	docs/evolucao/04-ausentes.md:138	Encerramento de MDF-e planejado [fiscal.mdfe]
+04.23	EXT	src/domain/transport/mdfe.ts:1	Encerramento (110112), cancelamento e inclusão de condutor; depende da SEFAZ [fiscal.mdfe_carga_propria]
 04.24	OP	src/domain/fiscal/service.ts:1043; src/lib/db/schema.ts:888	Eventos de cada documento [tec.fiscal]
 04.25	OP	src/domain/fiscal/config.ts:72; src/domain/fiscal/config.ts:90; src/domain/fiscal/service.ts:195	Série e próximo número por filial/modelo [tec.fiscal]
 04.26	OP	src/domain/fiscal/service.ts:1685; src/domain/fiscal/nfe.ts:527	Retransmissão unitária e em lote [tec.fiscal]

@@ -1,10 +1,10 @@
-# Catálogo de módulos v2 (2.2.0-proposta)
+# Catálogo de módulos v2 (2.3.0-proposta)
 
 > Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Proposta 2.2.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização. Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
 
 | Módulos | Submódulos | Recursos | Operacionais | Parciais | Dependentes de integração | Futuros | Unidades comerciais | Aliases |
 |---|---|---|---|---|---|---|---|---|
-| 53 | 1019 | 0 | 322 | 220 | 33 | 444 | 69 | 37 |
+| 53 | 1019 | 0 | 322 | 220 | 37 | 440 | 70 | 37 |
 
 Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (integração) · COMP (compartilhado) · PERM (permissão) · FUT (futuro). Unidade: **U** = vendida por si; → código = incluída em; ≡ código = alias de.
 
@@ -95,7 +95,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 04.02 | Emissão de NFC-e | `fiscal_emissao.emissao_nfc` | EXT | MOD | **U** |  | `fiscal.nfce` | `src/domain/fiscal/service.ts:1114` `tests/fiscal.test.ts` — NFC-e do PDV com QR Code; falta CSC/token |
 | 04.03 | Emissão de NFS-e | `fiscal_emissao.emissao_nfs` | EXT | MOD | **U** |  | `fiscal.nfse` | `src/domain/fiscal/service.ts:2036` `src/domain/fiscal/providers.ts:105` — NFS-e municipal e nacional via Focus |
 | 04.04 | Emissão de CT-e | `fiscal_emissao.emissao_ct` | NAO | FUT |  |  |  | Só CT-e de entrada; sem emissão |
-| 04.05 | Emissão de MDF-e | `fiscal_emissao.emissao_mdf` | PLAN | FUT |  |  | `fiscal.mdfe` | `src/lib/modules/catalog.ts:629` `docs/evolucao/04-ausentes.md:138` — MDF-e planejado |
+| 04.05 | Emissão de MDF-e | `fiscal_emissao.emissao_mdf` | EXT | MOD | **U** | 04.01 | `fiscal.mdfe_carga_propria` | `src/domain/transport/mdfe.ts:1` `src/domain/transport/mdfe-xml.ts:1` — MDF-e 3.00b carga própria (rodoviário): Simulação e SEFAZ direto SVRS só homologação; produção após teste real |
 | 04.06 | Nota fiscal de devolução | `fiscal_emissao.nota_fiscal_devolucao` | EXT | MOD | → 04.01 |  | `fiscal.nfe` | `src/domain/fiscal/service.ts:1153` `src/domain/fiscal/nfe.ts:313` — Devoluções prontas; autorização via Focus |
 | 04.07 | Nota fiscal de transferência | `fiscal_emissao.nota_fiscal_transferencia` | EXT | MOD | → 04.01 |  | `fiscal.nfe` | `src/domain/fiscal/nfe.ts:256` `src/domain/fiscal/service.ts:238` — NF-e de transferência entre filiais |
 | 04.08 | Nota fiscal de remessa | `fiscal_emissao.nota_fiscal_remessa` | PARC | MOD | → 04.01 |  | `fiscal.nfe` | `src/domain/fiscal/tax-complete-codes.ts:171` `src/app/(app)/fiscal/nfe/nova/nfe-wizard.tsx:417` — Remessa só por NF-e manual |
@@ -113,7 +113,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 04.20 | Monitoramento de rejeições | `fiscal_emissao.monitoramento_rejeicoes` | OP | COMP |  |  | `tec.fiscal` | `src/domain/fiscal/reports.ts:312` `src/domain/help-content.ts:49` — Relatório de rejeições e rotina fiscal.stuck |
 | 04.21 | Consulta de situação fiscal | `fiscal_emissao.consulta_situacao_fiscal` | EXT | COMP |  |  | `tec.fiscal` | `src/domain/fiscal/service.ts:1653` `src/domain/fiscal/providers.ts:132` — Consulta de situação via Focus |
 | 04.22 | Impressão de documentos auxiliares | `fiscal_emissao.impressao_documentos_auxiliares` | OP | COMP |  |  | `tec.fiscal` | `src/app/(app)/fiscal/_components/print-docs.tsx:40` `src/app/(app)/fiscal/_components/print-page.tsx:26` — DANFE, DANFCE e DANFSE locais |
-| 04.23 | Encerramento de MDF-e | `fiscal_emissao.encerramento_mdf` | PLAN | FUT |  |  | `fiscal.mdfe` | `docs/evolucao/04-ausentes.md:138` — Encerramento de MDF-e planejado |
+| 04.23 | Encerramento de MDF-e | `fiscal_emissao.encerramento_mdf` | EXT | MOD | → 04.05 |  | `fiscal.mdfe_carga_propria` | `src/domain/transport/mdfe.ts:1` — Encerramento (110112), cancelamento e inclusão de condutor; depende da SEFAZ |
 | 04.24 | Gestão de eventos fiscais | `fiscal_emissao.gestao_eventos_fiscais` | OP | COMP |  |  | `tec.fiscal` | `src/domain/fiscal/service.ts:1043` `src/lib/db/schema.ts:888` — Eventos de cada documento |
 | 04.25 | Numeração e séries fiscais | `fiscal_emissao.numeracao_series_fiscais` | OP | COMP |  |  | `tec.fiscal` | `src/domain/fiscal/config.ts:72` `src/domain/fiscal/config.ts:90` — Série e próximo número por filial/modelo |
 | 04.26 | Reprocessamento de documentos fiscais | `fiscal_emissao.reprocessamento_documentos_fiscais` | OP | COMP |  |  | `tec.fiscal` | `src/domain/fiscal/service.ts:1685` `src/domain/fiscal/nfe.ts:527` — Retransmissão unitária e em lote |
@@ -1049,8 +1049,8 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 
 | Código | Submódulo / recurso | Slug | Status | Classe | Unidade | Dependências | Chave v1 | Evidência / observação |
 |---|---|---|---|---|---|---|---|---|
-| 40.01 | Cadastro de veículos | `frotas.cadastro_veiculos` | PLAN | FUT |  |  |  | `docs/evolucao/04-ausentes.md:59` — CAD-04 veículos; placa digitada na NF-e |
-| 40.02 | Cadastro de motoristas | `frotas.cadastro_motoristas` | NAO | FUT |  |  |  | Inexistente (grep sem ocorrência) |
+| 40.01 | Cadastro de veículos | `frotas.cadastro_veiculos` | EXT | MOD | → 04.05 |  | `fiscal.mdfe_carga_propria` | `src/domain/transport/fleet.ts:1` — Cadastro mínimo de veículos (tração e reboques) para o MDF-e |
+| 40.02 | Cadastro de motoristas | `frotas.cadastro_motoristas` | EXT | MOD | → 04.05 |  | `fiscal.mdfe_carga_propria` | `src/domain/transport/fleet.ts:1` — Cadastro mínimo de motoristas (nome e CPF) para o MDF-e |
 | 40.03 | Controle de viagens | `frotas.controle_viagens` | NAO | FUT |  |  |  | Inexistente (grep sem ocorrência) |
 | 40.04 | Controle de abastecimento | `frotas.controle_abastecimento` | NAO | FUT |  |  |  | Inexistente (grep sem ocorrência) |
 | 40.05 | Controle de quilometragem | `frotas.controle_quilometragem` | NAO | FUT |  |  |  | Inexistente (grep sem ocorrência) |

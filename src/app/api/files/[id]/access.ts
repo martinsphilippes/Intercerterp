@@ -7,6 +7,7 @@ export const ENTITY_MODULE: Record<string, ModuleKey> = {
   bank_transaction: "finance",
   reconciliation: "finance",
   fiscal_document: "fiscal",
+  mdfe_document: "fiscal",
   fiscal_obligation: "fiscal",
   fiscal_export: "fiscal",
   tax_group: "fiscal",

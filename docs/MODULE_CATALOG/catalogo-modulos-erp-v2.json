@@ -1,6 +1,6 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.2.0-proposta",
+  "catalogVersion": "2.3.0-proposta",
   "status": "Proposta 2.2.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização. Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
@@ -39,9 +39,9 @@
     "resources": 0,
     "operational": 322,
     "partial": 220,
-    "external": 33,
-    "future": 444,
-    "commercialUnits": 69,
+    "external": 37,
+    "future": 440,
+    "commercialUnits": 70,
     "aliases": 37,
     "audited": 1019
   },
@@ -86,6 +86,7 @@
       "financeiro.relatorios": "18.18",
       "financeiro.taxas_adquirente": "18.11",
       "fiscal.livro_entradas": "22.05",
+      "fiscal.mdfe_carga_propria": "04.05",
       "fiscal.nfce": "04.02",
       "fiscal.nfe": "04.01",
       "fiscal.nfse": "04.03",
@@ -304,6 +305,7 @@
       "financeiro.relatorios": "18.18",
       "financeiro.taxas_adquirente": "18.11",
       "fiscal.livro_entradas": "22.05",
+      "fiscal.mdfe_carga_propria": "04.05",
       "fiscal.nfce": "04.02",
       "fiscal.nfe": "04.01",
       "fiscal.nfse": "04.03",
@@ -824,6 +826,38 @@
       "classification": "PERMISSAO",
       "units": [
         "07.18"
+      ]
+    },
+    {
+      "key": "transport.manage",
+      "label": "Transporte: cadastrar, alterar e desativar veículos e motoristas",
+      "classification": "PERMISSAO",
+      "units": [
+        "04.05"
+      ]
+    },
+    {
+      "key": "mdfe.issue",
+      "label": "MDF-e: montar, emitir, encerrar e incluir motorista",
+      "classification": "PERMISSAO",
+      "units": [
+        "04.05"
+      ]
+    },
+    {
+      "key": "mdfe.cancel",
+      "label": "MDF-e: cancelar manifesto autorizado (até 24 h)",
+      "classification": "PERMISSAO",
+      "units": [
+        "04.05"
+      ]
+    },
+    {
+      "key": "mdfe.configure",
+      "label": "MDF-e: escolher Simulação ou SEFAZ direto e a série na filial",
+      "classification": "PERMISSAO",
+      "units": [
+        "04.05"
       ]
     }
   ],
@@ -3590,7 +3624,7 @@
         "fiscal.nfe",
         "fiscal.nfce",
         "fiscal.nfse",
-        "fiscal.mdfe",
+        "fiscal.mdfe_carga_propria",
         "tec.fiscal"
       ],
       "commercialUnit": null,
@@ -3805,35 +3839,50 @@
       "description": "Emissão de MDF-e",
       "parent": "04",
       "origin": "taxonomia",
-      "devStatus": "PLAN",
-      "devStatusLabel": "Planejado",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
-      "commercialClass": "RECURSO_FUTURO",
-      "technicalClass": "future",
+      "commercialClass": "MODULO_COMERCIAL",
+      "technicalClass": "commercial",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "fiscal.mdfe"
+        "fiscal.mdfe_carga_propria"
       ],
-      "commercialUnit": null,
+      "commercialUnit": "04.05",
       "includedIn": null,
       "dependencies": {
-        "required": [],
+        "required": [
+          "04.01"
+        ],
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
-      "apis": [],
-      "permissions": [],
-      "evidence": [
-        "src/lib/modules/catalog.ts:629",
-        "docs/evolucao/04-ausentes.md:138"
+      "routes": [
+        "/transporte"
       ],
-      "notes": "MDF-e planejado",
+      "apis": [],
+      "permissions": [
+        "transport.manage",
+        "mdfe.issue",
+        "mdfe.cancel",
+        "mdfe.configure"
+      ],
+      "evidence": [
+        "src/domain/transport/mdfe.ts:1",
+        "src/domain/transport/mdfe-xml.ts:1",
+        "src/domain/transport/mdfe-provider.ts:1"
+      ],
+      "notes": "MDF-e 3.00b carga própria (rodoviário): Simulação e SEFAZ direto SVRS só homologação; produção após teste real",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
-      "updatedAt": "2026-11-26"
+      "updatedAt": "2026-11-26",
+      "sellable": false,
+      "includedInParent": true,
+      "companyKinds": [
+        "retail"
+      ]
     },
     {
       "id": "b52d9c53-81ee-5b04-a2a1-58ceb9337ef2",
@@ -4518,19 +4567,19 @@
       "description": "Encerramento de MDF-e",
       "parent": "04",
       "origin": "taxonomia",
-      "devStatus": "PLAN",
-      "devStatusLabel": "Planejado",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
-      "commercialClass": "RECURSO_FUTURO",
-      "technicalClass": "future",
+      "commercialClass": "MODULO_COMERCIAL",
+      "technicalClass": "commercial",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "fiscal.mdfe"
+        "fiscal.mdfe_carga_propria"
       ],
       "commercialUnit": null,
-      "includedIn": null,
+      "includedIn": "04.05",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -4540,9 +4589,9 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "docs/evolucao/04-ausentes.md:138"
+        "src/domain/transport/mdfe.ts:1"
       ],
-      "notes": "Encerramento de MDF-e planejado",
+      "notes": "Encerramento (110112), cancelamento e inclusão de condutor; depende da SEFAZ",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -35134,6 +35183,7 @@
       "aliases": [],
       "reuses": null,
       "v1Keys": [
+        "fiscal.mdfe_carga_propria",
         "compras.cte"
       ],
       "commercialUnit": null,
@@ -35162,17 +35212,19 @@
       "description": "Cadastro de veículos",
       "parent": "40",
       "origin": "taxonomia",
-      "devStatus": "PLAN",
-      "devStatusLabel": "Planejado",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
-      "commercialClass": "RECURSO_FUTURO",
-      "technicalClass": "future",
+      "commercialClass": "MODULO_COMERCIAL",
+      "technicalClass": "commercial",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
-      "v1Keys": [],
+      "v1Keys": [
+        "fiscal.mdfe_carga_propria"
+      ],
       "commercialUnit": null,
-      "includedIn": null,
+      "includedIn": "04.05",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -35182,9 +35234,9 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "docs/evolucao/04-ausentes.md:59"
+        "src/domain/transport/fleet.ts:1"
       ],
-      "notes": "CAD-04 veículos; placa digitada na NF-e",
+      "notes": "Cadastro mínimo de veículos (tração e reboques) para o MDF-e",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -35199,17 +35251,19 @@
       "description": "Cadastro de motoristas",
       "parent": "40",
       "origin": "taxonomia",
-      "devStatus": "NAO",
-      "devStatusLabel": "Não implementado",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
-      "commercialClass": "RECURSO_FUTURO",
-      "technicalClass": "future",
+      "commercialClass": "MODULO_COMERCIAL",
+      "technicalClass": "commercial",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
-      "v1Keys": [],
+      "v1Keys": [
+        "fiscal.mdfe_carga_propria"
+      ],
       "commercialUnit": null,
-      "includedIn": null,
+      "includedIn": "04.05",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -35218,8 +35272,10 @@
       "routes": [],
       "apis": [],
       "permissions": [],
-      "evidence": [],
-      "notes": "Inexistente (grep sem ocorrência)",
+      "evidence": [
+        "src/domain/transport/fleet.ts:1"
+      ],
+      "notes": "Cadastro mínimo de motoristas (nome e CPF) para o MDF-e",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"

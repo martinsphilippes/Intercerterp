@@ -133,18 +133,23 @@ export async function planLicense(store: Store, companyId: string, snapshot: Lic
     return (def?.requires ?? []).every(willBeOn) && (def?.requiresAny ?? []).every((group: string[]) => group.some(willBeOn));
   };
   if (cap.allowOn) {
-    for (const key of preserved) {
-      if (effective[key] || isOn(key) || !MODULE_MAP.has(key)) continue;
-      if (!depsOk(key)) {
-        // a dependência saiu do contrato: o direito preservado acaba junto (como no desligamento em cascata)
-        preserved.delete(key);
-        continue;
+    // passadas até não mudar nada: uma unidade preservada que depende de OUTRA preservada (MDF-e → NF-e) volta
+    // mesmo que apareça antes dela na lista; o que sobra sem dependência no fim perde o direito
+    const waiting = [...preserved].filter((key) => !(effective[key] || isOn(key) || !MODULE_MAP.has(key)));
+    for (let progress = true; progress; ) {
+      progress = false;
+      for (const key of [...waiting]) {
+        if (!depsOk(key)) continue;
+        waiting.splice(waiting.indexOf(key), 1);
+        progress = true;
+        const u = unitByV1KeyCode(key);
+        effective[key] = { unit: u, on: true, state: "active", notice: "Acesso preservado restabelecido." };
+        warnings.push({ code: u, reason: "preserved_access", message: `${unitName(key)}: acesso que a empresa já tinha, restabelecido com a reativação.` });
+        changes.push({ module: key, action: "enable" });
       }
-      const u = unitByV1KeyCode(key);
-      effective[key] = { unit: u, on: true, state: "active", notice: "Acesso preservado restabelecido." };
-      warnings.push({ code: u, reason: "preserved_access", message: `${unitName(key)}: acesso que a empresa já tinha, restabelecido com a reativação.` });
-      changes.push({ module: key, action: "enable" });
     }
+    // a dependência saiu do contrato: o direito preservado acaba junto (como no desligamento em cascata)
+    for (const key of waiting) preserved.delete(key);
   }
   let simulation: LicensePlan["simulation"] = null;
   let mode = snapshot.controlMode ?? undefined;

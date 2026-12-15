@@ -940,6 +940,43 @@ export const COLLECTIONS: CollectionDef[] = [
     indexes: [k("i_document", "documentId")],
   },
   {
+    // Transporte (40.01): veículos próprios usados no MDF-e — tração e reboques; placa única por empresa
+    id: "transport_vehicles",
+    label: "Transporte — veículos",
+    fields: {
+      ...ctx, kind: s(20, true), plate: s(10, true), internalCode: s(10), renavam: s(11), tareKg: int, capacityKg: int, capacityM3: int,
+      bodyType: s(2), cargoBody: s(2), uf: s(2), active: bool, notes: s(300), inactivatedAt: dt,
+    },
+    indexes: [k("i_company_plate", "companyId", "plate")],
+  },
+  {
+    // Transporte (40.02): motoristas (CPF é dado pessoal: só no XML do MDF-e, nunca em auditoria/log)
+    id: "transport_drivers",
+    label: "Transporte — motoristas",
+    fields: { ...ctx, name: s(60, true), cpf: s(11, true), license: s(11), phone: s(13), active: bool, inactivatedAt: dt },
+    indexes: [k("i_company", "companyId")],
+  },
+  {
+    // MDF-e (04.05/04.23): manifesto de carga própria, modal rodoviário — XML no arquivo do documento
+    id: "mdfe_documents",
+    label: "MDF-e — manifestos",
+    fields: {
+      ...ctx, status: s(20, true), provider: s(20), environment: s(20), isSimulated: bool, series: int, number: int, cMDF: s(8), accessKey: s(44),
+      issuedAt: dt, authorizedAt: dt, protocol: s(20), statusCode: s(10), statusMessage: txt, attempts: int, lastAttemptAt: dt, qrCode: txt,
+      ufStart: s(2), ufEnd: s(2), loading: json, route: json, vehicle: json, trailers: json, drivers: json, unloading: json, nfeCount: int,
+      cargoValue: money, weightUnit: s(2), weight: int, insurance: json, seals: json, additionalInfo: txt, tripStartAt: dt, plate: s(10),
+      xmlFileId: id(), sentFileId: id(), events: json, pendingEvent: json, cancelledAt: dt, cancelReason: s(255), closedAt: dt, close: json, discardedAt: dt,
+    },
+    indexes: [k("i_company_status", "companyId", "status"), k("i_key", "accessKey")],
+  },
+  {
+    // MDF-e: eventos (cancelamento 110111, encerramento 110112, inclusão de condutor 110114)
+    id: "mdfe_events",
+    label: "MDF-e — eventos",
+    fields: { ...ctx, documentId: id(true), type: s(6), seq: int, status: s(20), statusCode: s(10), message: txt, protocol: s(20), occurredAt: dt, xmlFileId: id(), detail: json },
+    indexes: [k("i_document", "documentId")],
+  },
+  {
     id: "fiscal_obligations",
     label: "Obrigações fiscais",
     fields: {

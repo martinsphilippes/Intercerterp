@@ -98,6 +98,11 @@ export const SPECIAL_ACTIONS = [
   // PDV sem internet (07.18): vender sem internet e sincronizar depois
   { key: "pdv.offline", label: "PDV sem internet: baixar o pacote do caixa, vender sem internet e sincronizar" },
   { key: "pdv.offline_manage", label: "PDV sem internet: ligar na filial e resolver as pendências de sincronização" },
+  // transporte (40.01/40.02) e MDF-e (04.05/04.23)
+  { key: "transport.manage", label: "Transporte: cadastrar, alterar e desativar veículos e motoristas" },
+  { key: "mdfe.issue", label: "MDF-e: montar, emitir, encerrar e incluir motorista" },
+  { key: "mdfe.cancel", label: "MDF-e: cancelar manifesto autorizado (até 24 h)" },
+  { key: "mdfe.configure", label: "MDF-e: escolher Simulação ou SEFAZ direto e a série na filial" },
 ] as const;
 
 export type SpecialAction = (typeof SPECIAL_ACTIONS)[number]["key"];

@@ -643,6 +643,13 @@ export const MODULES_CATALOG: ModuleDef[] = [
     description: "Manifesto de documentos fiscais para transporte próprio. Não existe no ERP.", surfaces: {}, deactivation: immediate(), existing: "gap",
   },
   {
+    key: "fiscal.mdfe_carga_propria", name: "MDF-e — carga própria", family: "fiscal", version: V, classification: "commercial", availability: "available", kinds: [...RETAIL], requires: ["fiscal.nfe"],
+    description: "Manifesto (MDF-e 3.00b) da carga própria no caminhão da empresa: montado a partir das NF-e autorizadas, com encerramento, cancelamento e inclusão de motorista; cadastros mínimos de veículos e motoristas. Simulação e SEFAZ direto (SVRS) só em homologação até o teste real.",
+    configPrereqs: [{ key: "fiscal.config", description: "Emitente (IE, endereço com município IBGE) e, para SEFAZ direto, certificado A1" }],
+    surfaces: { routes: ["/transporte"], routines: ["mdfe.open_alert"], permissions: ["transport.manage", "mdfe.issue", "mdfe.cancel", "mdfe.configure"] },
+    deactivation: immediate({ afterOff: "read_history", historyActions: ["closeMdfeAction", "cancelMdfeAction", "consultMdfeAction"], obligations: ["Manifestos autorizados continuam visíveis; o encerramento, a consulta e o cancelamento dentro do prazo continuam permitidos."] }), existing: "exists",
+  },
+  {
     key: "vendas.pdv_offline", name: "PDV em contingência offline", family: "vendas", version: V, classification: "optional_function", availability: "available", kinds: [...RETAIL], parent: "vendas.pdv",
     description: "Venda no caixa sem internet por até 24 horas: pacote do terminal guardado no aparelho, fila de vendas com chave de idempotência e sincronização automática; o que não bater com a regra do PDV vira pendência para o gerente. Filial com NFC-e real fica bloqueada até a contingência off-line da NFC-e.",
     surfaces: { routes: ["/pdv/sem-internet"], publicRoutes: ["/pdv-offline"], apis: ["/api/pdv-offline"], permissions: ["pdv.offline", "pdv.offline_manage"] },
