@@ -676,12 +676,20 @@ async function purgeSku(ctx: Ctx, skuId: string) {
 }
 
 /** Imagem do produto: grava no bucket `images` e vincula ao cadastro. */
+/**
+ * Confere a imagem do produto (tipo e tamanho). O cadastro chama antes de gravar o produto: imagem recusada não deixa
+ * produto gravado sem a imagem atrás de uma mensagem de erro.
+ */
+export function assertProductImage(file: { mime: string; size: number }) {
+  assert(/^image\/(png|jpeg|webp|gif)$/.test(file.mime), "Envie uma imagem PNG, JPG, WEBP ou GIF.");
+  assert(file.size > 0 && file.size <= 5 * 1024 * 1024, "A imagem deve ter até 5 MB.");
+}
+
 export async function setProductImage(ctx: Ctx, productId: string, file: { name: string; mime: string; data: Buffer }) {
   requirePerm(ctx, "products", "edit");
   const p = await ctx.store.getOrThrow("products", productId);
   assert(p.companyId === ctx.companyId, "Produto de outra empresa.");
-  assert(/^image\/(png|jpeg|webp|gif)$/.test(file.mime), "Envie uma imagem PNG, JPG, WEBP ou GIF.");
-  assert(file.data.length > 0 && file.data.length <= 5 * 1024 * 1024, "A imagem deve ter até 5 MB.");
+  assertProductImage({ mime: file.mime, size: file.data.length });
   const f = await saveFile(ctx, { bucket: "images", name: file.name, mime: file.mime, data: file.data, entityType: "product", entityId: productId, kind: "product_image" });
   await ctx.store.update("products", productId, { imageFileId: f.id });
   await audit(ctx, { module: "products", action: "product.image", entityType: "product", entityId: productId, summary: `Imagem de ${p.name} atualizada (${file.name})` });

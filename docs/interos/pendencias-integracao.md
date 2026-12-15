@@ -604,7 +604,7 @@ formato da §10.
 | Aceite | Dado pelo titular em 14/12/2026, às 16:29 (Brasília), na sessão do ERP. |
 | Desmontagem (14/12) | Feita em duas partes, cada uma com o OK do titular. **Interos:** a instância foi pausada às 19:31:42 UTC, e o banco dela ficou sem login às 19:31:48 UTC. Às 19:46 UTC, as 7 variáveis sensíveis dela foram esvaziadas. Nada foi apagado. **ERP:** as 5 variáveis de homologação da prévia foram esvaziadas entre 16:38 e 16:39 (Brasília), cada uma pelo seu identificador. As variáveis da produção não foram tocadas. **Conferido:** a prévia nova responde 503 `integration_not_configured`, e a instância responde 503 `DEPLOYMENT_PAUSED`. Detalhes abaixo da tabela. |
 | Produção (14/12) | Cada passo teve o OK do titular. O Interos foi publicado às 20:04:02 UTC, e o ERP às 20:16:37 UTC (merge do PR #22, `abaa80b`). Às 20:17 UTC, o Interos de produção leu uma empresa real no ERP novo: 8 leituras com 200, sem erro nos logs dos dois lados. A rodada está fechada. Detalhes abaixo da tabela. |
-| Melhorias (14/12) | As cinco melhorias anotadas na rodada foram feitas na branch de teste, com testes, com o OK do titular. A publicação em produção espera um novo OK dele. Detalhes abaixo da tabela. |
+| Melhorias (14/12) | As cinco melhorias anotadas na rodada foram feitas na branch de teste, com testes. Com o OK do titular, foram publicadas: merge do PR #23 às 21:57:26 UTC (`5f54272`) e produção pronta às 21:59:48 UTC. Antes do merge, o Interos confirmou que as três mudanças visíveis na v2 são compatíveis. Detalhes abaixo da tabela. |
 
 **D+2 simulado (14/12).** O Interos propôs, e o titular aprovou, simular em 14/12 o fim do teste da 10.17 em 13/12, às
 23:59:59 (Brasília), em vez de esperar 15/12.
@@ -694,8 +694,7 @@ Próximos passos, cada um com o OK do titular:
 1. Publicar em produção o código homologado, que ainda está só na branch, junto com a publicação do Interos. Feito em
    14/12 (veja "Produção (14/12)", abaixo).
 2. Desmontar a homologação: segredos e instância. Feito em 14/12 (veja "Desmontagem (14/12)", logo abaixo).
-3. Fazer as melhorias anotadas. Feitas na branch de teste em 14/12 (veja "Melhorias (14/12)", abaixo); a publicação em
-   produção espera o OK do titular.
+3. Fazer as melhorias anotadas. Feitas e publicadas em produção em 14/12 (veja "Melhorias (14/12)", abaixo).
 
 **Desmontagem (14/12).** Foi feita em duas partes, cada uma com o OK do titular.
 - **Parte 1, no Interos.** A instância de teste (`interos-hml`) foi pausada às 19:31:42 UTC, e a chamada de pausa
@@ -773,7 +772,12 @@ passa: 106 arquivos e 1931 testes.
 - **Para o Interos.** Três mudanças aparecem nas respostas v2, todas compatíveis: os nomes do 2.0.0, o
   `nextTransitionAt` sempre em UTC e a espera de até 2 s na leitura durante uma transição. O contrato v2 foi atualizado
   (`docs/INTEGRATIONS/INTEROS/contrato-interos-erp-v2.md`).
-- **Falta.** A publicação em produção, com o OK do titular.
+- **Publicação.** Com o OK do titular, o PR #23 entrou na main às 21:57:26 UTC (`5f54272`), e a produção ficou pronta às
+  21:59:48 UTC. Antes do merge, o Interos confirmou que as três mudanças são compatíveis com o que ele faz: lê os
+  impactos e as recusas pelo indicador e pelo código, só exibe os textos e lê as datas com `Date.parse`. Conferido às
+  22:00 UTC: os catálogos v1 e v2 recusam a chamada sem credencial (401), `/loja/loja-modelo` responde 404, a tela de
+  entrada continua sem os acessos rápidos, e os logs da produção não têm erro nem aviso. A rotina diária de 15/12, às
+  05:47 (Brasília), é a primeira a rodar com o código novo.
 
 **Firewall da Vercel (14/12).** Desde cerca de 09:02 UTC, as chamadas que saem dos contêineres das sessões, do ERP e
 do Interos, recebem o desafio do firewall (403, `x-vercel-mitigated: challenge`), até na loja. As chamadas da

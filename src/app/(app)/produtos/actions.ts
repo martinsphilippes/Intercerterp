@@ -7,6 +7,7 @@ import {
   setProductStatus,
   deleteProduct,
   setProductImage,
+  assertProductImage,
   removeProductImage,
   saveVariants,
   removeVariant,
@@ -72,6 +73,9 @@ function parseProduct(fd: FormData): ProductInput {
 export async function createProductAction(fd: FormData) {
   return runAction({ entitlement: "cadastros.produtos", action: "createProductAction", module: "products", op: "create", revalidate: ["/produtos"] }, async (s) => {
     const input = { ...parseProduct(fd), draft: fstr(fd, "status") === "draft" };
+    const image = fd.get("image");
+    // imagem recusada para antes de gravar o produto (senão ele ficaria gravado sem ela, atrás da mensagem de erro)
+    if (image instanceof File && image.size > 0) assertProductImage({ mime: image.type, size: image.size });
     const axes = fjson<Axis[]>(fd, "axes", []);
     const variants = fjson<VariantInput[]>(fd, "variants", []);
     const stockWh = fopt(fd, "stockWarehouseId");
@@ -91,7 +95,6 @@ export async function createProductAction(fd: FormData) {
           ? { warehouseId: stockWh, qty: fint(fd, "initialQty"), unitCost: null, minQty: fint(fd, "minQty"), maxQty: fint(fd, "maxQty"), safetyQty: fint(fd, "safetyQty"), reorderMultiple: fint(fd, "reorderMultiple"), location: fopt(fd, "location") }
           : null,
     });
-    const image = fd.get("image");
     if (image instanceof File && image.size > 0 && !p.imageFileId) {
       await setProductImage(s.ctx, p.id, { name: image.name, mime: image.type, data: Buffer.from(await image.arrayBuffer()) });
     }

@@ -1,3 +1,5 @@
+import { brandClass } from "../core/brand";
+
 /** Armazenamentos aceitos (`DATA_BACKEND`): Postgres em produção; memória e disco local em desenvolvimento e testes. */
 export const BACKENDS = ["postgres", "local", "memory"] as const;
 export type Backend = (typeof BACKENDS)[number];
@@ -60,6 +62,10 @@ export class NotFoundError extends Error {
     this.name = "NotFoundError";
   }
 }
+
+// Lançados pelo Store global, que pode ter sido criado por outra cópia deste módulo (ver brandClass).
+brandClass(ConflictError, "ConflictError");
+brandClass(NotFoundError, "NotFoundError");
 
 /**
  * Condição de dono numa gravação por id (multiempresa): a gravação só acontece se o registro for da empresa informada.
