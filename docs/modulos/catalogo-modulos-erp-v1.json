@@ -3178,6 +3178,7 @@
           "ecommerce.banco",
           "ecommerce.canais",
           "fiscal.cte_emissao",
+          "fiscal.ciot",
           "ecommerce.marketplaces"
         ]
       },
@@ -4197,7 +4198,8 @@
           "tec.fiscal"
         ],
         "dependents": [
-          "fiscal.cte_emissao"
+          "fiscal.cte_emissao",
+          "fiscal.ciot"
         ]
       },
       "optionalIntegrations": [],
@@ -4288,6 +4290,64 @@
         ],
         "obligations": [
           "CT-e autorizados continuam visíveis (DACTE e XML); a consulta e o cancelamento dentro do prazo continuam permitidos."
+        ]
+      },
+      "notes": null
+    },
+    {
+      "key": "fiscal.ciot",
+      "name": "Geração de CIOT",
+      "description": "Declaração da operação de transporte na ANTT (CIOT, serviço PEF): carga lotação, fracionada e TAC-agregado, consulta do transportador, retificação, encerramento e cancelamento em até 24 h; o CIOT entra no MDF-e (regra 684). Simulação e ANTT direto só em homologação até o teste real; IPEF quando a empresa escolher uma.",
+      "family": "fiscal",
+      "version": "1.0.0",
+      "classification": "optional_function",
+      "availability": "available",
+      "existing": "exists",
+      "companyKinds": [
+        "retail"
+      ],
+      "parent": "fiscal.mdfe_carga_propria",
+      "dependencies": {
+        "required": [
+          "fiscal.mdfe_carga_propria"
+        ],
+        "requiredAnyOf": [],
+        "transitive": [
+          "fiscal.mdfe_carga_propria",
+          "fiscal.nfe"
+        ],
+        "technicalComponents": [
+          "tec.fiscal"
+        ],
+        "dependents": []
+      },
+      "optionalIntegrations": [],
+      "configurationPrerequisites": [
+        {
+          "key": "fiscal.config",
+          "description": "CNPJ da filial e, para ANTT direto, certificado A1 cadastrado na ANTT"
+        }
+      ],
+      "surfaces": {
+        "routes": [
+          "/transporte/ciot"
+        ],
+        "permissions": [
+          "ciot.issue",
+          "ciot.cancel",
+          "ciot.configure"
+        ]
+      },
+      "deactivation": {
+        "mode": "immediate",
+        "afterOff": "read_history",
+        "historyActions": [
+          "consultCiotAction",
+          "closeCiotAction",
+          "cancelCiotAction"
+        ],
+        "obligations": [
+          "Operações declaradas continuam visíveis; consulta, encerramento e cancelamento dentro do prazo continuam permitidos."
         ]
       },
       "notes": null
@@ -4948,6 +5008,30 @@
       "classification": "permission",
       "governedBy": [
         "fiscal.cte_emissao"
+      ]
+    },
+    {
+      "key": "ciot.issue",
+      "label": "CIOT: montar, declarar, retificar, encerrar e consultar operação de transporte na ANTT",
+      "classification": "permission",
+      "governedBy": [
+        "fiscal.ciot"
+      ]
+    },
+    {
+      "key": "ciot.cancel",
+      "label": "CIOT: cancelar operação declarada (até 24 h depois do início da viagem)",
+      "classification": "permission",
+      "governedBy": [
+        "fiscal.ciot"
+      ]
+    },
+    {
+      "key": "ciot.configure",
+      "label": "CIOT: escolher Simulação ou ANTT direto na filial",
+      "classification": "permission",
+      "governedBy": [
+        "fiscal.ciot"
       ]
     }
   ],

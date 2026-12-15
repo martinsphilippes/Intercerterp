@@ -657,6 +657,13 @@ export const MODULES_CATALOG: ModuleDef[] = [
     deactivation: immediate({ afterOff: "read_history", historyActions: ["cancelCteAction", "consultCteAction"], obligations: ["CT-e autorizados continuam visíveis (DACTE e XML); a consulta e o cancelamento dentro do prazo continuam permitidos."] }), existing: "exists",
   },
   {
+    key: "fiscal.ciot", name: "Geração de CIOT", family: "fiscal", version: V, classification: "optional_function", availability: "available", kinds: [...RETAIL], parent: "fiscal.mdfe_carga_propria", requires: ["fiscal.mdfe_carga_propria"],
+    description: "Declaração da operação de transporte na ANTT (CIOT, serviço PEF): carga lotação, fracionada e TAC-agregado, consulta do transportador, retificação, encerramento e cancelamento em até 24 h; o CIOT entra no MDF-e (regra 684). Simulação e ANTT direto só em homologação até o teste real; IPEF quando a empresa escolher uma.",
+    configPrereqs: [{ key: "fiscal.config", description: "CNPJ da filial e, para ANTT direto, certificado A1 cadastrado na ANTT" }],
+    surfaces: { routes: ["/transporte/ciot"], permissions: ["ciot.issue", "ciot.cancel", "ciot.configure"] },
+    deactivation: immediate({ afterOff: "read_history", historyActions: ["consultCiotAction", "closeCiotAction", "cancelCiotAction"], obligations: ["Operações declaradas continuam visíveis; consulta, encerramento e cancelamento dentro do prazo continuam permitidos."] }), existing: "exists",
+  },
+  {
     key: "vendas.pdv_offline", name: "PDV em contingência offline", family: "vendas", version: V, classification: "optional_function", availability: "available", kinds: [...RETAIL], parent: "vendas.pdv",
     description: "Venda no caixa sem internet por até 24 horas: pacote do terminal guardado no aparelho, fila de vendas com chave de idempotência e sincronização automática; o que não bater com a regra do PDV vira pendência para o gerente. Filial com NFC-e real fica bloqueada até a contingência off-line da NFC-e.",
     surfaces: { routes: ["/pdv/sem-internet"], publicRoutes: ["/pdv-offline"], apis: ["/api/pdv-offline"], permissions: ["pdv.offline", "pdv.offline_manage"] },

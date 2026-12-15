@@ -158,3 +158,4 @@ mdfe_documents	04.05	fiscal.mdfe_carga_propria	manifestos MDF-e (rascunho, autor
 mdfe_events	04.23	fiscal.mdfe_carga_propria	eventos do MDF-e: encerramento, cancelamento e inclusão de condutor
 cte_documents	04.04	fiscal.cte_emissao	conhecimentos de transporte CT-e emitidos (rascunho, autorizado, cancelado)
 cte_events	04.04	fiscal.cte_emissao	eventos do CT-e emitido: cancelamento
+ciot_operations	04.27	fiscal.ciot	operações de transporte declaradas na ANTT (CIOT): rascunho, declarada, encerrada, cancelada

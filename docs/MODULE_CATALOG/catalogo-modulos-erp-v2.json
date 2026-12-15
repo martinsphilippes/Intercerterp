@@ -1,7 +1,7 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.4.0-proposta",
-  "status": "Propostas 2.2.0 a 2.4.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
+  "catalogVersion": "2.5.0-proposta",
+  "status": "Propostas 2.2.0 a 2.5.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
     "name": "ERP Intercert",
@@ -35,15 +35,15 @@
   },
   "totals": {
     "modules": 53,
-    "submodules": 1019,
+    "submodules": 1020,
     "resources": 0,
     "operational": 322,
     "partial": 220,
-    "external": 38,
+    "external": 39,
     "future": 439,
-    "commercialUnits": 71,
+    "commercialUnits": 72,
     "aliases": 37,
-    "audited": 1019
+    "audited": 1020
   },
   "v1Compatibility": {
     "unitsByV1Key": {
@@ -85,6 +85,7 @@
       "financeiro.inadimplencia": "18.13",
       "financeiro.relatorios": "18.18",
       "financeiro.taxas_adquirente": "18.11",
+      "fiscal.ciot": "04.27",
       "fiscal.cte_emissao": "04.04",
       "fiscal.livro_entradas": "22.05",
       "fiscal.mdfe_carga_propria": "04.05",
@@ -305,6 +306,7 @@
       "financeiro.inadimplencia": "18.13",
       "financeiro.relatorios": "18.18",
       "financeiro.taxas_adquirente": "18.11",
+      "fiscal.ciot": "04.27",
       "fiscal.cte_emissao": "04.04",
       "fiscal.livro_entradas": "22.05",
       "fiscal.mdfe_carga_propria": "04.05",
@@ -884,6 +886,30 @@
       "classification": "PERMISSAO",
       "units": [
         "04.04"
+      ]
+    },
+    {
+      "key": "ciot.issue",
+      "label": "CIOT: montar, declarar, retificar, encerrar e consultar operação de transporte na ANTT",
+      "classification": "PERMISSAO",
+      "units": [
+        "04.27"
+      ]
+    },
+    {
+      "key": "ciot.cancel",
+      "label": "CIOT: cancelar operação declarada (até 24 h depois do início da viagem)",
+      "classification": "PERMISSAO",
+      "units": [
+        "04.27"
+      ]
+    },
+    {
+      "key": "ciot.configure",
+      "label": "CIOT: escolher Simulação ou ANTT direto na filial",
+      "classification": "PERMISSAO",
+      "units": [
+        "04.27"
       ]
     }
   ],
@@ -3652,7 +3678,8 @@
         "fiscal.nfse",
         "fiscal.cte_emissao",
         "fiscal.mdfe_carga_propria",
-        "tec.fiscal"
+        "tec.fiscal",
+        "fiscal.ciot"
       ],
       "commercialUnit": null,
       "includedIn": null,
@@ -4762,6 +4789,60 @@
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
+    },
+    {
+      "id": "7a953afa-f0f0-5496-a222-7003eac90bbd",
+      "code": "04.27",
+      "level": "submodule",
+      "name": "Geração de CIOT (operação de transporte na ANTT)",
+      "technicalName": "fiscal_emissao__geracao_ciot_operacao_transporte_antt",
+      "slug": "fiscal_emissao.geracao_ciot_operacao_transporte_antt",
+      "description": "Geração de CIOT (operação de transporte na ANTT)",
+      "parent": "04",
+      "origin": "auditoria",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
+      "availability": "indisponivel",
+      "commercialClass": "ADD_ON",
+      "technicalClass": "addon",
+      "aliasOf": null,
+      "aliases": [],
+      "reuses": null,
+      "v1Keys": [
+        "fiscal.ciot"
+      ],
+      "commercialUnit": "04.27",
+      "includedIn": null,
+      "dependencies": {
+        "required": [
+          "04.05"
+        ],
+        "requiredAnyOf": [],
+        "optional": []
+      },
+      "routes": [
+        "/transporte/ciot"
+      ],
+      "apis": [],
+      "permissions": [
+        "ciot.issue",
+        "ciot.cancel",
+        "ciot.configure"
+      ],
+      "evidence": [
+        "src/domain/transport/ciot.ts",
+        "src/domain/transport/ciot-rules.ts",
+        "src/domain/transport/ciot-provider.ts"
+      ],
+      "notes": "CIOT pelo serviço PEF da ANTT (DCS v1.2): lotação, fracionada e TAC-agregado; Simulação e ANTT direto só homologação; IPEF a escolher; produção após teste real",
+      "version": "2.0.0",
+      "createdAt": "2026-11-26",
+      "updatedAt": "2026-11-26",
+      "sellable": false,
+      "includedInParent": false,
+      "companyKinds": [
+        "retail"
+      ]
     },
     {
       "id": "2136b169-3dc2-5c20-a0a9-bb31f533f882",

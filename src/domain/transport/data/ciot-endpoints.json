@@ -1,0 +1,16 @@
+{
+  "_source": "ANTT — Documento de Contrato de Serviço, Pagamento Eletrônico de Frete, Serviços PEF, Versão Piso Mínimo de Frete, v1.2 (18/05/2026), seção 'Endereços dos WebServices de Integração ANTT': https://www.gov.br/antt/pt-br/assuntos/cargas/ciot-para-todos-1/dcs_pef_v1-2.pdf (página https://www.gov.br/antt/pt-br/assuntos/cargas/ciot-para-todos-1/documentos-tecnicos/piso-minimo-ciot).",
+  "_date": "2026-12-15",
+  "_note": "O próprio documento diz: 'No momento da implementação será necessário solicitar à ANTT o host e contexto'. Confirmar com a ANTT (pef@antt.gov.br) antes da homologação real.",
+  "homologacao": "https://appservices-hml.antt.gov.br/pefServices/api/",
+  "producao": "https://appservices.antt.gov.br/pefServices/api/",
+  "services": [
+    "ConsultarSituacaoTransportador",
+    "ConsultarFrotaTransportador",
+    "DeclaracaoOperacaoTransporte",
+    "CancelamentoOperacaoTransporte",
+    "RetificacaoOperacaoTransporte",
+    "EncerramentoOperacaoTransporte",
+    "ConsultarCIOTGerado"
+  ]
+}
