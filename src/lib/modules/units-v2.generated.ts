@@ -1,5 +1,5 @@
-// GERADO por scripts/modules/build-catalog-v2.ts — não edite. Catálogo 2.1.0-proposta.
-export const CATALOG_V2_VERSION = "2.1.0-proposta";
+// GERADO por scripts/modules/build-catalog-v2.ts — não edite. Catálogo 2.2.0-proposta.
+export const CATALOG_V2_VERSION = "2.2.0-proposta";
 export interface UnitV2 { code: string; name: string; slug: string; v1Key: string | null; devStatus: string; sellable: boolean; includedInParent: boolean; companyKinds: string[]; requires: string[]; requiresAny: string[][] }
 export const UNITS_V2: UnitV2[] = [
  {
@@ -351,6 +351,22 @@ export const UNITS_V2: UnitV2[] = [
    "retail"
   ],
   "requires": [],
+  "requiresAny": []
+ },
+ {
+  "code": "07.18",
+  "name": "PDV offline e sincronização",
+  "slug": "pdv.pdv_offline_sincronizacao",
+  "v1Key": "vendas.pdv_offline",
+  "devStatus": "EXT",
+  "sellable": false,
+  "includedInParent": false,
+  "companyKinds": [
+   "retail"
+  ],
+  "requires": [
+   "07.01"
+  ],
   "requiresAny": []
  },
  {

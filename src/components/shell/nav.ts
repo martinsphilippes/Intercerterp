@@ -24,6 +24,7 @@ export const NAV: NavGroup[] = [
     label: "Vendas e caixa",
     items: [
       { href: "/pdv", label: "Frente de caixa (PDV)", module: "pdv", icon: "ScanBarcode" },
+      { href: "/pdv/sem-internet", label: "PDV sem internet", module: "pdv", icon: "WifiOff", anyAction: ["pdv.offline", "pdv.offline_manage"] },
       { href: "/vendas", label: "Histórico de vendas", module: "sales", icon: "Receipt" },
       { href: "/vendas/orcamentos", label: "Orçamentos", module: "sales", icon: "FilePen", feature: "documentoComercial" },
       { href: "/vendas/pedidos", label: "Pedidos de venda", module: "sales", icon: "ClipboardCheck", feature: "documentoComercial" },

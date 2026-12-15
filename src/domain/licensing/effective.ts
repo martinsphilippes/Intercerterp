@@ -85,7 +85,8 @@ export function resolveCode(code: string): { units: string[]; issue?: ItemIssue 
     // próprio — evita ligar (e cobrar) adicional sem querer (correção 12)
     const all = UNITS_V2.filter((u) => u.code.startsWith(`${c}.`));
     const units = all.filter((u) => u.includedInParent).map((u) => u.code);
-    const addOns = all.filter((u) => !u.includedInParent).map((u) => u.code);
+    // só os adicionais contratáveis: unidade ainda não vendável (EXT, antes do teste real) não entra na lista
+    const addOns = all.filter((u) => !u.includedInParent && u.sellable).map((u) => u.code);
     if (units.length) return { units, issue: { code, reason: "module_expanded", message: `Módulo ${c}: unidades principais ${units.join(", ")}${addOns.length ? `; adicionais exigem item próprio (${addOns.join(", ")})` : ""}.` } };
   }
   if (KNOWN_CODES.includes(c)) return { units: [], issue: { code, reason: "not_contractable", message: `${code} não é unidade comercial (CORE, compartilhado, permissão ou recurso futuro).` } };

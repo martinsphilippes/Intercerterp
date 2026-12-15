@@ -1,10 +1,10 @@
-# Catálogo de módulos v2 (2.1.0-proposta)
+# Catálogo de módulos v2 (2.2.0-proposta)
 
-> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Proposta 2.1.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja. Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
+> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Proposta 2.2.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização. Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
 
 | Módulos | Submódulos | Recursos | Operacionais | Parciais | Dependentes de integração | Futuros | Unidades comerciais | Aliases |
 |---|---|---|---|---|---|---|---|---|
-| 53 | 1019 | 0 | 322 | 220 | 32 | 445 | 68 | 37 |
+| 53 | 1019 | 0 | 322 | 220 | 33 | 444 | 69 | 37 |
 
 Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (integração) · COMP (compartilhado) · PERM (permissão) · FUT (futuro). Unidade: **U** = vendida por si; → código = incluída em; ≡ código = alias de.
 
@@ -196,7 +196,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 07.15 | Conferência de caixa | `pdv.conferencia_caixa` | OP | MOD | → 07.02 |  | `caixa.operacao` | `src/domain/cash.ts:50` `src/domain/cash.ts:334` — Conferência cega com recontagem |
 | 07.16 | Múltiplos caixas | `pdv.multiplos_caixas` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/lib/db/schema.ts:146` `src/app/(app)/administracao/terminais/page.tsx` — Vários terminais, uma sessão por terminal |
 | 07.17 | Gestão de operadores | `pdv.gestao_operadores` | OP | MOD | → 07.02 |  | `caixa.operacao` | `src/domain/roles.ts:65` `tests/cash-operator-mismatch.test.ts` — Operadores = usuários/perfis |
-| 07.18 | PDV offline e sincronização | `pdv.pdv_offline_sincronizacao` | PLAN | FUT |  |  | `vendas.pdv_offline` | `docs/evolucao/03-matriz-comparativa.md:192` — PDV offline planejado |
+| 07.18 | PDV offline e sincronização | `pdv.pdv_offline_sincronizacao` | EXT | ADD | **U** | 07.01 | `vendas.pdv_offline` | `src/domain/pdv-offline.ts` `src/app/pdv-offline/offline-app.tsx` — Venda sem internet por até 24 h com pacote no aparelho, fila idempotente e pendências para o gerente; EXT até o teste num caixa real (15/12/2026) |
 | 07.19 | Fechamento consolidado | `pdv.fechamento_consolidado` | PARC | MOD | → 07.02 |  | `caixa.operacao` | `src/app/(app)/caixa/page.tsx:47` — Somas por período/filial; sem fechamento consolidado · Fechamento consolidado do PDV alimenta o fechamento financeiro (são distintos: físico x financeiro) |
 | 07.20 | Consulta rápida de preços | `pdv.consulta_rapida_precos` | PARC | MOD | → 07.01 |  | `vendas.pdv` | `src/app/api/pdv/products/route.ts` — Só a busca do PDV mostra preço |
 | 07.21 | Identificação de vendedor | `pdv.identificacao_vendedor` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/app/(app)/pdv/pdv-app.tsx:688` — Vendedor no atendimento |

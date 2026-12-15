@@ -643,8 +643,10 @@ export const MODULES_CATALOG: ModuleDef[] = [
     description: "Manifesto de documentos fiscais para transporte próprio. Não existe no ERP.", surfaces: {}, deactivation: immediate(), existing: "gap",
   },
   {
-    key: "vendas.pdv_offline", name: "PDV em contingência offline", family: "vendas", version: V, classification: "optional_function", availability: "planned", kinds: [...RETAIL], parent: "vendas.pdv",
-    description: "Operação do PDV sem internet. O PWA hoje só mostra a página de sem conexão.", surfaces: {}, deactivation: immediate(), existing: "gap",
+    key: "vendas.pdv_offline", name: "PDV em contingência offline", family: "vendas", version: V, classification: "optional_function", availability: "available", kinds: [...RETAIL], parent: "vendas.pdv",
+    description: "Venda no caixa sem internet por até 24 horas: pacote do terminal guardado no aparelho, fila de vendas com chave de idempotência e sincronização automática; o que não bater com a regra do PDV vira pendência para o gerente. Filial com NFC-e real fica bloqueada até a contingência off-line da NFC-e.",
+    surfaces: { routes: ["/pdv/sem-internet"], publicRoutes: ["/pdv-offline"], apis: ["/api/pdv-offline"], permissions: ["pdv.offline", "pdv.offline_manage"] },
+    deactivation: immediate({ afterOff: "hidden", obligations: ["Pendências de sincronização já recebidas continuam visíveis para o gerente resolver (tentar de novo, aceitar o valor cobrado ou descartar)."] }), existing: "exists",
   },
   {
     key: "ecommerce.marketplaces", name: "Integração de pedidos com marketplaces", family: "comercio_digital", version: V, classification: "optional_function", availability: "planned", kinds: [...RETAIL], parent: "ecommerce.loja",

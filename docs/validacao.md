@@ -106,3 +106,20 @@ Roteiro no aparelho (pendente — depende do tablet/celular e do leitor do titul
 | 6 | Câmera (Chrome no Android) | Lê o código de barras | Pendente |
 | 7 | Deixar parado 10 minutos | Tela não apaga; volta à espera | Pendente |
 | 8 | Revogar na administração | Aparelho volta para a tela de código | Pendente |
+
+### PDV sem internet (07.18) — teste num caixa real
+
+Automático (feito em 15/12/2026): `tests/pdv-offline.test.ts` (pacote, bloqueios, totais do aparelho = PDV em varejo,
+atacado, promoção, leve 3 pague 2 e balança; sincronização idempotente com o horário original; pendências por preço,
+caixa fechado, janela de 24 h e Pix; aceite, nova tentativa e descarte com motivo; CPF apagado; permissões).
+
+Roteiro no caixa (pendente — computador ou tablet do caixa, com leitor, numa filial sem NFC-e real):
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Ligar na filial, dar a permissão ao operador, abrir o caixa e “Preparar este caixa” | Pacote baixado; tela aberta | Pendente |
+| 2 | Desligar a internet (cabo/Wi-Fi) e abrir `/pdv-offline` | Tela abre sem internet | Pendente |
+| 3 | Vender 3 vezes (dinheiro com troco, cartão com NSU, item de balança) | Vendas guardadas; total igual ao PDV on-line | Pendente |
+| 4 | Religar a internet | Vendas enviadas sozinhas; aparecem no histórico com o horário original | Pendente |
+| 5 | Mudar um preço antes de religar | A venda vira pendência; gerente aceita o valor cobrado | Pendente |
+| 6 | Fechar o caixa e conferir o dinheiro | Valores do caixa batem | Pendente |

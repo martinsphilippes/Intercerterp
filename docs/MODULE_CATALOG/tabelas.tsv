@@ -150,3 +150,5 @@ tenancy_violations	34.01	plataforma.administracao	acessos que o isolamento estri
 migration_runs	34.01	plataforma.administracao	relatório de cada execução da migração multiempresa
 price_check_devices	46.11	vendas.consulta_precos	aparelhos pareados da consulta de preços (só hashes)
 price_check_rate	46.11	vendas.consulta_precos	janelas de limite de consultas/pareamento (efêmera)
+pdv_offline_packages	07.18	vendas.pdv_offline	pacotes do caixa para vender sem internet (24 h)
+pdv_offline_sales	07.18	vendas.pdv_offline	vendas feitas sem internet: concluídas, pendentes e descartadas
