@@ -32,6 +32,8 @@ import {
 } from "./mdfe-xml";
 import { SefazMdfeProvider, SimulatedMdfeProvider, type MdfeProvider } from "./mdfe-provider";
 import { maskCpf } from "./fleet";
+import { cteSettings } from "./cte";
+import { CIOT_PLACEHOLDER_PLATE, normalizeCiotPlate, rntrcForMdfe } from "./ciot-rules";
 import { claimOnce as claimTransport, claimRunning, releaseClaim } from "./claims";
 
 const claimOnce = (ctx: Ctx, type: string, entityId: string, ...parts: Array<string | number>) =>
@@ -134,7 +136,7 @@ async function linkedKeys(ctx: Ctx, exceptId?: string): Promise<Map<string, Doc>
   const out = new Map<string, Doc>();
   for (const d of docs) {
     if (d.id === exceptId || !["draft", "rejected", "unknown", "authorized"].includes(d.status)) continue;
-    for (const u of d.unloading ?? []) for (const k of u.nfeKeys ?? []) out.set(k, d);
+    for (const u of d.unloading ?? []) for (const k of [...(u.nfeKeys ?? []), ...(u.cteKeys ?? [])]) out.set(k, d);
   }
   return out;
 }
@@ -180,6 +182,12 @@ export interface MdfeDraftInput {
   insurance?: { insurerName: string; insurerCnpj: string; policy?: string; endorsement?: string } | null;
   seals?: string[];
   additionalInfo?: string;
+  /** CIOT declarado (veículo de terceiro; obrigatório para a transportadora — regra 684) */
+  ciotId?: string | null;
+  /** CT-e autorizados da filial: MDF-e de transportadora (tpEmit 1) no lugar das NF-e */
+  cteIds?: string[];
+  /** produto predominante (regra F54), só no transporte contratado */
+  product?: { name?: string | null; ncm?: string | null; cargoType?: string | null } | null;
 }
 
 async function companyBranch(ctx: Ctx, branchId: string) {
@@ -227,6 +235,8 @@ export async function createMdfeDraft(ctx: Ctx, input: MdfeDraftInput): Promise<
   const settings = await mdfeSettings(ctx, branchId);
   const { vehicle, trailers, drivers } = await loadFleet(ctx, input);
 
+  const cteIds = [...new Set(input.cteIds ?? [])];
+  if (cteIds.length) return createTransporterDraft(ctx, input, { branchId, branch, company, settings, vehicle, trailers, drivers, cteIds });
   const ids = [...new Set(input.fiscalDocumentIds ?? [])];
   assert(ids.length >= 1, "Escolha ao menos uma NF-e autorizada para o manifesto.");
   assert(ids.length <= 2000, "No máximo 2.000 NF-e por manifesto nesta tela.");
@@ -272,7 +282,11 @@ export async function createMdfeDraft(ctx: Ctx, input: MdfeDraftInput): Promise<
   assert(weightKg > 0, "As notas não trazem o peso bruto: informe o peso total da carga (kg).");
   const ins = input.insurance?.insurerName ? { responsible: "1" as const, insurerName: input.insurance.insurerName, insurerCnpj: onlyDigits(input.insurance.insurerCnpj), policy: input.insurance.policy || null, endorsements: input.insurance.endorsement ? [input.insurance.endorsement] : [] } : null;
 
-  const draft = {
+  const emitter = await emitterFor(ctx, branchId);
+  const contracted = input.ciotId
+    ? await contractedTransport(ctx, input, { tpEmit: "2", settings, emitter, vehicle, singleUnloadZip: nfes.length === 1 ? onlyDigits(nfes[0].recipient?.address?.zip ?? "") : null, takers: [] })
+    : null;
+  const draft: Record<string, any> = {
     companyId: ctx.companyId,
     branchId,
     createdBy: ctx.user.id,
@@ -285,7 +299,8 @@ export async function createMdfeDraft(ctx: Ctx, input: MdfeDraftInput): Promise<
     ufEnd,
     loading: [loading],
     route,
-    vehicle: vehicleSnap(vehicle),
+    vehicle: { ...vehicleSnap(vehicle), owner: contracted?.owner ?? null },
+    ...(contracted ? contracted.fields : {}),
     trailers: trailers.map(vehicleSnap),
     drivers: drivers.map((d) => ({ id: d.id, name: d.name, cpf: d.cpf })),
     unloading: [...groups.values()].map((g) => ({ cityCode: g.cityCode, cityName: g.cityName, nfeKeys: g.nfeKeys, fiscalDocumentIds: g.fiscalDocumentIds })),
@@ -301,14 +316,226 @@ export async function createMdfeDraft(ctx: Ctx, input: MdfeDraftInput): Promise<
     events: {},
   };
   // conferência antecipada do leiaute (mesmo montador da emissão, com número provisório)
+  checkLayout(draft, emitter);
+  const doc = await ctx.store.create("mdfe_documents", draft, newId());
+  await audit(ctx, { module: "fiscal", action: "mdfe.create", entityType: "mdfe_document", entityId: doc.id, summary: `MDF-e em rascunho: ${nfes.length} NF-e, ${ufStart} → ${ufEnd}, veículo ${vehicle.plate}${contracted ? `, CIOT ${contracted.fields.ciot.codes[0]}` : ""}`, after: { ufStart, ufEnd, plate: vehicle.plate, nfeCount: nfes.length, cargoValue, drivers: drivers.map((d) => maskCpf(d.cpf)), ...(contracted ? { ciot: contracted.fields.ciot.codes[0], tpTransp: contracted.fields.tpTransp } : {}) }, related: [...nfes.map((d) => `fiscal_document:${d.id}`), ...(contracted ? [`ciot_operation:${contracted.ciotDoc.id}`] : [])] });
+  return doc;
+}
+
+function checkLayout(draft: Record<string, any>, emitter: MdfeEmitter) {
   try {
-    buildMdfeXml(xmlInput(draft as any, await emitterFor(ctx, branchId), { number: 1, cMDF: "10000001", issuedAt: now() }));
+    buildMdfeXml(xmlInput(draft as any, emitter, { number: 1, cMDF: "10000001", issuedAt: now() }));
   } catch (e) {
     if (e instanceof MdfeXmlError) throw new BusinessError(e.message);
     throw e;
   }
+}
+
+// ───────────────────────────── transporte contratado (CIOT) e transportadora (CT-e)
+
+const CIOT_NOTICE_MAX = 1500;
+
+/**
+ * Dados do transporte contratado a partir de um CIOT declarado: proprietário do veículo (contratado),
+ * tipo do transportador, grupo da ANTT (CIOT, contratante, pagamento) e produto predominante.
+ * Regras do MOC 3.00b (F18–F20, F54–F66, F101) e rejeição 684 da NT 2026.001.
+ */
+async function contractedTransport(
+  ctx: Ctx,
+  input: MdfeDraftInput,
+  o: { tpEmit: "1" | "2"; settings: MdfeSettings; emitter: MdfeEmitter; vehicle: Doc; singleUnloadZip: string | null; takers: Array<{ name: string; doc: string }>; rntrc?: string | null; defaultProduct?: string | null },
+) {
+  const c = await ctx.store.get("ciot_operations", String(input.ciotId ?? ""));
+  assert(c && c.companyId === ctx.companyId && c.branchId === ctx.branchId, "CIOT não encontrado nesta filial.");
+  assert(c.status === "declared" || c.status === "closed", "Escolha um CIOT declarado na ANTT (não cancelado).");
+  assert(/^\d{12}$/.test(c.ciot ?? ""), "O CIOT escolhido não tem o código de 12 dígitos.");
+  if (o.settings.provider === "sefaz") assert(!c.isSimulated, "CIOT gerado em simulação não vale no MDF-e pela SEFAZ.");
+  const plate = normalizeCiotPlate(o.vehicle.plate);
+  const tractors = ((c.vehicles ?? []) as Array<{ plate: string; kind: string }>).filter((v) => v.kind === "automotor" && v.plate !== CIOT_PLACEHOLDER_PLATE);
+  if (tractors.length) assert(tractors.some((v) => normalizeCiotPlate(v.plate) === plate), `O veículo ${o.vehicle.plate} não está no CIOT ${c.ciot}: escolha o veículo declarado na ANTT.`);
+  const emitterDoc = onlyDigits(o.emitter.cnpj);
+  const contractedDoc = onlyDigits(c.contracted?.doc ?? "");
+  const thirdParty = contractedDoc !== emitterDoc;
+  if (o.tpEmit === "2") assert(thirdParty, "O contratado do CIOT é a própria empresa: o CIOT no MDF-e de carga própria é para veículo de terceiro.");
+  let owner: Record<string, any> | null = null;
+  let tpTransp: "1" | "2" | "3" | null = null;
+  if (thirdParty) {
+    const kind = c.carrier?.kind as string | undefined;
+    const name = String(c.contracted?.name || c.carrier?.name || "").trim();
+    assert(name, "O CIOT não tem o nome do contratado: consulte o transportador na tela do CIOT.");
+    let rntrc: string;
+    try {
+      rntrc = rntrcForMdfe(c.contracted.rntrc);
+    } catch (e) {
+      throw new BusinessError(e instanceof Error ? e.message : String(e));
+    }
+    const cpf = contractedDoc.length === 11;
+    tpTransp = cpf ? "2" : kind === "CTC" ? "3" : "1";
+    owner = { doc: contractedDoc, rntrc, name: name.slice(0, 60), ie: null, uf: null, type: c.type === 3 ? "0" : cpf || kind === "TAC" ? "1" : "2" };
+  }
+  const contractors = thirdParty ? [{ name: o.emitter.name, doc: emitterDoc }] : uniqueBy(o.takers, (t) => t.doc);
+  const payment = thirdParty ? paymentFromCiot(c, emitterDoc, o.emitter.name) : null;
+  const typeCode = c.cargo?.typeCode != null ? String(c.cargo.typeCode).padStart(2, "0") : String(input.product?.cargoType ?? "").padStart(2, "0");
+  const productName = String(input.product?.name || o.defaultProduct || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  assert(productName, "Informe o produto predominante da carga (regra F54).");
+  const ncm = onlyDigits(input.product?.ncm ?? "") || null;
+  const loadZip = onlyDigits(o.emitter.address?.zip ?? "");
+  const lotacao = o.singleUnloadZip ? { loadZip, unloadZip: o.singleUnloadZip } : null;
+  const notice = String(c.notice ?? "").replace(/\s+/g, " ").trim().slice(0, CIOT_NOTICE_MAX);
+  return {
+    ciotDoc: c,
+    owner,
+    notice,
+    fields: {
+      tpEmit: o.tpEmit,
+      tpTransp,
+      antt: { rntrc: o.rntrc ?? null, ciot: [{ code: c.ciot, responsibleDoc: onlyDigits(c.contractorDoc ?? emitterDoc) }], contractors, payments: payment ? [payment] : [] },
+      prodPred: { cargoType: typeCode, product: productName, ncm, lotacao },
+      ciot: { operationIds: [c.id], codes: [c.ciot], notice: notice || null },
+    },
+  };
+}
+
+function uniqueBy<T>(list: T[], key: (t: T) => string): T[] {
+  const seen = new Set<string>();
+  return list.filter((t) => (seen.has(key(t)) ? false : (seen.add(key(t)), true)));
+}
+
+/**
+ * Pagamento do frete ao contratado (infPag) a partir do CIOT: valor do frete, parcelas (a diferença vira adiantamento)
+ * e conta de crédito (Pix ou banco e agência). Pagamento “outros” (tipo 5) não tem conta: o grupo é omitido.
+ */
+function paymentFromCiot(c: Doc, payerDoc: string, payerName: string) {
+  const pays = (c.payments ?? []) as Array<{ type: number; bank?: string; agency?: string; pixKey?: string; installments?: Array<{ dueDate: string; value: number }> }>;
+  const first = pays.find((p) => Number(p.type) === 6 || (Number(p.type) >= 2 && Number(p.type) <= 4));
+  if (!first) return null;
+  const bank = Number(first.type) === 6 ? { pix: String(first.pixKey ?? "").trim() } : { bank: onlyDigits(first.bank ?? ""), agency: String(first.agency ?? "").trim() };
+  const freight = Number(c.freight);
+  const inst = pays
+    .flatMap((p) => p.installments ?? [])
+    .slice()
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .map((x, i) => ({ number: i + 1, dueDate: x.dueDate, value: Number(x.value) }));
+  const sum = inst.reduce((s, x) => s + x.value, 0);
+  if (inst.length && sum > freight) throw new BusinessError("As parcelas do CIOT passam do valor do frete: corrija o CIOT antes de usar no MDF-e.");
+  return {
+    name: payerName,
+    doc: payerDoc,
+    components: [{ type: "99" as const, value: freight, description: "Frete" }],
+    contractValue: freight,
+    installments: inst,
+    advance: inst.length && freight - sum > 0 ? freight - sum : null,
+    bank,
+  };
+}
+
+/** MDF-e da transportadora (tpEmit 1): documentos = CT-e autorizados da filial; CIOT obrigatório (regra 684). */
+async function createTransporterDraft(
+  ctx: Ctx,
+  input: MdfeDraftInput,
+  o: { branchId: string; branch: Doc; company: Doc; settings: MdfeSettings; vehicle: Doc; trailers: Doc[]; drivers: Doc[]; cteIds: string[] },
+): Promise<Doc> {
+  const { branchId, branch, company, settings, vehicle, trailers, drivers, cteIds } = o;
+  assert(!(input.fiscalDocumentIds ?? []).length, "Escolha NF-e (carga própria) ou CT-e (transportadora), não os dois.");
+  assert(cteIds.length <= 2000, "No máximo 2.000 CT-e por manifesto nesta tela.");
+  assert(input.ciotId, "Informe o CIOT da operação: a transportadora só emite o MDF-e com CIOT (rejeição 684, NT 2026.001).");
+  const cte = await cteSettings(ctx, branchId);
+  assert(/^\d{8}$/.test(cte.rntrc), "Cadastre o RNTRC da empresa (8 dígitos) nas configurações do CT-e (regra F108).");
+  const linked = await linkedKeys(ctx);
+  const ctes: Doc[] = [];
+  for (const id of cteIds) {
+    const d = await ctx.store.get("cte_documents", id);
+    assert(d && d.companyId === ctx.companyId && d.branchId === branchId, "CT-e não encontrado nesta filial.");
+    assert(d.status === "authorized" && isValidAccessKey(d.accessKey ?? ""), `CT-e ${d.number ?? ""} não está autorizado.`);
+    const other = linked.get(d.accessKey);
+    if (other) throw new BusinessError(`O CT-e ${d.number ?? d.accessKey} já está no MDF-e ${other.number ? `nº ${other.number}` : "em rascunho"}.`);
+    if (settings.provider === "sefaz") assert(!d.isSimulated && d.environment === MDFE_ENVIRONMENT, `CT-e ${d.number ?? ""}: o MDF-e pela SEFAZ (homologação) só aceita CT-e autorizados em homologação.`);
+    ctes.push(d);
+  }
+  const groups = new Map<string, { cityCode: string; cityName: string; uf: string; nfeKeys: string[]; cteKeys: string[]; cteDocumentIds: string[] }>();
+  for (const d of ctes) {
+    const a = d.end ?? {};
+    assert(/^\d{7}$/.test(a.cityCode ?? "") && UF_CODE[a.uf ?? ""], `CT-e ${d.number ?? ""}: sem município de término da prestação.`);
+    const g = groups.get(a.cityCode) ?? { cityCode: a.cityCode, cityName: a.cityName ?? "", uf: a.uf, nfeKeys: [] as string[], cteKeys: [] as string[], cteDocumentIds: [] as string[] };
+    g.cteKeys.push(d.accessKey);
+    g.cteDocumentIds.push(d.id);
+    groups.set(a.cityCode, g);
+  }
+  const ufs = [...new Set([...groups.values()].map((g) => g.uf))];
+  if (ufs.length > 1) throw new BusinessError(`Os CT-e escolhidos terminam em UFs diferentes (${ufs.join(", ")}): faça um MDF-e por UF de destino.`);
+  const ufEnd = ufs[0];
+  const ufStart = String(branch.uf ?? branch.address?.uf ?? company.address?.uf ?? "");
+  assert(UF_CODE[ufStart], "UF da filial não cadastrada (Fiscal → Configurações → Emitente).");
+  const loading = input.loading?.cityCode
+    ? { cityCode: input.loading.cityCode, cityName: input.loading.cityName }
+    : { cityCode: String(branch.cityCode ?? branch.address?.cityCode ?? ""), cityName: String(branch.cityName ?? branch.address?.cityName ?? "") };
+  try {
+    checkPlace(loading, ufStart, "Município de carregamento");
+  } catch (e) {
+    throw new BusinessError(e instanceof Error ? e.message : String(e));
+  }
+  const route = [...new Set((input.route ?? []).map((r) => String(r).toUpperCase()).filter(Boolean))];
+  const cargoValue = ctes.reduce((s, d) => s + Number(d.cargoValue ?? 0), 0);
+  const weightMilli = ctes.reduce((s, d) => s + Number(((d.measures ?? []) as any[]).find((m) => m.unit === "01")?.qty ?? 0), 0);
+  const weightKg = input.weightKg != null && Number(input.weightKg) > 0 ? Number(input.weightKg) : weightMilli / 1000;
+  assert(weightKg > 0, "Os CT-e não trazem o peso bruto: informe o peso total da carga (kg).");
+  const ins = input.insurance?.insurerName ? { responsible: "1" as const, insurerName: input.insurance.insurerName, insurerCnpj: onlyDigits(input.insurance.insurerCnpj), policy: input.insurance.policy || null, endorsements: input.insurance.endorsement ? [input.insurance.endorsement] : [] } : null;
+  const takers = ctes.map((d) => {
+    const t = d.taker === "0" ? d.sender : d.recipient;
+    return { name: String(t?.name ?? "").slice(0, 60), doc: onlyDigits(t?.doc ?? "") };
+  });
+  const emitter = await emitterFor(ctx, branchId);
+  const contracted = await contractedTransport(ctx, input, {
+    tpEmit: "1",
+    settings,
+    emitter,
+    vehicle,
+    singleUnloadZip: ctes.length === 1 ? onlyDigits(ctes[0].recipient?.address?.zip ?? "") : null,
+    takers,
+    rntrc: cte.rntrc,
+    defaultProduct: ctes[0]?.product ?? null,
+  });
+  const draft: Record<string, any> = {
+    companyId: ctx.companyId,
+    branchId,
+    createdBy: ctx.user.id,
+    status: "draft",
+    provider: settings.provider,
+    environment: MDFE_ENVIRONMENT,
+    isSimulated: settings.provider === "simulated",
+    series: settings.series,
+    ufStart,
+    ufEnd,
+    loading: [loading],
+    route,
+    vehicle: { ...vehicleSnap(vehicle), owner: contracted.owner },
+    ...contracted.fields,
+    trailers: trailers.map(vehicleSnap),
+    drivers: drivers.map((d) => ({ id: d.id, name: d.name, cpf: d.cpf })),
+    unloading: [...groups.values()],
+    nfeCount: 0,
+    cteCount: ctes.length,
+    cargoValue,
+    weightUnit: "01",
+    weight: Math.round(weightKg * 1000),
+    insurance: ins ? [ins] : [],
+    seals: (input.seals ?? []).map((s) => String(s).trim()).filter(Boolean).slice(0, 20),
+    additionalInfo: String(input.additionalInfo ?? "").trim().slice(0, 2000) || null,
+    tripStartAt: input.tripStartAt || null,
+    plate: vehicle.plate,
+    events: {},
+  };
+  checkLayout(draft, emitter);
   const doc = await ctx.store.create("mdfe_documents", draft, newId());
-  await audit(ctx, { module: "fiscal", action: "mdfe.create", entityType: "mdfe_document", entityId: doc.id, summary: `MDF-e em rascunho: ${nfes.length} NF-e, ${ufStart} → ${ufEnd}, veículo ${vehicle.plate}`, after: { ufStart, ufEnd, plate: vehicle.plate, nfeCount: nfes.length, cargoValue, drivers: drivers.map((d) => maskCpf(d.cpf)) }, related: nfes.map((d) => `fiscal_document:${d.id}`) });
+  await audit(ctx, {
+    module: "fiscal",
+    action: "mdfe.create",
+    entityType: "mdfe_document",
+    entityId: doc.id,
+    summary: `MDF-e de transportadora em rascunho: ${ctes.length} CT-e, ${ufStart} → ${ufEnd}, veículo ${vehicle.plate}, CIOT ${contracted.fields.ciot.codes[0]}`,
+    after: { ufStart, ufEnd, plate: vehicle.plate, cteCount: ctes.length, cargoValue, drivers: drivers.map((d) => maskCpf(d.cpf)), ciot: contracted.fields.ciot.codes[0], tpEmit: "1", tpTransp: contracted.fields.tpTransp },
+    related: [...ctes.map((d) => `cte_document:${d.id}`), `ciot_operation:${contracted.ciotDoc.id}`],
+  });
   return doc;
 }
 
@@ -357,13 +584,17 @@ function xmlInput(doc: Doc, emitter: MdfeEmitter, num: { number: number; cMDF: s
     vehicle: doc.vehicle,
     trailers: doc.trailers ?? [],
     drivers: doc.drivers,
-    unloading: doc.unloading.map((u: any) => ({ cityCode: u.cityCode, cityName: u.cityName, nfeKeys: u.nfeKeys })),
+    unloading: doc.unloading.map((u: any) => ({ cityCode: u.cityCode, cityName: u.cityName, nfeKeys: u.nfeKeys ?? [], cteKeys: u.cteKeys ?? [] })),
+    tpEmit: doc.tpEmit ?? "2",
+    tpTransp: doc.tpTransp ?? null,
+    antt: doc.antt ?? null,
+    prodPred: doc.prodPred ?? null,
     insurance: doc.insurance ?? [],
     cargoValue: doc.cargoValue,
     weightUnit: doc.weightUnit,
     weight: doc.weight,
     seals: doc.seals ?? [],
-    additionalInfo: [doc.isSimulated ? "DOCUMENTO EMITIDO EM SIMULACAO - SEM VALOR FISCAL" : "", doc.additionalInfo ?? ""].filter(Boolean).join(" - "),
+    additionalInfo: [doc.isSimulated ? "DOCUMENTO EMITIDO EM SIMULACAO - SEM VALOR FISCAL" : "", doc.additionalInfo ?? "", doc.ciot?.notice ? `CIOT ${doc.ciot.codes?.[0] ?? ""}: ${doc.ciot.notice}` : ""].filter(Boolean).join(" - "),
     respTec: respTecFromEnv(),
   };
 }

@@ -966,6 +966,8 @@ export const COLLECTIONS: CollectionDef[] = [
       ufStart: s(2), ufEnd: s(2), loading: json, route: json, vehicle: json, trailers: json, drivers: json, unloading: json, nfeCount: int,
       cargoValue: money, weightUnit: s(2), weight: int, insurance: json, seals: json, additionalInfo: txt, tripStartAt: dt, plate: s(10),
       xmlFileId: id(), sentFileId: id(), events: json, pendingEvent: json, cancelledAt: dt, cancelReason: s(255), closedAt: dt, close: json, discardedAt: dt,
+      // transporte contratado (CIOT) e transportadora a partir de CT-e — fase 6
+      tpEmit: s(1), tpTransp: s(1), antt: json, prodPred: json, ciot: json, cteCount: int,
     },
     indexes: [k("i_company_status", "companyId", "status"), k("i_key", "accessKey")],
   },

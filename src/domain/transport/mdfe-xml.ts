@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { isValidCpf, onlyDigits } from "@/lib/core/text";
+import { isValidCnpj, isValidCpf, onlyDigits } from "@/lib/core/text";
 import { isValidAccessKey, mod11 } from "@/domain/fiscal/sefaz/access-key";
 import { UF_CODE, nfeDateTime } from "@/domain/fiscal/sefaz/uf";
 import { esc, nfeText } from "@/domain/fiscal/sefaz/xml-nfe";
@@ -46,6 +46,50 @@ export interface MdfeVehicle {
   /** tpCar: 00 não aplicável, 01 aberta, 02 fechada/baú, 03 granelera, 04 porta contêiner, 05 sider */
   cargoBody: string;
   uf?: string | null;
+  /** só para veículo de terceiro (tpTransp) */
+  owner?: MdfeOwner | null;
+}
+
+/** Proprietário ou possuidor do veículo quando não é do emitente (contratado do CIOT). tpProp: 0 TAC agregado, 1 TAC independente, 2 outros. */
+export interface MdfeOwner {
+  doc: string;
+  /** RNTRC com 8 dígitos */
+  rntrc: string;
+  name: string;
+  ie?: string | null;
+  uf?: string | null;
+  type: "0" | "1" | "2";
+}
+
+export interface MdfePayment {
+  /** responsável pelo pagamento do frete */
+  name?: string | null;
+  doc: string;
+  /** componentes: 01 vale-pedágio, 02 impostos/taxas, 03 despesas, 99 outros (centavos) */
+  components: Array<{ type: "01" | "02" | "03" | "99"; value: number; description?: string | null }>;
+  /** valor total do contrato (centavos) */
+  contractValue: number;
+  highPerformance?: boolean;
+  /** vazio = à vista (indPag 0) */
+  installments: Array<{ number: number; dueDate: string; value: number }>;
+  advance?: number | null;
+  bank: { pix: string } | { bank: string; agency: string } | { ipefCnpj: string };
+}
+
+/** Grupo da ANTT (infANTT): RNTRC do emitente, CIOT, contratantes e pagamento do frete. */
+export interface MdfeAntt {
+  rntrc?: string | null;
+  ciot: Array<{ code: string; responsibleDoc: string }>;
+  contractors: Array<{ name?: string | null; doc: string }>;
+  payments: MdfePayment[];
+}
+
+/** Produto predominante (tpCarga conforme Resolução ANTT 5.849/2019) e, na carga lotação, CEP de carga e descarga. */
+export interface MdfeProdPred {
+  cargoType: string;
+  product: string;
+  ncm?: string | null;
+  lotacao?: { loadZip: string; unloadZip: string } | null;
 }
 
 export interface MdfeDriver {
@@ -100,7 +144,13 @@ export interface MdfeInput {
   vehicle: MdfeVehicle;
   trailers?: MdfeVehicle[];
   drivers: MdfeDriver[];
-  unloading: Array<MdfePlace & { nfeKeys: string[] }>;
+  unloading: Array<MdfePlace & { nfeKeys: string[]; cteKeys?: string[] }>;
+  /** 2 carga própria (padrão); 1 prestador de serviço de transporte (documentos = CT-e) */
+  tpEmit?: "1" | "2";
+  /** tipo do transportador, só com proprietário do veículo informado (regras F18–F20): 1 ETC, 2 TAC, 3 CTC */
+  tpTransp?: "1" | "2" | "3" | null;
+  antt?: MdfeAntt | null;
+  prodPred?: MdfeProdPred | null;
   insurance?: MdfeInsurance[];
   /** valor total da carga em centavos */
   cargoValue: number;
@@ -191,12 +241,91 @@ function vehicleXml(v: MdfeVehicle, kind: "tracao" | "reboque", drivers: string)
     raw("RENAVAM", renavam || null) +
     raw("tara", intKg(v.tareKg, `${label} — tara (kg)`)) +
     (kind === "reboque" ? raw("capKG", intKg(v.capacityKg, `${label} — capacidade (kg)`)) : v.capacityKg != null ? raw("capKG", intKg(v.capacityKg, `${label} — capacidade (kg)`)) : "") +
-    (v.capacityM3 != null ? raw("capM3", intKg(v.capacityM3, `${label} — capacidade (m³)`, 999)) : "");
+    (v.capacityM3 != null ? raw("capM3", intKg(v.capacityM3, `${label} — capacidade (m³)`, 999)) : "") +
+    (v.owner ? ownerXml(v.owner, label) : "");
   if (kind === "tracao") {
     if (!TP_ROD.includes(v.bodyType ?? "")) throw new MdfeXmlError(`${label}: tipo de rodado inválido.`);
     return `<veicTracao>${head}${drivers}<tpRod>${v.bodyType}</tpRod><tpCar>${v.cargoBody}</tpCar>${raw("UF", v.uf ?? null)}</veicTracao>`;
   }
   return `<veicReboque>${head}<tpCar>${v.cargoBody}</tpCar>${raw("UF", v.uf ?? null)}</veicReboque>`;
+}
+
+function docXml(doc: string, label: string, cpfTag = "CPF", cnpjTag = "CNPJ"): string {
+  const d = onlyDigits(doc);
+  if (d.length === 11 && isValidCpf(d)) return `<${cpfTag}>${d}</${cpfTag}>`;
+  if (d.length === 14 && isValidCnpj(d)) return `<${cnpjTag}>${d}</${cnpjTag}>`;
+  throw new MdfeXmlError(`${label}: CPF/CNPJ inválido.`);
+}
+
+function ownerXml(o: MdfeOwner, label: string): string {
+  if (!/^\d{8}$/.test(o.rntrc ?? "")) throw new MdfeXmlError(`${label} — proprietário: RNTRC com 8 dígitos.`);
+  if (!["0", "1", "2"].includes(o.type)) throw new MdfeXmlError(`${label} — proprietário: tipo inválido.`);
+  const ie = onlyDigits(o.ie ?? "");
+  const ieUf = ie && o.uf && UF_CODE[o.uf] ? `<IE>${ie}</IE><UF>${o.uf}</UF>` : "";
+  return `<prop>${docXml(o.doc, `${label} — proprietário`)}<RNTRC>${o.rntrc}</RNTRC>${req("xNome", o.name, 60, `${label} — nome do proprietário`)}${ieUf}<tpProp>${o.type}</tpProp></prop>`;
+}
+
+const isoDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+function paymentXml(p: MdfePayment, i: number, issueDate: string): string {
+  const label = `Pagamento do frete ${i + 1}`;
+  if (!p.components.length) throw new MdfeXmlError(`${label}: informe ao menos um componente.`);
+  const comps = p.components
+    .map((c) => {
+      if (!["01", "02", "03", "99"].includes(c.type)) throw new MdfeXmlError(`${label}: tipo de componente inválido.`);
+      return `<Comp><tpComp>${c.type}</tpComp><vComp>${dec2(c.value)}</vComp>${el("xComp", c.description, 60)}</Comp>`;
+    })
+    .join("");
+  const sumComp = p.components.reduce((s, c) => s + c.value, 0);
+  // F58: soma dos componentes = valor do contrato (tolerância de R$ 0,01)
+  if (Math.abs(sumComp - p.contractValue) > 1) throw new MdfeXmlError(`${label}: a soma dos componentes deve ser igual ao valor do contrato (regra F58).`);
+  const term = p.installments.length > 0;
+  if (!term && p.advance) throw new MdfeXmlError(`${label}: adiantamento só no pagamento a prazo (regra F63).`);
+  let prazo = "";
+  if (term) {
+    let prev = "";
+    p.installments.forEach((x, j) => {
+      if (x.number !== j + 1) throw new MdfeXmlError(`${label}: parcelas numeradas em sequência a partir de 001 (regra F59).`);
+      if (!isoDate(x.dueDate) || x.dueDate < issueDate) throw new MdfeXmlError(`${label}: vencimento da parcela ${x.number} antes da emissão (regra F60).`);
+      if (prev && x.dueDate < prev) throw new MdfeXmlError(`${label}: vencimento da parcela ${x.number} antes da anterior (regra F61).`);
+      prev = x.dueDate;
+    });
+    const total = p.installments.reduce((s, x) => s + x.value, 0) + Number(p.advance ?? 0);
+    if (Math.abs(total - p.contractValue) > 1) throw new MdfeXmlError(`${label}: parcelas + adiantamento devem somar o valor do contrato (regra F62).`);
+    prazo = p.installments.map((x) => `<infPrazo><nParcela>${String(x.number).padStart(3, "0")}</nParcela><dVenc>${x.dueDate}</dVenc><vParcela>${dec2(x.value)}</vParcela></infPrazo>`).join("");
+  }
+  const b = p.bank as any;
+  let banc: string;
+  if (b?.pix) banc = el("PIX", b.pix, 60);
+  else if (b?.ipefCnpj) {
+    const c = onlyDigits(b.ipefCnpj);
+    if (!isValidCnpj(c)) throw new MdfeXmlError(`${label}: CNPJ da instituição de pagamento inválido (regra F57).`);
+    banc = `<CNPJIPEF>${c}</CNPJIPEF>`;
+  } else if (b?.bank) {
+    const bank = onlyDigits(b.bank);
+    if (!/^\d{3,5}$/.test(bank) || !String(b.agency ?? "").trim()) throw new MdfeXmlError(`${label}: informe banco e agência.`);
+    banc = `<codBanco>${bank}</codBanco>${req("codAgencia", b.agency, 10, `${label} — agência`)}`;
+  } else throw new MdfeXmlError(`${label}: informe Pix, conta (banco e agência) ou a instituição de pagamento.`);
+  if (!banc) throw new MdfeXmlError(`${label}: chave Pix inválida.`);
+  return (
+    `<infPag>${el("xNome", p.name, 60)}${docXml(p.doc, `${label} — responsável (regra F56)`)}${comps}<vContrato>${dec2(p.contractValue)}</vContrato>` +
+    `${p.highPerformance ? "<indAltoDesemp>1</indAltoDesemp>" : ""}<indPag>${term ? "1" : "0"}</indPag>${term && p.advance ? `<vAdiant>${dec2(p.advance)}</vAdiant>` : ""}${prazo}<infBanc>${banc}</infBanc></infPag>`
+  );
+}
+
+function anttXml(a: MdfeAntt, issueDate: string): string {
+  const rntrc = a.rntrc ? (/^\d{8}$/.test(a.rntrc) ? `<RNTRC>${a.rntrc}</RNTRC>` : (() => { throw new MdfeXmlError("RNTRC do emitente: 8 dígitos."); })()) : "";
+  const ciot = a.ciot
+    .map((c) => {
+      if (!/^\d{12}$/.test(c.code)) throw new MdfeXmlError("CIOT deve ter 12 dígitos.");
+      return `<infCIOT><CIOT>${c.code}</CIOT>${docXml(c.responsibleDoc, "Responsável pela geração do CIOT (regra F101)")}</infCIOT>`;
+    })
+    .join("");
+  const docs = a.contractors.map((c) => onlyDigits(c.doc));
+  if (new Set(docs).size !== docs.length) throw new MdfeXmlError("Contratante informado em duplicidade (regra F66).");
+  const contr = a.contractors.map((c) => `<infContratante>${el("xNome", c.name, 60)}${docXml(c.doc, "Contratante do transporte (regra F102)")}</infContratante>`).join("");
+  const pag = a.payments.map((p, i) => paymentXml(p, i, issueDate)).join("");
+  return `<infANTT>${rntrc}${ciot}${contr}${pag}</infANTT>`;
 }
 
 export function driverXml(d: MdfeDriver): string {
@@ -231,10 +360,56 @@ export function buildMdfeXml(m: MdfeInput): { xml: string; id: string; accessKey
   if (!m.drivers.length || m.drivers.length > 10) throw new MdfeXmlError("Informe de 1 a 10 motoristas.");
   if ((m.trailers ?? []).length > 3) throw new MdfeXmlError("No máximo 3 reboques.");
   if (!m.unloading.length || m.unloading.length > 1000) throw new MdfeXmlError("Informe ao menos um município de descarregamento.");
+  const tpEmit = m.tpEmit ?? "2";
+  if (tpEmit !== "1" && tpEmit !== "2") throw new MdfeXmlError("Tipo de emitente inválido.");
   const allKeys = m.unloading.flatMap((u) => u.nfeKeys);
-  if (!allKeys.length) throw new MdfeXmlError("Vincule ao menos uma NF-e ao manifesto.");
+  const cteKeys = m.unloading.flatMap((u) => u.cteKeys ?? []);
+  if (tpEmit === "2") {
+    if (cteKeys.length) throw new MdfeXmlError("Carga própria não relaciona CT-e (regra F15).");
+    if (!allKeys.length) throw new MdfeXmlError("Vincule ao menos uma NF-e ao manifesto.");
+  } else {
+    if (allKeys.length) throw new MdfeXmlError("O prestador de serviço de transporte relaciona CT-e, não NF-e (regra F14).");
+    if (!cteKeys.length) throw new MdfeXmlError("Vincule ao menos um CT-e ao manifesto.");
+  }
   if (new Set(allKeys).size !== allKeys.length) throw new MdfeXmlError("A mesma NF-e foi informada mais de uma vez.");
+  if (new Set(cteKeys).size !== cteKeys.length) throw new MdfeXmlError("O mesmo CT-e foi informado mais de uma vez.");
   for (const k of allKeys) if (!isValidAccessKey(k) || k.slice(20, 22) !== "55") throw new MdfeXmlError(`Chave de NF-e inválida: ${k}.`);
+  for (const k of cteKeys) if (!isValidAccessKey(k) || k.slice(20, 22) !== "57") throw new MdfeXmlError(`Chave de CT-e inválida: ${k}.`);
+  // regras F18–F20: tipo do transportador só (e sempre) com proprietário do veículo de tração
+  const owner = m.vehicle.owner ?? null;
+  if (owner && !m.tpTransp) throw new MdfeXmlError("Veículo de terceiro: informe o tipo do transportador (regras F18/F19).");
+  if (!owner && m.tpTransp) throw new MdfeXmlError("Tipo do transportador só com o proprietário do veículo informado (regra F20).");
+  if (owner && m.tpTransp) {
+    const od = onlyDigits(owner.doc);
+    if (od.length === 11 && m.tpTransp !== "2") throw new MdfeXmlError("Proprietário com CPF: o transportador deve ser TAC (regra F18).");
+    if (od.length === 14 && m.tpTransp === "2") throw new MdfeXmlError("Proprietário com CNPJ: o transportador deve ser ETC ou CTC (regra F19).");
+    if (od === onlyDigits(e.cnpj)) throw new MdfeXmlError("O proprietário do veículo deve ser diferente do emitente (regra F64).");
+  }
+  // prestador (tpEmit 1) ou carga própria com tpTransp: CIOT (regra 684, NT 2026.001), produto predominante e pagamento
+  const service = tpEmit === "1" || Boolean(m.tpTransp);
+  if (service) {
+    if (!m.antt?.ciot.length) throw new MdfeXmlError("CIOT deverá ser informado (rejeição 684, NT 2026.001 do MDF-e).");
+    if (!m.prodPred) throw new MdfeXmlError("Informe o produto predominante (regra F54).");
+    const cdocs = m.antt.contractors.map((c) => onlyDigits(c.doc));
+    if (new Set(cdocs).size !== cdocs.length) throw new MdfeXmlError("Contratante informado em duplicidade (regra F66).");
+    if (owner) {
+      const c = m.antt.contractors;
+      if (c.length !== 1 || onlyDigits(c[0].doc) !== onlyDigits(e.cnpj)) throw new MdfeXmlError("Com proprietário do veículo, o contratante deve ser só o emitente do MDF-e (regra F65).");
+    }
+    if (tpEmit === "1") {
+      if (!m.antt.rntrc) throw new MdfeXmlError("Informe o RNTRC da empresa (regra F108).");
+      const s0 = (m.insurance ?? [])[0];
+      if (!s0 || !s0.insurerName || !s0.policy || !(s0.endorsements ?? []).length) throw new MdfeXmlError("Prestador de serviço de transporte: informe o seguro da carga completo — seguradora, CNPJ, apólice e averbação (regras F91/F92).");
+    }
+  } else if (m.antt || m.prodPred) throw new MdfeXmlError("CIOT, contratante, pagamento e produto predominante são do transporte contratado: informe o veículo de terceiro.");
+  if (m.prodPred) {
+    const pp = m.prodPred;
+    if (!/^(0[1-9]|1[0-2])$/.test(pp.cargoType)) throw new MdfeXmlError("Tipo de carga do produto predominante inválido.");
+    if (pp.ncm && !/^(\d{2}|\d{8})$/.test(pp.ncm)) throw new MdfeXmlError("NCM do produto predominante: 2 ou 8 dígitos.");
+    // F55: com um único documento, informar a carga lotação (CEP de carga e de descarga)
+    if (allKeys.length + cteKeys.length === 1 && !pp.lotacao) throw new MdfeXmlError("Com um único documento, informe o CEP de carregamento e de descarregamento (regra F55).");
+    if (pp.lotacao && (!/^\d{8}$/.test(pp.lotacao.loadZip) || !/^\d{8}$/.test(pp.lotacao.unloadZip))) throw new MdfeXmlError("CEP de carregamento e de descarregamento: 8 dígitos.");
+  }
   if (!["01", "02"].includes(m.weightUnit)) throw new MdfeXmlError("Unidade de peso inválida.");
   if (m.weight <= 0) throw new MdfeXmlError("Informe o peso bruto da carga.");
 
@@ -242,7 +417,7 @@ export function buildMdfeXml(m: MdfeInput): { xml: string; id: string; accessKey
   const accessKey = mdfeAccessKey({ uf, aamm: dhEmi.slice(2, 4) + dhEmi.slice(5, 7), cnpj, series: m.series, number: m.number, tpEmis: 1, cMDF: m.cMDF });
   const id = `MDFe${accessKey}`;
   const ide =
-    `<ide><cUF>${UF_CODE[uf]}</cUF><tpAmb>${m.environment === "producao" ? "1" : "2"}</tpAmb><tpEmit>2</tpEmit>` +
+    `<ide><cUF>${UF_CODE[uf]}</cUF><tpAmb>${m.environment === "producao" ? "1" : "2"}</tpAmb><tpEmit>${tpEmit}</tpEmit>${m.tpTransp ? `<tpTransp>${m.tpTransp}</tpTransp>` : ""}` +
     `<mod>${MDFE_MODEL}</mod><serie>${m.series}</serie><nMDF>${m.number}</nMDF><cMDF>${m.cMDF}</cMDF><cDV>${accessKey[43]}</cDV>` +
     `<modal>1</modal><dhEmi>${dhEmi}</dhEmi><tpEmis>1</tpEmis><procEmi>0</procEmi>${el("verProc", m.verProc ?? "Intercert ERP", 20)}` +
     `<UFIni>${m.ufStart}</UFIni><UFFim>${m.ufEnd}</UFFim>` +
@@ -261,7 +436,7 @@ export function buildMdfeXml(m: MdfeInput): { xml: string; id: string; accessKey
   const drivers = m.drivers.map(driverXml).join("");
   if (new Set(m.drivers.map((d) => onlyDigits(d.cpf))).size !== m.drivers.length) throw new MdfeXmlError("O mesmo motorista foi informado mais de uma vez.");
   const rodo =
-    `<rodo>${vehicleXml(m.vehicle, "tracao", drivers)}` +
+    `<rodo>${m.antt ? anttXml(m.antt, dhEmi.slice(0, 10)) : ""}${vehicleXml(m.vehicle, "tracao", drivers)}` +
     (m.trailers ?? []).map((t) => vehicleXml(t, "reboque", "")).join("") +
     `</rodo>`;
   const infModal = `<infModal versaoModal="${MDFE_VERSION}">${rodo}</infModal>`;
@@ -270,8 +445,8 @@ export function buildMdfeXml(m: MdfeInput): { xml: string; id: string; accessKey
     m.unloading
       .map((u, i) => {
         checkPlace(u, m.ufEnd, `Município de descarregamento ${i + 1}`);
-        if (!u.nfeKeys.length) throw new MdfeXmlError(`Município de descarregamento ${u.cityName}: vincule ao menos uma NF-e.`);
-        return `<infMunDescarga><cMunDescarga>${u.cityCode}</cMunDescarga>${el("xMunDescarga", u.cityName, 60)}${u.nfeKeys.map((k) => `<infNFe><chNFe>${k}</chNFe></infNFe>`).join("")}</infMunDescarga>`;
+        if (!u.nfeKeys.length && !(u.cteKeys ?? []).length) throw new MdfeXmlError(`Município de descarregamento ${u.cityName}: vincule ao menos um documento.`);
+        return `<infMunDescarga><cMunDescarga>${u.cityCode}</cMunDescarga>${el("xMunDescarga", u.cityName, 60)}${(u.cteKeys ?? []).map((k) => `<infCTe><chCTe>${k}</chCTe></infCTe>`).join("")}${u.nfeKeys.map((k) => `<infNFe><chNFe>${k}</chNFe></infNFe>`).join("")}</infMunDescarga>`;
       })
       .join("") +
     `</infDoc>`;
@@ -286,7 +461,13 @@ export function buildMdfeXml(m: MdfeInput): { xml: string; id: string; accessKey
       return `<seg><infResp><respSeg>${s.responsible}</respSeg>${who}</infResp>${insurer}${el("nApol", s.policy, 20)}${(s.endorsements ?? []).map((n) => el("nAver", n, 40)).join("")}</seg>`;
     })
     .join("");
-  const tot = `<tot><qNFe>${allKeys.length}</qNFe><vCarga>${dec2(m.cargoValue)}</vCarga><cUnid>${m.weightUnit}</cUnid><qCarga>${dec4(m.weight)}</qCarga></tot>`;
+  const pp = m.prodPred;
+  const prodPred = pp
+    ? `<prodPred><tpCarga>${pp.cargoType}</tpCarga>${req("xProd", pp.product, 120, "Produto predominante")}${pp.ncm ? `<NCM>${pp.ncm}</NCM>` : ""}` +
+      (pp.lotacao ? `<infLotacao><infLocalCarrega><CEP>${pp.lotacao.loadZip}</CEP></infLocalCarrega><infLocalDescarrega><CEP>${pp.lotacao.unloadZip}</CEP></infLocalDescarrega></infLotacao>` : "") +
+      `</prodPred>`
+    : "";
+  const tot = `<tot>${cteKeys.length ? `<qCTe>${cteKeys.length}</qCTe>` : ""}${allKeys.length ? `<qNFe>${allKeys.length}</qNFe>` : ""}<vCarga>${dec2(m.cargoValue)}</vCarga><cUnid>${m.weightUnit}</cUnid><qCarga>${dec4(m.weight)}</qCarga></tot>`;
   const lacres = (m.seals ?? []).map((s) => el("nLacre", s, 60)).filter(Boolean).map((s) => `<lacres>${s}</lacres>`).join("");
   const infCpl = nfeText(m.additionalInfo, 5000);
   const infAdic = infCpl ? `<infAdic><infCpl>${esc(infCpl)}</infCpl></infAdic>` : "";
@@ -296,7 +477,7 @@ export function buildMdfeXml(m: MdfeInput): { xml: string; id: string; accessKey
     rt && onlyDigits(rt.cnpj).length === 14 && nfeText(rt.contact, 60).length >= 2 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rt.email ?? "") && /^\d{7,12}$/.test(rtPhone)
       ? `<infRespTec><CNPJ>${onlyDigits(rt.cnpj)}</CNPJ>${el("xContato", rt.contact, 60)}${el("email", rt.email, 60)}<fone>${rtPhone}</fone></infRespTec>`
       : "";
-  const xml = `<MDFe xmlns="${MDFE_NS}"><infMDFe Id="${id}" versao="${MDFE_VERSION}">${ide}${emit}${infModal}${infDoc}${seg}${tot}${lacres}${infAdic}${respTec}</infMDFe></MDFe>`;
+  const xml = `<MDFe xmlns="${MDFE_NS}"><infMDFe Id="${id}" versao="${MDFE_VERSION}">${ide}${emit}${infModal}${infDoc}${seg}${prodPred}${tot}${lacres}${infAdic}${respTec}</infMDFe></MDFe>`;
   return { xml, id, accessKey, dhEmi };
 }
 
