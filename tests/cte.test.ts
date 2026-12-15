@@ -563,7 +563,7 @@ describe("CT-e no ERP — SEFAZ direto (transporte falso)", () => {
     const draft = await createCteDraft(admin, draftInput(s, d));
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
-    setCteDepsForTests({ now: () => clock, credentials: cred, transport: { post: async (url, body, ct) => { await gate; return transport.post(url, body, ct); } } });
+    setCteDepsForTests({ now: () => clock, credentials: cred, transport: { post: async (...args) => { await gate; return transport.post(...args); } } });
     reply = (_u, body) => prot(keyOf(body));
     const sending = issueCte(admin, draft.id);
     for (let i = 0; i < 50 && (await getCte(admin, draft.id)).doc.status !== "unknown"; i++) await new Promise((r) => setTimeout(r, 10));

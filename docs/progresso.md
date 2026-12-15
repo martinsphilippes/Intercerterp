@@ -386,7 +386,11 @@ Fase 4 publicada (PR #28, merge em 15/12/2026).
   destinatário precisa ser a literal oficial — sem isso, todo CT-e seria rejeitado no teste real; também 539 em
   laço, chaves de NF-e com espaços descartadas em silêncio, MDF-e encerrado não bloqueava o cancelamento, peso no
   formato brasileiro, indicador de IE do cadastro, título em homologação, vencimento vencido).
-- [x] Testes: `tests/cte.test.ts` (24), XML validado com `xmllint` nos XSD oficiais 4.00.
+- [x] Testes: `tests/cte.test.ts` (24), XML validado com `xmllint` nos XSD oficiais 4.00. Bateria: 2.018 testes no modo
+  imediato; Postgres 2.011 + 7 pulos previstos; `deferred` só com as 3 falhas antigas de `tests/postgres-store.test.ts`;
+  tsc, lint (6 avisos, os de antes) e build limpos. Observação: `tests/ajustes-telas.test.ts` (“segredo cifrado…
+  recusa texto adulterado”) falhou uma vez no Postgres e passou nas 3 repetições — teste antigo intermitente (troca o
+  fim do texto por “AA”; se já terminar em “AA”, nada muda), sem relação com esta fase.
 - Ficou para depois: MDF-e de transportadora a partir de CT-e (fase 6, com o CIOT); expedidor/recebedor, redespacho,
   CT-e complementar/anulação/substituto, carta de correção, partilha do ICMS (`ICMSUFFim`), outros modais.
 - [ ] Homologação real (`docs/validacao.md` §6; `docs/pendencias-externas.md` item 25).
