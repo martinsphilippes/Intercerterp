@@ -446,4 +446,35 @@ describe("CIOT no ERP — ANTT direto (servidor falso)", () => {
     expect(c.status).toBe("closed");
     expect(c.closedAt).toBe("2026-12-18T17:00:00.000Z");
   });
+
+  it("revisão: 5xx com JSON e resposta sem código → sem resposta (nunca recusado); consulta recusada por outro motivo continua sem resposta", async () => {
+    const d = await createCiotDraft(admin, draft({ operationId: "123456789012" }));
+    reply = (service) => (service === "ConsultarSituacaoTransportador" ? { json: carrierOk } : { status: 504, json: { message: "Gateway Timeout" } });
+    expect((await declareCiot(admin, d.id)).status).toBe("unknown");
+    reply = () => ({ status: 400, json: { Codigo: "998", Mensagem: "Certificado sem permissão para consulta" } });
+    const still = await consultCiot(admin, d.id);
+    expect(still.status).toBe("unknown");
+    expect(still.statusMessage).toContain("Consulta recusada pela ANTT (998)");
+    await expect(discardCiotDraft(admin, d.id)).rejects.toThrow(/consulte/);
+    const logs = await listAll(store, "audit_logs", { filters: [["eq", "entityId", d.id]] });
+    expect(logs.some((l) => String(l.summary).includes("consulta na ANTT sem conclusão"))).toBe(true);
+    reply = () => ({ json: { Mensagem: "ok" } });
+    await expect(consultCiot(admin, d.id)).rejects.toThrow(/sem código de retorno/);
+  });
+
+  it("revisão: TAC-agregado declarado às 22h de Brasília começa no dia de Brasília (B116/B123 sem erro de um dia)", async () => {
+    clock = new Date("2026-12-16T01:30:00Z"); // 15/12 22:30 em Brasília
+    const d = await createCiotDraft(admin, draft({ operationId: "123456789012", type: 3, recipientDoc: null, tripStart: null, tripEnd: "2026-12-30", routes: [], cargo: null }));
+    reply = (service, body) => (service === "ConsultarSituacaoTransportador" ? { json: carrierOk } : { json: { CodigoIdentificacaoOperacao: body.IdOperacaoTransporte, CodigoVerificador: "4321", Protocolo: "P", Codigo: "110", Mensagem: "ok" } });
+    const ok = await declareCiot(admin, d.id);
+    expect(ok.status).toBe("declared");
+    reply = (_s, body) => {
+      expect(body.DataFimViagem).toBe("2026-12-25");
+      return { json: { Codigo: "110", Mensagem: "ok", Protocolo: "R1" } };
+    };
+    // início 15/12 (Brasília): fim em 25/12 = 10 dias, aceito
+    const r = await rectifyCiot(admin, d.id, { tripEnd: "2026-12-25", routes: [{ origin: { cityCode: "3550308" }, destination: { cityCode: "3304557" } }] });
+    expect(r.tripEnd).toBe("2026-12-25");
+    expect(r.rectifications).toHaveLength(1);
+  });
 });

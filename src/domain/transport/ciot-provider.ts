@@ -118,6 +118,8 @@ export class AnttCiotProvider implements CiotProvider {
       throw new SoapTransportError(`Resposta da ANTT sem JSON legível (HTTP ${res.status}).`, false, false);
     }
     if (!json || typeof json !== "object") throw new SoapTransportError(`Resposta da ANTT vazia (HTTP ${res.status}).`, false, false);
+    // erro do servidor ou do gateway (5xx) ou resposta sem código: o pedido pode ter chegado — tratar como "sem resposta"
+    if (res.status >= 500 || firstText(json.Codigo) == null) throw new SoapTransportError(`A ANTT não confirmou o pedido (HTTP ${res.status}${firstText(json.Codigo) == null ? ", sem código de retorno" : ""}).`, false, false);
     return json;
   }
 
@@ -187,7 +189,10 @@ export class AnttCiotProvider implements CiotProvider {
     const code = firstText(j.Codigo);
     // 220: operação não encontrada — a declaração não chegou; pode reenviar com o mesmo código
     if (code === "220") return { status: "rejected", code, message: msg(j), ciot: null, verifier: null, protocol: null, notice: null };
-    return this.declared(j, operationId);
+    const r = this.declared(j, operationId);
+    // qualquer outra recusa da CONSULTA (certificado, validação, serviço) não prova que a operação não existe
+    if (r.status === "rejected") return { ...r, status: "unknown", message: `Consulta recusada pela ANTT (${code ?? "?"}): ${r.message}` };
+    return r;
   }
 
   private async event(service: CiotService, body: Record<string, unknown>, atField: string): Promise<CiotEventResult> {

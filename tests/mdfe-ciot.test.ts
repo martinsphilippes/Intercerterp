@@ -323,4 +323,19 @@ describe("MDF-e com CIOT no ERP — Simulação", () => {
     await expect(createMdfeDraft(admin, { ...base, cteIds: [a.id] })).rejects.toThrow(/já está no MDF-e/);
     expect((await issueMdfe(admin, m.id)).status).toBe("authorized");
   });
+
+  it("revisão: CIOT de TAC-agregado exige o tipo de carga no MDF-e; chave Pix acima de 60 caracteres é recusada (não é cortada)", async () => {
+    const { v, d } = await fleet();
+    const agreg = await declared({ type: 3, recipientDoc: null, tripStart: null, tripEnd: "2026-12-30", routes: [], cargo: null });
+    const n = await nfeDoc(301);
+    const base = { vehicleId: v.id, driverIds: [d.id], fiscalDocumentIds: [n.id], ciotId: agreg.id, product: { name: "Mercadorias" } };
+    await expect(createMdfeDraft(admin, base)).rejects.toThrow(/Tipo de carga/);
+    const m = await createMdfeDraft(admin, { ...base, product: { name: "Mercadorias", cargoType: "5" } });
+    expect(m.prodPred.cargoType).toBe("05");
+    expect(m.vehicle.owner.type).toBe("0");
+    await discardMdfeDraft(admin, m.id);
+    const longPix = `${"a".repeat(60)}@example.com`;
+    const c = await declared({ payments: [{ type: 6, pixKey: longPix, creditedDoc: TAC }] });
+    await expect(createMdfeDraft(admin, { ...base, ciotId: c.id })).rejects.toThrow(/60 caracteres/);
+  });
 });

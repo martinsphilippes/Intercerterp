@@ -1,6 +1,7 @@
 "use server";
 
 import { runAction, fstr, fopt, fbool } from "@/lib/server/action";
+import { localDateTimeToIso } from "@/domain/stock";
 import {
   cancelCiot, checkCiotCarrier, closeCiot, consultCiot, createCiotDraft, declareCiot, discardCiotDraft, rectifyCiot, saveCiotSettings,
 } from "@/domain/transport/ciot";
@@ -78,7 +79,8 @@ export async function createCiotAction(fd: FormData) {
       indicators: type === 1 ? { highPerformance: fbool(fd, "highPerformance"), emptyReturn: fbool(fd, "emptyReturn"), composition: fbool(fd, "composition") } : null,
       contingency: fbool(fd, "contingency"),
       contingencyReason: fopt(fd, "contingencyReason"),
-      declaredAt: fopt(fd, "declaredAt") ? new Date(fstr(fd, "declaredAt")).toISOString() : null,
+      // datetime-local vem na hora local (Brasília), não na do servidor
+      declaredAt: fopt(fd, "declaredAt") ? localDateTimeToIso(fstr(fd, "declaredAt")) : null,
       notes: fopt(fd, "notes"),
     });
     return { ok: true as const, message: "Rascunho do CIOT criado. Confira e declare na ANTT.", redirect: `${BASE}/${doc.id}` };
@@ -109,7 +111,7 @@ export async function consultCiotAction(id: string) {
 export async function checkCiotCarrierAction(id: string) {
   return runAction({ entitlement: MODULE, action: "checkCiotCarrierAction", module: "fiscal", op: "view", requireBranch: true, revalidate: [`${BASE}/${id}`] }, async (s) => {
     const d = await checkCiotCarrier(s.ctx, id);
-    return d.carrier?.kind ? { ok: true as const, message: `Transportador ${d.carrier.kind}${d.carrier.equiparado ? " (equiparado a TAC)" : ""}, RNTRC ${d.carrier.active ? "ativo" : "NÃO ativo"}.` } : { ok: false as const, error: d.statusMessage ?? "Consulta recusada." };
+    return d.carrier?.kind ? { ok: true as const, message: `Transportador ${d.carrier.kind}${d.carrier.equiparado ? " (equiparado a TAC)" : ""}, RNTRC ${d.carrier.active ? "ativo" : "NÃO ativo"}.` } : { ok: false as const, error: `Consulta do transportador recusada: ${d.carrier?.message ?? "sem mensagem"}` };
   });
 }
 

@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { canDo } from "@/lib/permissions";
 import { formatMoney } from "@/lib/money";
 import { formatDate, formatDateTime } from "@/lib/dates";
-import { CIOT_STATUS_LABEL, getCiot } from "@/domain/transport/ciot";
+import { CIOT_STATUS_LABEL, getCiot, tripStartOf } from "@/domain/transport/ciot";
 import { CIOT_CARGO_TYPE_LABEL, CIOT_PAYMENT_LABEL, CIOT_TYPE_LABEL, cancelWindowOpen, type CiotType } from "@/domain/transport/ciot-rules";
 import { CiotButtons, CiotCancelForm, CiotCloseForm, CiotRectifyForm } from "../forms";
 
@@ -30,7 +30,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const canIssue = canDo(s.user, "ciot.issue");
   const canCancel = canDo(s.user, "ciot.cancel");
   const type = doc.type as CiotType;
-  const start = doc.tripStart ?? String(doc.declaredAt ?? doc.createdAt).slice(0, 10);
+  const start = tripStartOf(doc);
   return (
     <>
       <PageHeader

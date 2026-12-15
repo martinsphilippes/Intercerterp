@@ -187,7 +187,7 @@ export interface MdfeDraftInput {
   /** CT-e autorizados da filial: MDF-e de transportadora (tpEmit 1) no lugar das NF-e */
   cteIds?: string[];
   /** produto predominante (regra F54), só no transporte contratado */
-  product?: { name?: string | null; ncm?: string | null; cargoType?: string | null } | null;
+  product?: { name?: string | null; ncm?: string | null; cargoType?: string | null; loadZip?: string | null } | null;
 }
 
 async function companyBranch(ctx: Ctx, branchId: string) {
@@ -347,7 +347,7 @@ async function contractedTransport(
 ) {
   const c = await ctx.store.get("ciot_operations", String(input.ciotId ?? ""));
   assert(c && c.companyId === ctx.companyId && c.branchId === ctx.branchId, "CIOT não encontrado nesta filial.");
-  assert(c.status === "declared" || c.status === "closed", "Escolha um CIOT declarado na ANTT (não cancelado).");
+  assert(c.status === "declared", "Escolha um CIOT declarado na ANTT (não encerrado nem cancelado).");
   assert(/^\d{12}$/.test(c.ciot ?? ""), "O CIOT escolhido não tem o código de 12 dígitos.");
   if (o.settings.provider === "sefaz") assert(!c.isSimulated, "CIOT gerado em simulação não vale no MDF-e pela SEFAZ.");
   const plate = normalizeCiotPlate(o.vehicle.plate);
@@ -379,7 +379,9 @@ async function contractedTransport(
   const productName = String(input.product?.name || o.defaultProduct || "").replace(/\s+/g, " ").trim().slice(0, 120);
   assert(productName, "Informe o produto predominante da carga (regra F54).");
   const ncm = onlyDigits(input.product?.ncm ?? "") || null;
-  const loadZip = onlyDigits(o.emitter.address?.zip ?? "");
+  // CEP de carregamento: o informado, ou o da filial quando a carga sai do município da filial
+  const ownCity = !input.loading?.cityCode || input.loading.cityCode === o.emitter.address?.cityCode;
+  const loadZip = onlyDigits(input.product?.loadZip ?? "") || (ownCity ? onlyDigits(o.emitter.address?.zip ?? "") : "");
   const lotacao = o.singleUnloadZip ? { loadZip, unloadZip: o.singleUnloadZip } : null;
   const notice = String(c.notice ?? "").replace(/\s+/g, " ").trim().slice(0, CIOT_NOTICE_MAX);
   return {

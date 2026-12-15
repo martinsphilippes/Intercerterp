@@ -173,7 +173,7 @@ Roteiro na homologação (pendente — empresa piloto com IE, RNTRC e A1 do titu
 
 ### CIOT — operação de transporte na ANTT (04.27) e MDF-e com CIOT — homologação real
 
-Automático (feito em 15/12/2026): `tests/ciot.test.ts` (22 testes) e `tests/mdfe-ciot.test.ts` (7 testes). Regras do
+Automático (feito em 15/12/2026): `tests/ciot.test.ts` (24 testes) e `tests/mdfe-ciot.test.ts` (8 testes). Regras do
 DCS PEF v1.2 conferidas localmente (lotação, fracionada, TAC-agregado, datas, contingência, veículos, origem e destino,
 pagamento, cancelamento, retificação, encerramento); ANTT direto com servidor falso (JSON no formato do exemplo
 oficial, 110/111, recusa 291 e reenvio com o mesmo código, tempo esgotado → consulta, 219 → consulta automática, 502,

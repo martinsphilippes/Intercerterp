@@ -416,7 +416,12 @@ quando obrigatório (regra 684). Mesmo desenho: `src/domain/transport/`, fontes 
 - [x] Permissões `ciot.issue`, `ciot.cancel`, `ciot.configure`; auditoria `ciot.*` sem Pix, conta nem CPF aberto.
   Telas `/transporte/ciot` (lista e configuração, novo, detalhe com declarar/consultar/retificar/encerrar/cancelar);
   menu “CIOT (ANTT)”; no novo MDF-e, escolha do CIOT e dos CT-e. Fontes e decisões: `docs/fiscal/ciot.md`.
-- [x] Testes: `tests/ciot.test.ts` (22) e `tests/mdfe-ciot.test.ts` (7, XML validado nos XSD oficiais, inclusive o
+- [x] Revisão independente: 11 achados, todos tratados. Os mais graves: uma consulta recusada por outro motivo (ou
+  erro 5xx com JSON) marcava como “recusada” uma operação que podia estar declarada — agora fica “sem resposta”;
+  descarte durante a consulta do transportador; datas do TAC-agregado em UTC (agora Brasília); hora da contingência
+  no fuso do servidor; eventos com uma trava só e gravados antes de soltá-la; TAC-agregado no MDF-e sem tipo de carga;
+  chave Pix cortada em 60 caracteres; CIOT e CT-e no MDF-e sem conferir o módulo na ação; CIOT encerrado no MDF-e.
+- [x] Testes: `tests/ciot.test.ts` (24) e `tests/mdfe-ciot.test.ts` (8, XML validado nos XSD oficiais, inclusive o
   modal). Resultado da bateria completa: ver o PR da fase 6.
 - Ficou para depois: IPEF (depende da escolha), cartão pré-pago, parcelas pela tela, vale-pedágio, MDF-e `tpEmit 3`.
 - [ ] Homologação real (`docs/validacao.md` §6; `docs/pendencias-externas.md` item 26).

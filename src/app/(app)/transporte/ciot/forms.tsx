@@ -176,7 +176,7 @@ export function NewCiotForm({ provider, cargoTypes, paymentTypes }: { provider: 
                 <Input name="declaredAt" type="datetime-local" required />
               </Field>
               <Field label="Justificativa" required className="md:col-span-2">
-                <Input name="contingencyReason" maxLength={500} required />
+                <Input name="contingencyReason" maxLength={255} required />
               </Field>
             </>
           )}
@@ -204,7 +204,7 @@ export function CiotButtons({ id, status, canIssue }: { id: string; status: stri
           <Button type="submit">Consultar transportador</Button>
         </ActionForm>
       )}
-      {["unknown", "rejected", "declared"].includes(status) && (
+      {canIssue && ["unknown", "rejected"].includes(status) && (
         <ActionForm action={consultCiotAction.bind(null, id)}>
           <Button type="submit">Consultar na ANTT</Button>
         </ActionForm>

@@ -5,7 +5,7 @@ import { assert, BusinessError } from "@/lib/core/errors";
 import { requireAction, requireBranch, requirePerm, type Ctx } from "@/lib/core/ctx";
 import { getSetting, setSetting } from "@/lib/core/settings";
 import { formatDoc, onlyDigits } from "@/lib/core/text";
-import { nowIso } from "@/lib/dates";
+import { nowIso, toLocalDate } from "@/lib/dates";
 import { getFiscalConfig } from "@/domain/fiscal/service";
 import { SefazProvider } from "@/domain/fiscal/sefaz/provider";
 import type { SigningCredentials } from "@/domain/fiscal/sefaz/sign";
@@ -303,12 +303,18 @@ export async function listCiot(ctx: Ctx, opts: { status?: string } = {}): Promis
   return rows.filter((r) => (!ctx.branchId || r.branchId === ctx.branchId) && (!opts.status || r.status === opts.status)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 
+/** Envio em andamento: a tentativa atual (já gravada) ou a próxima (reservada antes da consulta do transportador). */
+async function sendRunning(ctx: Ctx, doc: Doc): Promise<boolean> {
+  const n = doc.attempts ?? 0;
+  return (await claimRunning(ctx, "ciot.send", doc.id, n)) || (await claimRunning(ctx, "ciot.send", doc.id, n + 1));
+}
+
 export async function discardCiotDraft(ctx: Ctx, id: string, reason?: string): Promise<Doc> {
   requirePerm(ctx, "fiscal", "edit");
   requireAction(ctx, "ciot.issue");
   const doc = await getCiot(ctx, id);
   assert(["draft", "rejected"].includes(doc.status), "Só rascunho ou operação recusada pode ser descartada (sem resposta: consulte antes).");
-  assert(!(await claimRunning(ctx, "ciot.send", doc.id, doc.attempts ?? 0)), "Esta operação está sendo enviada agora: aguarde e atualize a página.");
+  assert(!(await sendRunning(ctx, doc)), "Esta operação está sendo enviada agora: aguarde e atualize a página.");
   const after = await ctx.store.update("ciot_operations", id, { status: "discarded", discardedAt: nowIso() });
   await audit(ctx, { module: "fiscal", action: "ciot.revoke", entityType: "ciot_operation", entityId: id, summary: `CIOT (código ${doc.operationId}) descartado sem declarar`, reason: reason ?? null, branchId: doc.branchId });
   return after;
@@ -409,9 +415,9 @@ export async function consultCiot(ctx: Ctx, id: string): Promise<Doc> {
   requireAction(ctx, "ciot.issue");
   const doc = await getCiot(ctx, id);
   assert(["unknown", "rejected"].includes(doc.status) && doc.attempts > 0, "Nada a consultar nesta operação.");
-  assert(!(await claimRunning(ctx, "ciot.send", doc.id, doc.attempts ?? 0)), "Esta operação está sendo enviada agora: aguarde alguns segundos e atualize a página.");
+  assert(!(await sendRunning(ctx, doc)), "Esta operação está sendo enviada agora: aguarde alguns segundos e atualize a página.");
   const provider = await providerFor(ctx, doc);
-  const year = Number(String(doc.declaredAt ?? nowIso()).slice(0, 4));
+  const year = Number(toLocalDate(doc.declaredAt ? new Date(doc.declaredAt) : now(), "America/Sao_Paulo").slice(0, 4));
   let r;
   try {
     r = await provider.consult(doc.operationId, year);
@@ -419,14 +425,21 @@ export async function consultCiot(ctx: Ctx, id: string): Promise<Doc> {
     throw new BusinessError(`Não foi possível consultar a ANTT agora: ${String(e?.message ?? e).slice(0, 300)} Tente de novo em instantes.`);
   }
   if (r.status === "declared") return applyDeclare(ctx, doc, r);
-  if (r.status === "rejected") return ctx.store.update("ciot_operations", doc.id, { status: "rejected", statusCode: r.code, statusMessage: `${r.message} — a operação não consta na ANTT: pode enviar de novo.`.slice(0, 500) });
-  return ctx.store.update("ciot_operations", doc.id, { statusMessage: r.message.slice(0, 500) });
+  if (r.status === "rejected") {
+    const after = await ctx.store.update("ciot_operations", doc.id, { status: "rejected", statusCode: r.code, statusMessage: `${r.message} — a operação não consta na ANTT: pode enviar de novo.`.slice(0, 500) });
+    await audit(ctx, { module: "fiscal", action: "ciot.issue", entityType: "ciot_operation", entityId: doc.id, summary: `CIOT ${doc.operationId}: consulta na ANTT — não consta (${r.code ?? "?"}), pode reenviar`.slice(0, 480), result: "failure", branchId: doc.branchId });
+    return after;
+  }
+  const after = await ctx.store.update("ciot_operations", doc.id, { statusMessage: r.message.slice(0, 500) });
+  await audit(ctx, { module: "fiscal", action: "ciot.issue", entityType: "ciot_operation", entityId: doc.id, summary: `CIOT ${doc.operationId}: consulta na ANTT sem conclusão (${r.code ?? "?"}): ${r.message}`.slice(0, 480), result: "failure", branchId: doc.branchId });
+  return after;
 }
 
 // ───────────────────────────── cancelamento, retificação e encerramento
 
 const ciot16 = (doc: Doc) => `${doc.ciot}${doc.verifier}`;
-const tripStartOf = (doc: Doc) => doc.tripStart ?? String(doc.declaredAt ?? doc.createdAt).slice(0, 10);
+/** Início da operação: data informada ou, no TAC-agregado, a data da declaração em Brasília (como nas regras da ANTT). */
+export const tripStartOf = (doc: Doc) => doc.tripStart ?? toLocalDate(new Date(doc.declaredAt ?? doc.createdAt), "America/Sao_Paulo");
 
 type EventKind = "cancel" | "rectify" | "close";
 /** Códigos da ANTT que mostram que o pedido pendente já tinha sido registrado (resposta anterior perdida). */
@@ -438,14 +451,25 @@ function assertNoOtherPending(doc: Doc, kind: EventKind) {
   if (p && p.kind !== kind) throw new BusinessError(`Há um pedido anterior sem resposta da ANTT (${p.kind === "cancel" ? "cancelamento" : p.kind === "close" ? "encerramento" : "retificação"}): repita exatamente esse pedido antes de fazer outro.`);
 }
 
-async function sendEvent(ctx: Ctx, doc: Doc, kind: EventKind, body: Record<string, unknown>, fingerprint: string): Promise<CiotEventResult> {
-  assert(doc.status === "declared" && doc.ciot && doc.verifier, "A operação precisa estar declarada.");
-  const pending = doc.pendingEvent ?? null;
-  if (pending && (pending.kind !== kind || pending.fingerprint !== fingerprint))
-    throw new BusinessError(`Há um pedido anterior sem resposta da ANTT (${pending.kind === "cancel" ? "cancelamento" : pending.kind === "close" ? "encerramento" : "retificação"}): repita exatamente esse pedido antes de fazer outro.`);
-  const tries = Number(pending?.tries ?? 0);
-  const claimId = await claimOnce(ctx, `ciot.${kind}`, doc.id, tries, (doc.rectifications ?? []).length);
+/**
+ * Envia um evento (cancelamento, retificação, encerramento) com UMA trava por operação para os três tipos; relê a
+ * operação depois de travar e grava o resultado (`finish`) antes de soltar a trava — um segundo clique nunca envia
+ * nem grava em cima de dados velhos.
+ */
+async function sendEvent(ctx: Ctx, doc0: Doc, kind: EventKind, body: Record<string, unknown>, fingerprint: string, finish: (r: CiotEventResult, doc: Doc) => Promise<Doc>): Promise<Doc> {
+  assert(doc0.status === "declared" && doc0.ciot && doc0.verifier, "A operação precisa estar declarada.");
+  const pending0 = doc0.pendingEvent ?? null;
+  if (pending0 && (pending0.kind !== kind || pending0.fingerprint !== fingerprint))
+    throw new BusinessError(`Há um pedido anterior sem resposta da ANTT (${pending0.kind === "cancel" ? "cancelamento" : pending0.kind === "close" ? "encerramento" : "retificação"}): repita exatamente esse pedido antes de fazer outro.`);
+  const tries = Number(pending0?.tries ?? 0);
+  const claimId = await claimOnce(ctx, "ciot.event", doc0.id, tries, (doc0.rectifications ?? []).length);
+  let outcome: "done" | "failed" = "failed";
   try {
+    const doc = await getCiot(ctx, doc0.id);
+    assert(
+      doc.status === "declared" && JSON.stringify(doc.pendingEvent ?? null) === JSON.stringify(pending0) && (doc.rectifications ?? []).length === (doc0.rectifications ?? []).length,
+      "Esta operação mudou enquanto o pedido era preparado: atualize a página.",
+    );
     const provider = await providerFor(ctx, doc);
     let r: CiotEventResult;
     try {
@@ -453,12 +477,13 @@ async function sendEvent(ctx: Ctx, doc: Doc, kind: EventKind, body: Record<strin
     } catch (e: any) {
       throw new BusinessError(`Não foi possível enviar à ANTT: ${String(e?.message ?? e).slice(0, 300)}`);
     }
-    if (r.status === "rejected" && pending && ALREADY[kind] && r.code === ALREADY[kind]) r = { ...r, status: "done" };
+    if (r.status === "rejected" && pending0 && ALREADY[kind] && r.code === ALREADY[kind]) r = { ...r, status: "done" };
     if (r.status === "unknown") await ctx.store.update("ciot_operations", doc.id, { pendingEvent: { kind, fingerprint, tries: tries + 1, at: nowIso() } });
-    else if (pending) await ctx.store.update("ciot_operations", doc.id, { pendingEvent: null });
-    return r;
+    else if (pending0) await ctx.store.update("ciot_operations", doc.id, { pendingEvent: null });
+    outcome = "done";
+    return await finish(r, { ...doc, pendingEvent: r.status === "unknown" ? { kind, fingerprint, tries: tries + 1 } : null });
   } finally {
-    await releaseClaim(ctx, claimId, "done");
+    await releaseClaim(ctx, claimId, outcome);
   }
 }
 
@@ -472,20 +497,21 @@ export async function cancelCiot(ctx: Ctx, id: string, reason: string): Promise<
   const mdfe = await liveMdfeWith(ctx, doc.id);
   if (mdfe) throw new BusinessError(`Este CIOT está no MDF-e nº ${mdfe.number ?? "(sem número)"}, que não foi cancelado nem descartado: resolva o MDF-e antes.`);
   const body = rule(() => cancelJson(ciot16(doc), reason));
-  const r = await sendEvent(ctx, doc, "cancel", body, "cancel");
+  return sendEvent(ctx, doc, "cancel", body, "cancel", async (r) => {
   await audit(ctx, { module: "fiscal", action: "ciot.cancel", entityType: "ciot_operation", entityId: doc.id, summary: `Cancelamento do CIOT ${doc.ciot} — ${r.status === "done" ? "registrado" : r.status === "unknown" ? "sem resposta" : `recusado (${r.code ?? "?"}): ${r.message}`}`.slice(0, 480), result: r.status === "done" ? "success" : "failure", reason: String(reason).slice(0, 500), branchId: doc.branchId });
   if (r.status === "done") return ctx.store.update("ciot_operations", id, { status: "cancelled", cancelledAt: r.at ? new Date(r.at).toISOString() : nowIso(), cancelReason: String(body.MotivoCancelamento).slice(0, 500), cancelProtocol: r.protocol, pendingEvent: null });
   throw new BusinessError(r.status === "unknown" ? r.message : `Cancelamento recusado pela ANTT (${r.code ?? "?"}): ${r.message}`);
+  });
 }
 
 export async function rectifyCiot(ctx: Ctx, id: string, input: CiotRectifyInput): Promise<Doc> {
   requirePerm(ctx, "fiscal", "edit");
   requireAction(ctx, "ciot.issue");
-  const doc = await getCiot(ctx, id);
-  assertNoOtherPending(doc, "rectify");
-  assert(doc.status === "declared", "Só uma operação declarada e não encerrada pode ser retificada.");
-  const body = rule(() => rectifyJson(ciot16(doc), doc.type, input, { tripStart: tripStartOf(doc), tripEnd: doc.tripEnd, closed: false, now: now() }));
-  const r = await sendEvent(ctx, doc, "rectify", body, JSON.stringify(body));
+  const doc0 = await getCiot(ctx, id);
+  assertNoOtherPending(doc0, "rectify");
+  assert(doc0.status === "declared", "Só uma operação declarada e não encerrada pode ser retificada.");
+  const body = rule(() => rectifyJson(ciot16(doc0), doc0.type, input, { tripStart: tripStartOf(doc0), tripEnd: doc0.tripEnd, closed: false, now: now() }));
+  return sendEvent(ctx, doc0, "rectify", body, JSON.stringify(body), async (r, doc) => {
   const changed = Object.keys(body).filter((k) => k !== "CodigoIdentificacaoOperacao");
   await audit(ctx, { module: "fiscal", action: "ciot.update", entityType: "ciot_operation", entityId: doc.id, summary: `Retificação do CIOT ${doc.ciot} (${changed.join(", ")}) — ${r.status === "done" ? "registrada" : r.status === "unknown" ? "sem resposta" : `recusada (${r.code ?? "?"}): ${r.message}`}`.slice(0, 480), result: r.status === "done" ? "success" : "failure", before: { freight: doc.freight, tripEnd: doc.tripEnd }, after: { freight: input.freight ?? doc.freight, tripEnd: input.tripEnd ?? doc.tripEnd }, branchId: doc.branchId });
   if (r.status !== "done") throw new BusinessError(r.status === "unknown" ? r.message : `Retificação recusada pela ANTT (${r.code ?? "?"}): ${r.message}`);
@@ -497,6 +523,7 @@ export async function rectifyCiot(ctx: Ctx, id: string, input: CiotRectifyInput)
   }
   if (doc.type === 2 && input.cargo) patch.cargo = { ...(doc.cargo ?? {}), ...Object.fromEntries(Object.entries(input.cargo).filter(([, v]) => v != null)) };
   return ctx.store.update("ciot_operations", id, patch);
+  });
 }
 
 export async function closeCiot(ctx: Ctx, id: string, input: CiotCloseInput): Promise<Doc> {
@@ -506,10 +533,11 @@ export async function closeCiot(ctx: Ctx, id: string, input: CiotCloseInput): Pr
   assertNoOtherPending(doc, "close");
   assert(doc.status === "declared", "Só uma operação declarada pode ser encerrada.");
   const body = rule(() => closeJson(ciot16(doc), doc.type, input, { tripStart: tripStartOf(doc), now: now() }));
-  const r = await sendEvent(ctx, doc, "close", body, JSON.stringify(body));
+  return sendEvent(ctx, doc, "close", body, JSON.stringify(body), async (r) => {
   await audit(ctx, { module: "fiscal", action: "ciot.close", entityType: "ciot_operation", entityId: doc.id, summary: `Encerramento do CIOT ${doc.ciot} — ${r.status === "done" ? "registrado" : r.status === "unknown" ? "sem resposta" : `recusado (${r.code ?? "?"}): ${r.message}`}`.slice(0, 480), result: r.status === "done" ? "success" : "failure", branchId: doc.branchId });
   if (r.status !== "done") throw new BusinessError(r.status === "unknown" ? r.message : `Encerramento recusado pela ANTT (${r.code ?? "?"}): ${r.message}`);
   return ctx.store.update("ciot_operations", id, { status: "closed", closedAt: r.at ? new Date(r.at).toISOString() : nowIso(), close: { weightGrams: input.weightGrams ?? null, routes: input.routes ?? null, protocol: r.protocol }, pendingEvent: null });
+  });
 }
 
 // ───────────────────────────── ligação com o MDF-e
@@ -522,7 +550,7 @@ async function liveMdfeWith(ctx: Ctx, ciotId: string): Promise<Doc | null> {
 
 /** CIOT declarados da filial, para escolher no MDF-e. */
 export async function ciotForMdfe(ctx: Ctx): Promise<Doc[]> {
-  return (await listCiot(ctx)).filter((d) => d.status === "declared" || d.status === "closed");
+  return (await listCiot(ctx)).filter((d) => d.status === "declared");
 }
 
 export { LIVE as CIOT_LIVE_STATUSES };

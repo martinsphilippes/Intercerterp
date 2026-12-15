@@ -1,6 +1,8 @@
 "use server";
 
 import { runAction, fstr, fopt } from "@/lib/server/action";
+import { BusinessError } from "@/lib/core/errors";
+import { moduleDecision } from "@/lib/server/modules";
 import { saveDriver, saveVehicle, setDriverActive, setVehicleActive } from "@/domain/transport/fleet";
 import { addMdfeDriver, cancelMdfe, closeMdfe, consultMdfe, createMdfeDraft, discardMdfeDraft, issueMdfe, saveMdfeSettings } from "@/domain/transport/mdfe";
 
@@ -54,6 +56,15 @@ export async function createMdfeAction(fd: FormData) {
   return runAction({ entitlement: MODULE, action: "createMdfeAction", module: "fiscal", op: "create", requireBranch: true, revalidate: ["/transporte/mdfe"] }, async (s) => {
     const list = (k: string) => fd.getAll(k).map(String).filter(Boolean);
     const insurerName = fstr(fd, "insurerName");
+    // CIOT e CT-e só com os respectivos módulos habilitados (a tela já esconde; aqui vale para qualquer envio)
+    if (fopt(fd, "ciotId") || list("cte").length) {
+      const ciot = await moduleDecision(s.ctx, s.company, "fiscal.ciot");
+      if (ciot.level !== "full") throw new BusinessError(`Geração de CIOT indisponível: ${ciot.reason}`, "module_disabled");
+    }
+    if (list("cte").length) {
+      const cte = await moduleDecision(s.ctx, s.company, "fiscal.cte_emissao");
+      if (cte.level !== "full") throw new BusinessError(`Emissão de CT-e indisponível: ${cte.reason}`, "module_disabled");
+    }
     const doc = await createMdfeDraft(s.ctx, {
       vehicleId: fstr(fd, "vehicleId"),
       trailerIds: list("trailerIds"),
@@ -68,7 +79,7 @@ export async function createMdfeAction(fd: FormData) {
       // transporte contratado (CIOT) e transportadora (CT-e) — só quando escolhidos na tela
       cteIds: list("cte"),
       ciotId: fopt(fd, "ciotId"),
-      product: fstr(fd, "productName") || fstr(fd, "productNcm") ? { name: fstr(fd, "productName"), ncm: fopt(fd, "productNcm") } : null,
+      product: fstr(fd, "productName") || fstr(fd, "productNcm") || fstr(fd, "productCargoType") || fstr(fd, "productLoadZip") ? { name: fstr(fd, "productName"), ncm: fopt(fd, "productNcm"), cargoType: fopt(fd, "productCargoType"), loadZip: fopt(fd, "productLoadZip") } : null,
     });
     return { ok: true as const, message: "Rascunho do MDF-e criado. Confira e emita.", redirect: `/transporte/mdfe/${doc.id}` };
   });

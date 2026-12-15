@@ -296,7 +296,11 @@ function paymentXml(p: MdfePayment, i: number, issueDate: string): string {
   }
   const b = p.bank as any;
   let banc: string;
-  if (b?.pix) banc = el("PIX", b.pix, 60);
+  if (b?.pix) {
+    const pix = String(b.pix).trim();
+    if (pix.length > 60 || nfeText(pix, 60) !== pix) throw new MdfeXmlError(`${label}: a chave Pix tem mais de 60 caracteres ou caracteres especiais e não cabe no MDF-e — use outra chave ou conta bancária no CIOT.`);
+    banc = el("PIX", pix, 60);
+  }
   else if (b?.ipefCnpj) {
     const c = onlyDigits(b.ipefCnpj);
     if (!isValidCnpj(c)) throw new MdfeXmlError(`${label}: CNPJ da instituição de pagamento inválido (regra F57).`);

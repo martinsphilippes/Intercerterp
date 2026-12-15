@@ -106,7 +106,7 @@ interface Option {
   hint?: string;
 }
 
-export function NewMdfeForm({ nfes, vehicles, trailers, drivers, ctes = [], ciots = [] }: { nfes: Array<Option & { uf: string | null }>; vehicles: Option[]; trailers: Option[]; drivers: Option[]; ctes?: Array<Option & { uf: string | null }>; ciots?: Option[] }) {
+export function NewMdfeForm({ nfes, vehicles, trailers, drivers, ctes = [], ciots = [], cargoTypes = {} }: { nfes: Array<Option & { uf: string | null }>; vehicles: Option[]; trailers: Option[]; drivers: Option[]; ctes?: Array<Option & { uf: string | null }>; ciots?: Array<Option & { type?: number }>; cargoTypes?: Record<number, string> }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [pickedCte, setPickedCte] = useState<string[]>([]);
   const [ciotId, setCiotId] = useState("");
@@ -188,6 +188,12 @@ export function NewMdfeForm({ nfes, vehicles, trailers, drivers, ctes = [], ciot
               </Field>
               <Field label="NCM do produto (opcional)">
                 <Input name="productNcm" inputMode="numeric" maxLength={8} />
+              </Field>
+              <Field label="Tipo de carga" required={ciots.find((c) => c.id === ciotId)?.type === 3} hint="Em branco: o tipo de carga do CIOT">
+                <Select name="productCargoType" placeholder="Do CIOT" options={Object.entries(cargoTypes).map(([value, label]) => ({ value, label }))} required={ciots.find((c) => c.id === ciotId)?.type === 3} />
+              </Field>
+              <Field label="CEP de carregamento" hint="Só se a carga não sai da filial (um único documento)">
+                <Input name="productLoadZip" inputMode="numeric" maxLength={9} />
               </Field>
             </>
           )}

@@ -9,6 +9,7 @@ import { listDrivers, listVehicles } from "@/domain/transport/fleet";
 import { listCandidateNfes, mdfeSettings } from "@/domain/transport/mdfe";
 import { listCte } from "@/domain/transport/cte";
 import { ciotForMdfe } from "@/domain/transport/ciot";
+import { CIOT_CARGO_TYPE_LABEL } from "@/domain/transport/ciot-rules";
 import { moduleDecision } from "@/lib/server/modules";
 import { listAll } from "@/lib/db";
 import { NewMdfeForm } from "../../forms";
@@ -60,7 +61,8 @@ export default async function Page() {
             trailers={vehicles.filter((v) => v.kind === "trailer").map((v) => ({ id: v.id, label: v.plate }))}
             drivers={drivers.map((d) => ({ id: d.id, label: d.name }))}
             ctes={ctes}
-            ciots={ciots.map((c) => ({ id: c.id, label: `CIOT ${c.ciot} — ${c.contracted?.name ?? "contratado"} — ${(c.vehicles ?? []).map((v: any) => v.plate).join(", ")}${c.isSimulated ? " (simulação)" : ""}` }))}
+            cargoTypes={CIOT_CARGO_TYPE_LABEL}
+            ciots={ciots.map((c) => ({ id: c.id, type: c.type, label: `CIOT ${c.ciot} — ${c.contracted?.name ?? "contratado"} — ${(c.vehicles ?? []).map((v: any) => v.plate).join(", ")}${c.isSimulated ? " (simulação)" : ""}` }))}
           />
         </div>
       )}
