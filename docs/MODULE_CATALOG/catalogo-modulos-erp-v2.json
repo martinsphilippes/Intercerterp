@@ -1,7 +1,7 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.3.0-proposta",
-  "status": "Proposta 2.2.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização. Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
+  "catalogVersion": "2.4.0-proposta",
+  "status": "Propostas 2.2.0 a 2.4.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
     "name": "ERP Intercert",
@@ -39,9 +39,9 @@
     "resources": 0,
     "operational": 322,
     "partial": 220,
-    "external": 37,
-    "future": 440,
-    "commercialUnits": 70,
+    "external": 38,
+    "future": 439,
+    "commercialUnits": 71,
     "aliases": 37,
     "audited": 1019
   },
@@ -85,6 +85,7 @@
       "financeiro.inadimplencia": "18.13",
       "financeiro.relatorios": "18.18",
       "financeiro.taxas_adquirente": "18.11",
+      "fiscal.cte_emissao": "04.04",
       "fiscal.livro_entradas": "22.05",
       "fiscal.mdfe_carga_propria": "04.05",
       "fiscal.nfce": "04.02",
@@ -304,6 +305,7 @@
       "financeiro.inadimplencia": "18.13",
       "financeiro.relatorios": "18.18",
       "financeiro.taxas_adquirente": "18.11",
+      "fiscal.cte_emissao": "04.04",
       "fiscal.livro_entradas": "22.05",
       "fiscal.mdfe_carga_propria": "04.05",
       "fiscal.nfce": "04.02",
@@ -858,6 +860,30 @@
       "classification": "PERMISSAO",
       "units": [
         "04.05"
+      ]
+    },
+    {
+      "key": "cte.issue",
+      "label": "CT-e: montar, emitir e consultar conhecimento de transporte",
+      "classification": "PERMISSAO",
+      "units": [
+        "04.04"
+      ]
+    },
+    {
+      "key": "cte.cancel",
+      "label": "CT-e: cancelar conhecimento autorizado (até 7 dias)",
+      "classification": "PERMISSAO",
+      "units": [
+        "04.04"
+      ]
+    },
+    {
+      "key": "cte.configure",
+      "label": "CT-e: configurar emissão, série, RNTRC e tributação padrão na filial",
+      "classification": "PERMISSAO",
+      "units": [
+        "04.04"
       ]
     }
   ],
@@ -3624,6 +3650,7 @@
         "fiscal.nfe",
         "fiscal.nfce",
         "fiscal.nfse",
+        "fiscal.cte_emissao",
         "fiscal.mdfe_carga_propria",
         "tec.fiscal"
       ],
@@ -3804,30 +3831,49 @@
       "description": "Emissão de CT-e",
       "parent": "04",
       "origin": "taxonomia",
-      "devStatus": "NAO",
-      "devStatusLabel": "Não implementado",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
-      "commercialClass": "RECURSO_FUTURO",
-      "technicalClass": "future",
+      "commercialClass": "MODULO_COMERCIAL",
+      "technicalClass": "commercial",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
-      "v1Keys": [],
-      "commercialUnit": null,
+      "v1Keys": [
+        "fiscal.cte_emissao"
+      ],
+      "commercialUnit": "04.04",
       "includedIn": null,
       "dependencies": {
-        "required": [],
+        "required": [
+          "04.05"
+        ],
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/transporte/cte"
+      ],
       "apis": [],
-      "permissions": [],
-      "evidence": [],
-      "notes": "Só CT-e de entrada; sem emissão",
+      "permissions": [
+        "cte.issue",
+        "cte.cancel",
+        "cte.configure"
+      ],
+      "evidence": [
+        "src/domain/transport/cte.ts:1",
+        "src/domain/transport/cte-xml.ts:1",
+        "src/domain/transport/cte-provider.ts:1"
+      ],
+      "notes": "CT-e 4.00 rodoviário (IBS/CBS, DACTE, cancelamento, título a receber): Simulação e SEFAZ direto só homologação; produção após teste real",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
-      "updatedAt": "2026-11-26"
+      "updatedAt": "2026-11-26",
+      "sellable": false,
+      "includedInParent": true,
+      "companyKinds": [
+        "retail"
+      ]
     },
     {
       "id": "abc2ea23-8312-5b92-a19f-3a674c6f386a",

@@ -977,6 +977,27 @@ export const COLLECTIONS: CollectionDef[] = [
     indexes: [k("i_document", "documentId")],
   },
   {
+    // CT-e (04.04): conhecimento de transporte rodoviário emitido pela transportadora — XML no arquivo do documento
+    id: "cte_documents",
+    label: "CT-e — conhecimentos de transporte",
+    fields: {
+      ...ctx, status: s(20, true), provider: s(20), environment: s(20), isSimulated: bool, series: int, number: int, cCT: s(8), accessKey: s(44),
+      issuedAt: dt, authorizedAt: dt, protocol: s(20), statusCode: s(10), statusMessage: txt, attempts: int, lastAttemptAt: dt, qrCode: txt,
+      rntrc: s(8), cfop: s(4), natOp: s(60), start: json, end: json, sender: json, recipient: json, taker: s(1), takerId: id(), takerName: s(200),
+      serviceTotal: money, receivable: money, components: json, icms: json, ibsCbs: json, cargoValue: money, product: s(60), measures: json,
+      nfeKeys: json, dueDate: date, observations: txt, receivableTitle: bool, titleId: id(), titleNote: txt,
+      xmlFileId: id(), sentFileId: id(), events: json, pendingEvent: json, cancelledAt: dt, cancelReason: s(255), discardedAt: dt,
+    },
+    indexes: [k("i_company_status", "companyId", "status"), k("i_key", "accessKey")],
+  },
+  {
+    // CT-e: eventos (cancelamento 110111)
+    id: "cte_events",
+    label: "CT-e — eventos",
+    fields: { ...ctx, documentId: id(true), type: s(6), seq: int, status: s(20), statusCode: s(10), message: txt, protocol: s(20), occurredAt: dt, xmlFileId: id() },
+    indexes: [k("i_document", "documentId")],
+  },
+  {
     id: "fiscal_obligations",
     label: "Obrigações fiscais",
     fields: {

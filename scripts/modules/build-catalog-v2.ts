@@ -24,7 +24,7 @@ import { CONTRACT_MODULES, CONTRACT_MODULE_V1_KEYS } from "../../src/domain/tena
 const ROOT = path.join(__dirname, "../..");
 const DIR = path.join(ROOT, "docs/MODULE_CATALOG");
 const CREATED = "2026-11-26";
-export const CATALOG_V2_VERSION = "2.3.0-proposta";
+export const CATALOG_V2_VERSION = "2.4.0-proposta";
 
 export type DevStatus = "OP" | "PARC" | "FALHA" | "DEV" | "PLAN" | "NAO" | "EXT" | "DESC";
 export const DEV_STATUS_LABEL: Record<DevStatus, string> = {
@@ -323,7 +323,7 @@ export function catalogV2Document() {
   return {
     catalog: "catalogo-modulos-erp-v2",
     catalogVersion: CATALOG_V2_VERSION,
-    status: "Proposta 2.2.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização. Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
+    status: "Propostas 2.2.0 a 2.4.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
     product: { code: "ERP", name: "ERP Intercert", slug: "erp_intercert" },
     hierarchy: ["Produto", "Módulo (NN)", "Submódulo (NN.SS)", "Recurso (NN.SS.RR)", "Permissão (perfil)"],
     devStatus: DEV_STATUS_LABEL,

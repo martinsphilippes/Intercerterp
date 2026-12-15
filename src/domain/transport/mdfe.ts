@@ -1,4 +1,4 @@
-import { detId, isConflict, listAll, newId } from "@/lib/db";
+import { detId, listAll, newId } from "@/lib/db";
 import type { Doc } from "@/lib/db/types";
 import { audit } from "@/lib/core/audit";
 import { assert, BusinessError } from "@/lib/core/errors";
@@ -32,6 +32,10 @@ import {
 } from "./mdfe-xml";
 import { SefazMdfeProvider, SimulatedMdfeProvider, type MdfeProvider } from "./mdfe-provider";
 import { maskCpf } from "./fleet";
+import { claimOnce as claimTransport, releaseClaim } from "./claims";
+
+const claimOnce = (ctx: Ctx, type: string, entityId: string, ...parts: Array<string | number>) =>
+  claimTransport(ctx, { type, entityType: "mdfe_document", entityId, busy: "Este MDF-e já está sendo transmitido (outro clique ou outra tela): aguarde e atualize a página." }, ...parts);
 
 /**
  * MDF-e (04.05, com encerramento 04.23) — transporte de CARGA PRÓPRIA no modal rodoviário (tpEmit 2).
@@ -379,41 +383,6 @@ async function providerFor(ctx: Ctx, doc: Doc): Promise<{ provider: MdfeProvider
 async function storeXml(ctx: Ctx, doc: Doc, name: string, xml: string) {
   const f = await saveFile(ctx, { bucket: "documents", name, mime: "application/xml", data: Buffer.from(xml, "utf8"), entityType: "mdfe_document", entityId: doc.id, kind: "xml", branchId: doc.branchId });
   return f.id;
-}
-
-/**
- * Trava de transmissão: uma linha em `operations` com id fixo por (documento, tentativa). Dois cliques (ou duas abas)
- * na mesma tentativa → só um transmite; o outro recebe "em andamento". Mesmo padrão do envio de NF-e.
- */
-const CLAIM_STALE_MS = 5 * 60 * 1000;
-
-async function claimOnce(ctx: Ctx, type: string, entityId: string, ...parts: Array<string | number>) {
-  const id = detId(type, entityId, ...parts);
-  const busy = () => new BusinessError("Este MDF-e já está sendo transmitido (outro clique ou outra tela): aguarde e atualize a página.");
-  try {
-    await ctx.store.create("operations", { companyId: ctx.companyId, type, status: "running", entityType: "mdfe_document", entityId, createdBy: ctx.user.id, result: { claimedAt: nowIso() } }, id);
-    return id;
-  } catch (e) {
-    if (!isConflict(e)) throw e;
-  }
-  // tentativa anterior com o mesmo número terminou sem transmitir (erro antes do envio) ou parou: retomada única
-  const claim = await ctx.store.get("operations", id);
-  if (!claim) throw busy();
-  const claimedAt = new Date(String(claim.result?.claimedAt ?? claim.createdAt ?? "")).getTime();
-  if (claim.status === "running" && Number.isFinite(claimedAt) && Date.now() - claimedAt < CLAIM_STALE_MS) throw busy();
-  const n = Number(claim.result?.retakes ?? 0) + 1;
-  try {
-    await ctx.store.create("operations", { companyId: ctx.companyId, type: `${type}_retake`, status: "done", entityType: "mdfe_document", entityId, createdBy: ctx.user.id, result: { from: claim.status } }, detId(`${type}_retake`, entityId, ...parts, n));
-  } catch (e) {
-    if (!isConflict(e)) throw e;
-    throw busy();
-  }
-  await ctx.store.update("operations", id, { status: "running", result: { ...(claim.result ?? {}), claimedAt: nowIso(), retakes: n } });
-  return id;
-}
-
-async function releaseClaim(ctx: Ctx, claimId: string, status: "done" | "failed") {
-  await ctx.store.update("operations", claimId, { status }).catch(() => undefined);
 }
 
 /** Emite (ou reenvia depois de rejeição). Sem resposta conclusiva → "consultar" antes de qualquer reenvio. */

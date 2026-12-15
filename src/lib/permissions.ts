@@ -103,6 +103,9 @@ export const SPECIAL_ACTIONS = [
   { key: "mdfe.issue", label: "MDF-e: montar, emitir, encerrar e incluir motorista" },
   { key: "mdfe.cancel", label: "MDF-e: cancelar manifesto autorizado (até 24 h)" },
   { key: "mdfe.configure", label: "MDF-e: escolher Simulação ou SEFAZ direto e a série na filial" },
+  { key: "cte.issue", label: "CT-e: montar, emitir e consultar conhecimento de transporte" },
+  { key: "cte.cancel", label: "CT-e: cancelar conhecimento autorizado (até 7 dias)" },
+  { key: "cte.configure", label: "CT-e: configurar emissão, série, RNTRC e tributação padrão na filial" },
 ] as const;
 
 export type SpecialAction = (typeof SPECIAL_ACTIONS)[number]["key"];

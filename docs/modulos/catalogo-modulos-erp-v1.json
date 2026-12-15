@@ -3177,6 +3177,7 @@
           "ecommerce.promocoes",
           "ecommerce.banco",
           "ecommerce.canais",
+          "fiscal.cte_emissao",
           "ecommerce.marketplaces"
         ]
       },
@@ -4195,7 +4196,9 @@
         "technicalComponents": [
           "tec.fiscal"
         ],
-        "dependents": []
+        "dependents": [
+          "fiscal.cte_emissao"
+        ]
       },
       "optionalIntegrations": [],
       "configurationPrerequisites": [
@@ -4228,6 +4231,63 @@
         ],
         "obligations": [
           "Manifestos autorizados continuam visíveis; o encerramento, a consulta e o cancelamento dentro do prazo continuam permitidos."
+        ]
+      },
+      "notes": null
+    },
+    {
+      "key": "fiscal.cte_emissao",
+      "name": "CT-e — emissão do frete",
+      "description": "Conhecimento de transporte (CT-e 4.00, rodoviário) emitido pela empresa que cobra o frete: remetente e destinatário do cadastro de clientes, NF-e da carga, ICMS e IBS/CBS, DACTE com QR Code, cancelamento em até 7 dias e título a receber do frete quando Contas a receber está ligado. Simulação e SEFAZ direto só em homologação até o teste real.",
+      "family": "fiscal",
+      "version": "1.0.0",
+      "classification": "commercial",
+      "availability": "available",
+      "existing": "exists",
+      "companyKinds": [
+        "retail"
+      ],
+      "parent": null,
+      "dependencies": {
+        "required": [
+          "fiscal.mdfe_carga_propria"
+        ],
+        "requiredAnyOf": [],
+        "transitive": [
+          "fiscal.mdfe_carga_propria",
+          "fiscal.nfe"
+        ],
+        "technicalComponents": [
+          "tec.fiscal"
+        ],
+        "dependents": []
+      },
+      "optionalIntegrations": [],
+      "configurationPrerequisites": [
+        {
+          "key": "fiscal.config",
+          "description": "Emitente (IE, CRT, endereço com município IBGE), RNTRC e, para SEFAZ direto, certificado A1"
+        }
+      ],
+      "surfaces": {
+        "routes": [
+          "/transporte/cte"
+        ],
+        "permissions": [
+          "cte.issue",
+          "cte.cancel",
+          "cte.configure"
+        ]
+      },
+      "deactivation": {
+        "mode": "immediate",
+        "afterOff": "read_history",
+        "historyActions": [
+          "cancelCteAction",
+          "consultCteAction"
+        ],
+        "obligations": [
+          "CT-e autorizados continuam visíveis (DACTE e XML); a consulta e o cancelamento dentro do prazo continuam permitidos."
         ]
       },
       "notes": null
@@ -4864,6 +4924,30 @@
       "classification": "permission",
       "governedBy": [
         "fiscal.mdfe_carga_propria"
+      ]
+    },
+    {
+      "key": "cte.issue",
+      "label": "CT-e: montar, emitir e consultar conhecimento de transporte",
+      "classification": "permission",
+      "governedBy": [
+        "fiscal.cte_emissao"
+      ]
+    },
+    {
+      "key": "cte.cancel",
+      "label": "CT-e: cancelar conhecimento autorizado (até 7 dias)",
+      "classification": "permission",
+      "governedBy": [
+        "fiscal.cte_emissao"
+      ]
+    },
+    {
+      "key": "cte.configure",
+      "label": "CT-e: configurar emissão, série, RNTRC e tributação padrão na filial",
+      "classification": "permission",
+      "governedBy": [
+        "fiscal.cte_emissao"
       ]
     }
   ],

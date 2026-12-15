@@ -650,6 +650,13 @@ export const MODULES_CATALOG: ModuleDef[] = [
     deactivation: immediate({ afterOff: "read_history", historyActions: ["closeMdfeAction", "cancelMdfeAction", "consultMdfeAction"], obligations: ["Manifestos autorizados continuam visíveis; o encerramento, a consulta e o cancelamento dentro do prazo continuam permitidos."] }), existing: "exists",
   },
   {
+    key: "fiscal.cte_emissao", name: "CT-e — emissão do frete", family: "fiscal", version: V, classification: "commercial", availability: "available", kinds: [...RETAIL], requires: ["fiscal.mdfe_carga_propria"],
+    description: "Conhecimento de transporte (CT-e 4.00, rodoviário) emitido pela empresa que cobra o frete: remetente e destinatário do cadastro de clientes, NF-e da carga, ICMS e IBS/CBS, DACTE com QR Code, cancelamento em até 7 dias e título a receber do frete quando Contas a receber está ligado. Simulação e SEFAZ direto só em homologação até o teste real.",
+    configPrereqs: [{ key: "fiscal.config", description: "Emitente (IE, CRT, endereço com município IBGE), RNTRC e, para SEFAZ direto, certificado A1" }],
+    surfaces: { routes: ["/transporte/cte"], permissions: ["cte.issue", "cte.cancel", "cte.configure"] },
+    deactivation: immediate({ afterOff: "read_history", historyActions: ["cancelCteAction", "consultCteAction"], obligations: ["CT-e autorizados continuam visíveis (DACTE e XML); a consulta e o cancelamento dentro do prazo continuam permitidos."] }), existing: "exists",
+  },
+  {
     key: "vendas.pdv_offline", name: "PDV em contingência offline", family: "vendas", version: V, classification: "optional_function", availability: "available", kinds: [...RETAIL], parent: "vendas.pdv",
     description: "Venda no caixa sem internet por até 24 horas: pacote do terminal guardado no aparelho, fila de vendas com chave de idempotência e sincronização automática; o que não bater com a regra do PDV vira pendência para o gerente. Filial com NFC-e real fica bloqueada até a contingência off-line da NFC-e.",
     surfaces: { routes: ["/pdv/sem-internet"], publicRoutes: ["/pdv-offline"], apis: ["/api/pdv-offline"], permissions: ["pdv.offline", "pdv.offline_manage"] },

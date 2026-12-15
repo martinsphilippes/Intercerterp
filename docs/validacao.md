@@ -148,3 +148,26 @@ Roteiro na homologação da SVRS (pendente — empresa piloto, A1, veículo e mo
 | 8 | Emitir outro e cancelar dentro de 24 h | Evento 110111 registrado | Pendente |
 | 9 | Conferir o nome do invólucro SOAP da resposta e anotar aqui | Sem mudança no código (leitura pelo elemento do leiaute) | Pendente |
 
+### CT-e — emissão do frete (04.04) — homologação real no autorizador da UF
+
+Automático (feito em 15/12/2026): `tests/cte.test.ts` (16 testes). CT-e (ICMS 00, 20, 41, Simples Nacional, com e sem
+IBS/CBS, com e sem cobrança), evento de cancelamento, consulta, status, `cteProc` e `procEventoCTe` validados com
+`xmllint` contra os esquemas OFICIAIS 4.00 (`tests/fixtures/cte`); modal rodoviário validado à parte; assinatura
+conferida por biblioteca independente. Fluxo no ERP: rascunho a partir do cadastro de clientes, NF-e em um só CT-e,
+SEFAZ com transporte falso (GZip+Base64, endereço e ação do autorizador da UF, rejeição e reenvio com o mesmo número,
+204 recuperado pela consulta, 539 “sem resposta”, sem resposta → consulta com o XML exato enviado, 403, dois cliques),
+título a receber gerado e cancelado junto, cancelamento em 168 h e bloqueado por MDF-e, permissões e auditoria sem XML.
+
+Roteiro na homologação (pendente — empresa piloto com IE, RNTRC e A1 do titular):
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 1 | CT-e → Emissão: RNTRC real e “SEFAZ direto — homologação” | Configuração salva | Pendente |
+| 2 | Cadastrar remetente e destinatário reais (endereço com IBGE) e emitir NF-e em homologação | Cadastros aceitos | Pendente |
+| 3 | Montar o CT-e com a NF-e e emitir | Autorizado (cStat 100), protocolo e XML guardados | Pendente |
+| 4 | Imprimir o DACTE e ler o QR Code no celular | Abre a consulta do autorizador com a chave | Pendente |
+| 5 | Conferir o título a receber (com Contas a receber ligado) | Título do tomador, valor e vencimento certos | Pendente |
+| 6 | Emitir outro e cancelar | Evento 110111 registrado (135); título cancelado | Pendente |
+| 7 | Com a reforma ligada, emitir um CT-e | Grupo IBSCBS aceito | Pendente |
+| 8 | Conferir o endereço de homologação usado (tabela veio do NFePHP) e o invólucro SOAP da resposta | Sem mudança no código | Pendente |
+
