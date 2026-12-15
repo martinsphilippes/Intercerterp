@@ -65,6 +65,10 @@ export async function createMdfeAction(fd: FormData) {
       insurance: insurerName ? { insurerName, insurerCnpj: fstr(fd, "insurerCnpj"), policy: fstr(fd, "policy"), endorsement: fstr(fd, "endorsement") } : null,
       seals: fstr(fd, "seals").split(/[;,\n]+/).map((x) => x.trim()).filter(Boolean),
       additionalInfo: fstr(fd, "additionalInfo"),
+      // transporte contratado (CIOT) e transportadora (CT-e) — só quando escolhidos na tela
+      cteIds: list("cte"),
+      ciotId: fopt(fd, "ciotId"),
+      product: fstr(fd, "productName") || fstr(fd, "productNcm") ? { name: fstr(fd, "productName"), ncm: fopt(fd, "productNcm") } : null,
     });
     return { ok: true as const, message: "Rascunho do MDF-e criado. Confira e emita.", redirect: `/transporte/mdfe/${doc.id}` };
   });

@@ -106,9 +106,12 @@ interface Option {
   hint?: string;
 }
 
-export function NewMdfeForm({ nfes, vehicles, trailers, drivers }: { nfes: Array<Option & { uf: string | null }>; vehicles: Option[]; trailers: Option[]; drivers: Option[] }) {
+export function NewMdfeForm({ nfes, vehicles, trailers, drivers, ctes = [], ciots = [] }: { nfes: Array<Option & { uf: string | null }>; vehicles: Option[]; trailers: Option[]; drivers: Option[]; ctes?: Array<Option & { uf: string | null }>; ciots?: Option[] }) {
   const [picked, setPicked] = useState<string[]>([]);
-  const ufs = [...new Set(nfes.filter((n) => picked.includes(n.id)).map((n) => n.uf))];
+  const [pickedCte, setPickedCte] = useState<string[]>([]);
+  const [ciotId, setCiotId] = useState("");
+  const ufs = [...new Set([...nfes.filter((n) => picked.includes(n.id)), ...ctes.filter((c) => pickedCte.includes(c.id))].map((n) => n.uf))];
+  const mixed = picked.length > 0 && pickedCte.length > 0;
   return (
     <ActionForm action={createMdfeAction} className="space-y-5">
       <section>
@@ -128,6 +131,24 @@ export function NewMdfeForm({ nfes, vehicles, trailers, drivers }: { nfes: Array
             ))}
           </div>
         )}
+        {ctes.length > 0 && (
+          <details className="mt-3 rounded-lg border p-3" open={pickedCte.length > 0}>
+            <summary className="cursor-pointer text-sm font-semibold">Transportadora: usar CT-e no lugar das notas</summary>
+            <div className="mt-2 max-h-60 overflow-auto rounded-lg border">
+              {ctes.map((c) => (
+                <label key={c.id} className="flex cursor-pointer items-start gap-2 border-b px-3 py-2 text-sm last:border-0 hover:bg-slate-50">
+                  <input type="checkbox" name="cte" value={c.id} className="mt-1" onChange={(e) => setPickedCte((p) => (e.target.checked ? [...p, c.id] : p.filter((x) => x !== c.id)))} />
+                  <span>
+                    {c.label}
+                    {c.hint && <span className="block text-xs text-slate-500">{c.hint}</span>}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-slate-500">Com CT-e o manifesto é de prestador de serviço de transporte: exige CIOT, RNTRC da empresa e seguro completo (seguradora, apólice e averbação).</p>
+          </details>
+        )}
+        {mixed && <p className="mt-2 text-sm text-amber-700">Escolha NF-e (carga própria) ou CT-e (transportadora), não os dois.</p>}
         {ufs.length > 1 && <p className="mt-2 text-sm text-amber-700">As notas escolhidas vão para UFs diferentes ({ufs.join(", ")}): o MDF-e aceita uma UF de destino. Faça um manifesto por UF.</p>}
         <p className="mt-1 text-xs text-slate-500">Destino, valor da carga e peso vêm das notas. Se alguma nota não tiver peso bruto, informe o peso total abaixo.</p>
       </section>
@@ -153,6 +174,26 @@ export function NewMdfeForm({ nfes, vehicles, trailers, drivers }: { nfes: Array
           </div>
         </Field>
       </section>
+
+      {ciots.length > 0 && (
+        <section className="grid gap-3 md:grid-cols-3">
+          <h2 className="font-semibold md:col-span-3">Veículo de terceiro ou transportadora: CIOT</h2>
+          <Field label="CIOT da viagem" hint="Só quando o caminhão é de terceiro (TAC ou transportadora) ou o manifesto é de CT-e">
+            <Select name="ciotId" value={ciotId} onChange={(e) => setCiotId(e.target.value)} placeholder="Sem CIOT — veículo próprio" options={ciots.map((c) => ({ value: c.id, label: c.label }))} />
+          </Field>
+          {(ciotId || pickedCte.length > 0) && (
+            <>
+              <Field label="Produto predominante" required={!pickedCte.length} hint={pickedCte.length ? "Em branco: o produto do primeiro CT-e" : undefined}>
+                <Input name="productName" maxLength={120} required={!pickedCte.length} />
+              </Field>
+              <Field label="NCM do produto (opcional)">
+                <Input name="productNcm" inputMode="numeric" maxLength={8} />
+              </Field>
+            </>
+          )}
+          <p className="text-xs text-slate-500 md:col-span-3">O proprietário do veículo, o pagamento do frete e o aviso da ANTT vêm do CIOT. A placa do veículo escolhido precisa ser a do CIOT.</p>
+        </section>
+      )}
 
       <details className="rounded-lg border p-3">
         <summary className="cursor-pointer font-semibold">3. Opcional: percurso, peso, seguro e lacres</summary>
@@ -191,7 +232,7 @@ export function NewMdfeForm({ nfes, vehicles, trailers, drivers }: { nfes: Array
         </div>
       </details>
 
-      <Button type="submit" variant="primary" disabled={picked.length === 0 || ufs.length > 1}>Criar rascunho</Button>
+      <Button type="submit" variant="primary" disabled={(picked.length === 0 && pickedCte.length === 0) || mixed || ufs.length > 1}>Criar rascunho</Button>
     </ActionForm>
   );
 }

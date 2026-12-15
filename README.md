@@ -111,6 +111,7 @@ O Appwrite saiu do código em 26/11/2026, e as variáveis `APPWRITE_*` foram apa
 - `docs/pdv-sem-internet.md` — PDV sem internet: pacote do caixa, sincronização e pendências
 - `docs/fiscal/mdfe.md` — MDF-e da carga própria: veículos, motoristas, emissão, encerramento e fontes oficiais
 - `docs/fiscal/cte.md` — CT-e (emissão do frete): DACTE, cancelamento, título a receber e fontes oficiais
+- `docs/fiscal/ciot.md` — CIOT na ANTT (lotação, fracionada, TAC-agregado), MDF-e com CIOT e de transportadora, fontes oficiais
 - `docs/validacao.md` — cenários executados e resultados
 - `docs/pendencias-externas.md` — dependências externas restantes
 - `docs/progresso.md` — registro para retomar o trabalho

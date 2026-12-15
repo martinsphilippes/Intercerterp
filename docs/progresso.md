@@ -395,7 +395,35 @@ Fase 4 publicada (PR #28, merge em 15/12/2026).
   CT-e complementar/anulação/substituto, carta de correção, partilha do ICMS (`ICMSUFFim`), outros modais.
 - [ ] Homologação real (`docs/validacao.md` §6; `docs/pendencias-externas.md` item 25).
 
-**Para continuar (próxima sessão):** fase 6 — CIOT (ANTT direto, DCS v1.2; interface de IPEF; Simulação; lotação,
+**Seguiu na fase 6 (abaixo):** CIOT (ANTT direto, DCS v1.2; interface de IPEF; Simulação; lotação,
 fracionado, TAC agregado) como ADD_ON “Geração de CIOT” que requer 04.05, e o MDF-e de transportadora (tpEmit 1) a
 partir dos CT-e, com CIOT, contratante, pagamento do frete, produto predominante e seguro; bloquear MDF-e sem CIOT
 quando obrigatório (regra 684). Mesmo desenho: `src/domain/transport/`, fontes oficiais em `docs/fiscal/`.
+
+### Fase 6 — CIOT e MDF-e do transporte contratado (15/12)
+
+- [x] Unidade 04.27 “Geração de CIOT”, chave `fiscal.ciot`, requer 04.05. Catálogo `2.5.0-proposta`: EXT, função
+  opcional, retail, **não vendável**.
+- [x] CIOT pelo DCS PEF v1.2 da ANTT: carga lotação, fracionada e TAC-agregado; consulta do transportador, declaração,
+  consulta, cancelamento (24 h após o início, bloqueado se um MDF-e vivo usar o CIOT), retificação e encerramento;
+  contingência. Provedores: Simulação (padrão, código `9999…`), ANTT direto **só homologação**
+  (`CIOT_PRODUCTION_RELEASED = false`; endereços em `src/domain/transport/data/ciot-endpoints.json` com fonte e data)
+  e o contrato para IPEF (recusado até o titular escolher uma). Cada CIOT guarda seu modo e ambiente.
+- [x] MDF-e com CIOT (aditivo): carga própria com veículo de terceiro (`tpTransp`, proprietário, `infANTT` com CIOT,
+  contratante e pagamento, `prodPred`) e MDF-e de transportadora (`tpEmit 1`) a partir de CT-e autorizados, com CIOT
+  obrigatório (regra 684 da NT 2026.001), RNTRC e seguro completo; regras do MOC (F14–F20, F54–F66, F91, F101,
+  F108). O aviso da ANTT ao transportador entra nas informações complementares. Sem CIOT, o MDF-e de antes não muda.
+- [x] Permissões `ciot.issue`, `ciot.cancel`, `ciot.configure`; auditoria `ciot.*` sem Pix, conta nem CPF aberto.
+  Telas `/transporte/ciot` (lista e configuração, novo, detalhe com declarar/consultar/retificar/encerrar/cancelar);
+  menu “CIOT (ANTT)”; no novo MDF-e, escolha do CIOT e dos CT-e. Fontes e decisões: `docs/fiscal/ciot.md`.
+- [x] Testes: `tests/ciot.test.ts` (22) e `tests/mdfe-ciot.test.ts` (7, XML validado nos XSD oficiais, inclusive o
+  modal). Resultado da bateria completa: ver o PR da fase 6.
+- Ficou para depois: IPEF (depende da escolha), cartão pré-pago, parcelas pela tela, vale-pedágio, MDF-e `tpEmit 3`.
+- [ ] Homologação real (`docs/validacao.md` §6; `docs/pendencias-externas.md` item 26).
+
+**Para continuar (próxima sessão):** fase 7 — homologação real e liberação no catálogo. Depende do titular
+(`docs/pendencias-externas.md` itens 22 a 26): empresa piloto com IE e RNTRC, certificado A1 (no cofre fiscal e
+cadastrado na ANTT), veículo, motorista e seguro reais, host/contexto e gerador do código da operação da ANTT,
+escolha de uma IPEF, aparelhos para a Consulta de preços e o PDV sem internet. Seguir os roteiros de
+`docs/validacao.md` §6, registrar os resultados lá e só então marcar as unidades como OP/vendáveis no catálogo
+(nunca antes do teste real) e subir a versão do catálogo.

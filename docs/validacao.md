@@ -171,3 +171,29 @@ Roteiro na homologação (pendente — empresa piloto com IE, RNTRC e A1 do titu
 | 7 | Com a reforma ligada, emitir um CT-e | Grupo IBSCBS aceito | Pendente |
 | 8 | Conferir o endereço de homologação usado (tabela veio do NFePHP) e o invólucro SOAP da resposta | Sem mudança no código | Pendente |
 
+### CIOT — operação de transporte na ANTT (04.27) e MDF-e com CIOT — homologação real
+
+Automático (feito em 15/12/2026): `tests/ciot.test.ts` (22 testes) e `tests/mdfe-ciot.test.ts` (7 testes). Regras do
+DCS PEF v1.2 conferidas localmente (lotação, fracionada, TAC-agregado, datas, contingência, veículos, origem e destino,
+pagamento, cancelamento, retificação, encerramento); ANTT direto com servidor falso (JSON no formato do exemplo
+oficial, 110/111, recusa 291 e reenvio com o mesmo código, tempo esgotado → consulta, 219 → consulta automática, 502,
+HTTP 403, B27/B14 do transportador, cancelamento pendente e 222, encerramento 263); Simulação; auditoria sem Pix nem
+CPF. MDF-e com CIOT (veículo de TAC e de ETC, Pix e conta, à vista e parcelado) e de transportadora a partir de CT-e
+validados com `xmllint` nos XSD oficiais 3.00b, inclusive o modal rodoviário à parte; recusas 684, F14, F15, F18–F20,
+F54, F55, F58, F60, F62, F64–F66, F91, F108.
+
+Roteiro na homologação (pendente — empresa piloto com IE e RNTRC, A1 cadastrado na ANTT, host/contexto e gerador
+do código de operação fornecidos pela ANTT):
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Conferir com a ANTT host e contexto da homologação e atualizar `ciot-endpoints.json` se mudar | Endereço confirmado | Pendente |
+| 2 | CIOT → modo “ANTT direto — homologação” | Configuração salva | Pendente |
+| 3 | Novo CIOT de carga lotação com TAC real, código do programa oficial | Rascunho criado | Pendente |
+| 4 | Declarar | Transportador consultado; 110 com CIOT, verificador e aviso | Pendente |
+| 5 | Conferir nomes divergentes do DCS (`Veiculos[].RNTRC`, `PesoTotalCarga`, `IdOperacaoTransporte` na resposta) | Aceitos sem ajuste, ou ajuste documentado | Pendente |
+| 6 | MDF-e (SEFAZ homologação) com o CIOT e veículo do TAC | Autorizado com `infANTT`, `prop` e `prodPred` (sem 684) | Pendente |
+| 7 | Encerrar o MDF-e; encerrar o CIOT com o peso | Encerramento aceito | Pendente |
+| 8 | Outro CIOT: declarar e cancelar dentro de 24 h | Cancelado | Pendente |
+| 9 | CT-e autorizado + CIOT → MDF-e de transportadora (tpEmit 1) com seguro completo | Autorizado | Pendente |
+| 10 | TAC-agregado: declarar, retificar o fim do período e encerrar com as viagens | Aceitos | Pendente |
