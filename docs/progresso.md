@@ -261,3 +261,45 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
 - [x] Conferido na prévia da Vercel (`70b9d6f`), às 22:35 UTC: um produto de teste foi salvo com imagem, e a imagem
   apareceu na página dele. Depois ele foi excluído. Nenhum erro ou aviso nos logs.
 - [ ] Publicar em produção, com o OK do titular.
+
+## Três entregas novas: Consulta de preços, PDV híbrido e Transporte (pedido de 15/12/2026)
+
+Pedido do titular, em 7 fases, **um PR por fase**, nesta ordem: 1 Consulta de preços; 2 PDV híbrido (vender sem
+internet e sincronizar); 3 NFC-e em contingência off-line no caixa; 4 Transporte — cadastros mínimos e MDF-e; 5 CT-e;
+6 CIOT; 7 homologação real e liberação no catálogo. Regras que valem para todas as fases:
+
+- **Nada do que existe muda**: tudo aditivo; PDV online, emissão fiscal atual (Focus, SEFAZ direto, Simulação),
+  importação de CT-e recebido, conector de periféricos e telas atuais continuam iguais. Nenhum teste existente é
+  alterado ou removido. Não mexer no Interos; não criar tipo de empresa (tudo vale para `retail`).
+- Toda tela/ação nova com permissão própria e auditoria (criar, alterar, revogar, emitir). Segredos só no cofre
+  fiscal ou pelo nome da variável; nunca em log: chave privada, senha, CSC, token de aparelho, XML completo.
+- Catálogo: unidades novas entram como EXT, **não vendáveis**; OP e vendável só depois do teste real (fase 7). A
+  versão do catálogo v2 sobe com sufixo `-proposta` (o teste de impressões validadas pula versões `-proposta`).
+- Conversa com o titular só em português simples; pedidos ao titular no fim de cada fase; nunca pedir senha/chave.
+- Verificação de cada fase: `npx tsc --noEmit`, `npx next lint`, `npx vitest run`, `MEMORY_TX_MODE=deferred npx
+  vitest run`, `TEST_STORE=postgres npx vitest run`, `npx tsx scripts/modules/build-catalog-v2.ts --check`,
+  `npm run build`.
+
+### Fase 1 — Consulta de preços (15/12)
+
+- [x] Unidade 46.11: terminal web de consulta (`/consulta-precos`), pareamento por código de uso único (10 min, só
+  hash), token do aparelho em cookie httpOnly (só hash no banco), revogação, “visto por último”, contador e limite de
+  60 consultas/min, configuração da tela por filial, disponibilidade opcional sem quantidade. Detalhes:
+  `docs/consulta-precos.md`.
+- [x] Regra consulta = PDV com o mesmo código: `pdvPriceBasis` (novo, em `sale-pricing.ts`, usado também por
+  `prepareSale` — comportamento igual) e `findSkusByCode` (leitura de código extraída da rota do PDV, comportamento
+  igual).
+- [x] Permissão `pricecheck.manage`; tabelas `price_check_devices` e `price_check_rate` (mapeadas em
+  `docs/MODULE_CATALOG/tabelas.tsv`); rotina `pricecheck.maintenance`; módulo v1 `vendas.consulta_precos`.
+- [x] Catálogo v2 `2.1.0-proposta`: 46.11 PLAN → EXT, ADD_ON, requer 01.04, retail, não vendável.
+- [x] Testes: `tests/price-check.test.ts` (22). Bateria: 108 arquivos, 1.958 testes no modo imediato; Postgres verde
+  (os pulos são os previstos nos próprios testes existentes, só para memória). No modo `deferred`, 3 testes de `tests/postgres-store.test.ts` falham **também
+  sem esta mudança** (conferido no commit anterior): são de paridade com o Postgres e não valem para esse modo.
+  tsc, lint e build limpos.
+- [ ] Teste em aparelho real (`docs/validacao.md` §6) — depende do titular (tablet/celular + leitor,
+  `docs/pendencias-externas.md` item 22).
+
+**Para continuar (próxima sessão):** fase 2 — PDV híbrido. Já existe a chave v1 planejada `vendas.pdv_offline`
+(função opcional, filha de `vendas.pdv`). Requisitos: IndexedDB por terminal, fila com `idemKey`, meios de pagamento
+bloqueados off-line, pendências de sincronização, no máximo 24 h off-line, esquecer dados pessoais (LGPD), bloquear
+off-line em filial com NFC-e real até a fase 3.

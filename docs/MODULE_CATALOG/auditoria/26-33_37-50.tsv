@@ -267,7 +267,7 @@
 46.08	PARC	src/lib/db/schema.ts:262	conversões e desmembramento cadastros.produtos
 46.09	PARC	src/domain/stock.ts:51	movimento perda/avaria sem análise estoque.gestao
 46.10	OP	src/domain/labels.ts:18	gôndola/adesiva/A4 produtos.etiquetas
-46.11	PLAN	docs/evolucao/04-ausentes.md:90	VEN-13 terminal de consulta ausente
+46.11	EXT	src/domain/price-check.ts; src/app/consulta-precos/page.tsx; src/app/(app)/administracao/terminais/consulta-precos/page.tsx	Terminal de consulta pareado por código de uso único, mesmo preço do PDV; EXT até o teste num aparelho real (15/12/2026) [vendas.consulta_precos]
 46.12	PARC	src/lib/db/schema.ts:286	promoções com vigência; sem encarte produtos.promocoes
 46.13	NAO	-	sem vasilhames
 46.14	NAO	-	inexistente

@@ -1,6 +1,6 @@
 import { detId, isConflict, listAll, retryOnConflict } from "@/lib/db";
 import type { Doc, Store } from "@/lib/db/types";
-import { nowIso, today, addDays, addMonths, toLocalDate, DEFAULT_TZ } from "@/lib/dates";
+import { nowIso, today, addDays, addMonths, toLocalDate } from "@/lib/dates";
 import { pct, roundDiv, QTY, formatMoney } from "@/lib/money";
 import { BusinessError, assert } from "@/lib/core/errors";
 import { requireAction, requireBranch, requirePerm, type Ctx } from "@/lib/core/ctx";
@@ -17,13 +17,11 @@ import { checkSaleLots } from "./lots";
 import { canBeDefaultWarehouse, lifoReturnParts, partIdem, reservedByWarehouse, saleSplitPlanner, type WhPart } from "./warehouse-rules";
 import { buildSchedule, cancelTitle, createTitle, liveRenegotiationsOf, nonBusinessDayRule, postEntry, refreshTitleStatus, reverseSettlement } from "./finance";
 import { cashAccountFor, currentSession } from "./cash";
-import { priceSale } from "./sale-pricing";
+import { pdvPriceBasis, priceSale } from "./sale-pricing";
 import { verifySupervisor, type SupervisorCredentials } from "./supervisor";
 import { auditSaleOverdue, checkSaleOverdue, type OverdueRelease } from "./delinquency";
 import { refundIntentAtProvider } from "./payments/intents";
 import type { CtxUser } from "@/lib/core/ctx";
-import { promoClock } from "./promotions-calc";
-import { livePromotionRules } from "./promotions";
 import { LOYALTY_METHOD_ID, earnLoyaltyForSale, loyaltyEnabled, loyaltyMethod, loyaltyParams, prepareRedemption, reverseLoyaltyForCancel, reverseLoyaltyForReturn } from "./loyalty";
 import { cardFeeForSale, resolveCardFee, type CardFeeRule } from "./card-fees";
 
@@ -117,13 +115,12 @@ export async function prepareSale(ctx: Ctx, input: FinalizeSaleInput, opts: { ap
   assert(terminal.branchId === branchId, "Terminal de outra filial.");
   const warehouse = terminal.defaultWarehouseId ? await ctx.store.getOrThrow("warehouses", terminal.defaultWarehouseId) : await defaultWarehouse(ctx.store, branchId);
   const branch = await ctx.store.getOrThrow("branches", branchId);
-  const priceTableId = input.priceTableId ?? branch.defaultPriceTableId ?? null;
-  // promoções vigentes (CAD-15): não valem para orçamento/pedido importado (o preço do documento prevalece)
-  const promotions = input.salesDocumentId ? [] : await livePromotionRules(ctx.store, ctx.companyId, branchId, toLocalDate(input.occurredAt ?? nowIso()));
+  // tabela, promoções vigentes e momento: regra única do PDV (sale-pricing.ts), também usada pela consulta de preços
+  const { priceTableId, promotions, clock } = await pdvPriceBasis(ctx.store, ctx.companyId, branch, { priceTableId: input.priceTableId, salesDocumentId: input.salesDocumentId, occurredAt: input.occurredAt });
   // cadastro, preço, totais e limites de desconto: regra única compartilhada com orçamentos/pedidos (sale-pricing.ts)
   const { skus, lines, calc } = await priceSale(
     ctx,
-    { branchId, priceTableId, items: input.items, globalDiscount: input.globalDiscount, globalDiscountBps: input.globalDiscountBps, surcharge: input.surcharge, promotions, clock: promoClock(input.occurredAt ?? new Date(), DEFAULT_TZ) },
+    { branchId, priceTableId, items: input.items, globalDiscount: input.globalDiscount, globalDiscountBps: input.globalDiscountBps, surcharge: input.surcharge, promotions, clock },
     { approver: opts.approver },
   );
 

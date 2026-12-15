@@ -148,3 +148,5 @@ company_relations	34.01	plataforma.administracao	vínculos explícitos entre emp
 tenancy_reviews	34.01	plataforma.administracao	fila de revisão da migração multiempresa
 tenancy_violations	34.01	plataforma.administracao	acessos que o isolamento estrito bloquearia (modo observar)
 migration_runs	34.01	plataforma.administracao	relatório de cada execução da migração multiempresa
+price_check_devices	46.11	vendas.consulta_precos	aparelhos pareados da consulta de preços (só hashes)
+price_check_rate	46.11	vendas.consulta_precos	janelas de limite de consultas/pareamento (efêmera)

@@ -588,6 +588,7 @@
           "compras.reposicao",
           "compras.pedidos",
           "compras.recebimento",
+          "vendas.consulta_precos",
           "clientes.fidelidade",
           "vendas.devolucoes",
           "pdv.recebimento_crediario",
@@ -4088,6 +4089,59 @@
       "notes": null
     },
     {
+      "key": "vendas.consulta_precos",
+      "name": "Consulta de preços em loja",
+      "description": "Terminal de consulta de preços para o cliente (Decreto 5.903/2006, art. 7º): tablet, celular ou computador pareado por código de uso único, com o mesmo preço que o PDV cobraria.",
+      "family": "vendas",
+      "version": "1.0.0",
+      "classification": "optional_function",
+      "availability": "available",
+      "existing": "exists",
+      "companyKinds": [
+        "retail"
+      ],
+      "parent": "cadastros.produtos",
+      "dependencies": {
+        "required": [],
+        "requiredAnyOf": [],
+        "transitive": [
+          "cadastros.produtos"
+        ],
+        "technicalComponents": [
+          "tec.precos",
+          "tec.estoque"
+        ],
+        "dependents": []
+      },
+      "optionalIntegrations": [],
+      "configurationPrerequisites": [],
+      "surfaces": {
+        "routes": [
+          "/administracao/terminais/consulta-precos"
+        ],
+        "publicRoutes": [
+          "/consulta-precos"
+        ],
+        "apis": [
+          "/api/consulta-precos"
+        ],
+        "routines": [
+          "pricecheck.maintenance"
+        ],
+        "permissions": [
+          "pricecheck.manage"
+        ]
+      },
+      "deactivation": {
+        "mode": "immediate",
+        "afterOff": "hidden",
+        "obligations": [
+          "Os aparelhos pareados deixam de consultar enquanto o módulo estiver desligado; voltam sozinhos ao religar."
+        ]
+      },
+      "notes": null
+    },
+    {
       "key": "fiscal.mdfe",
       "name": "MDF-e",
       "description": "Manifesto de documentos fiscais para transporte próprio. Não existe no ERP.",
@@ -4675,6 +4729,14 @@
       "classification": "permission",
       "governedBy": [
         "ecommerce.banco"
+      ]
+    },
+    {
+      "key": "pricecheck.manage",
+      "label": "Terminais de consulta de preços: gerar código de pareamento, renomear, revogar e configurar a tela",
+      "classification": "permission",
+      "governedBy": [
+        "vendas.consulta_precos"
       ]
     }
   ],

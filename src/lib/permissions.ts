@@ -93,6 +93,8 @@ export const SPECIAL_ACTIONS = [
   { key: "ecommerce.cancel", label: "Cancelar pedidos on-line e registrar devoluções e arrependimentos" },
   { key: "ecommerce.marketing", label: "Cupons da loja e recuperação de carrinhos" },
   { key: "ecommerce.finance", label: "Banco Intercert: conciliar recebimentos da loja e preparar repasses" },
+  // consulta de preços (46.11): terminais de consulta da loja, sem login de funcionário
+  { key: "pricecheck.manage", label: "Terminais de consulta de preços: gerar código de pareamento, renomear, revogar e configurar a tela" },
 ] as const;
 
 export type SpecialAction = (typeof SPECIAL_ACTIONS)[number]["key"];

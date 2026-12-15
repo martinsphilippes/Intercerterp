@@ -1,10 +1,10 @@
-# Catálogo de módulos v2 (2.0.0)
+# Catálogo de módulos v2 (2.1.0-proposta)
 
-> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Validado pelo titular em 11/12/2026: 67 de 67 unidades comerciais conferidas, sem ajustes.
+> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Proposta 2.1.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja. Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
 
 | Módulos | Submódulos | Recursos | Operacionais | Parciais | Dependentes de integração | Futuros | Unidades comerciais | Aliases |
 |---|---|---|---|---|---|---|---|---|
-| 53 | 1019 | 0 | 322 | 220 | 31 | 446 | 67 | 37 |
+| 53 | 1019 | 0 | 322 | 220 | 32 | 445 | 68 | 37 |
 
 Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (integração) · COMP (compartilhado) · PERM (permissão) · FUT (futuro). Unidade: **U** = vendida por si; → código = incluída em; ≡ código = alias de.
 
@@ -1178,7 +1178,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 46.08 | Fracionamento de produtos | `supermercado.fracionamento_produtos` | PARC | MOD | → 01.04 |  | `cadastros.produtos` | `src/lib/db/schema.ts:262` — conversões e desmembramento cadastros.produtos |
 | 46.09 | Controle de perdas alimentares | `supermercado.controle_perdas_alimentares` | PARC | MOD | → 10.01 |  | `estoque.gestao` | `src/domain/stock.ts:51` — movimento perda/avaria sem análise estoque.gestao |
 | 46.10 | Etiquetas de gôndola | `supermercado.etiquetas_gondola` | OP | ADD | ≡ 09.13 |  | `produtos.etiquetas` | `src/domain/labels.ts:18` — gôndola/adesiva/A4 produtos.etiquetas · Etiquetas de gôndola = etiquetas de produtos |
-| 46.11 | Consulta de preços em loja | `supermercado.consulta_precos_loja` | PLAN | FUT |  |  |  | `docs/evolucao/04-ausentes.md:90` — VEN-13 terminal de consulta ausente |
+| 46.11 | Consulta de preços em loja | `supermercado.consulta_precos_loja` | EXT | ADD | **U** | 01.04 | `vendas.consulta_precos` | `src/domain/price-check.ts` `src/app/consulta-precos/page.tsx` — Terminal de consulta pareado por código de uso único, mesmo preço do PDV; EXT até o teste num aparelho real (15/12/2026) |
 | 46.12 | Promoções de encarte | `supermercado.promocoes_encarte` | PARC | ADD | → 25.01 |  | `produtos.promocoes` | `src/lib/db/schema.ts:286` — promoções com vigência; sem encarte produtos.promocoes |
 | 46.13 | Gestão de vasilhames retornáveis | `supermercado.gestao_vasilhames_retornaveis` | NAO | FUT |  |  |  | sem vasilhames |
 | 46.14 | Gestão de embalagens retornáveis | `supermercado.gestao_embalagens_retornaveis` | NAO | FUT |  |  |  | inexistente |

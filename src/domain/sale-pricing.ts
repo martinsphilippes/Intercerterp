@@ -6,6 +6,9 @@ import { canDo } from "@/lib/permissions";
 import { calcSale, manualDiscountBps } from "./pricing-calc";
 import { applyPromotions, promoClock, type PromoClock, type PromoRule } from "./promotions-calc";
 import { resolvePrices } from "./pricing";
+import { livePromotionRules } from "./promotions";
+import { DEFAULT_TZ, nowIso, toLocalDate } from "@/lib/dates";
+import type { Store } from "@/lib/db/types";
 import type { SaleItemInput } from "./sales";
 
 /**
@@ -101,4 +104,21 @@ export async function priceSale(ctx: Ctx, input: PriceSaleInput, opts: { approve
     throw new BusinessError(`Desconto de ${(discBps / 100).toFixed(2).replace(".", ",")}% acima do seu limite (${((ctx.user.discountLimitBps ?? 0) / 100).toFixed(2).replace(".", ",")}%). Solicite a autorização de um usuário com permissão.`, "discount_limit");
   }
   return { skus, products, lines, calc, prices };
+}
+
+/**
+ * Base de preço do PDV num momento: tabela (a informada ou a padrão da filial), promoções vigentes (nenhuma para
+ * orçamento/pedido importado — o preço do documento prevalece) e o relógio das condições de dia/horário. Extraída de
+ * `prepareSale` sem mudança de comportamento, para que a consulta de preços (46.11) use exatamente a mesma regra.
+ */
+export async function pdvPriceBasis(
+  store: Store,
+  companyId: string,
+  branch: Doc,
+  opts: { priceTableId?: string | null; salesDocumentId?: string | null; occurredAt?: string | Date | null } = {},
+): Promise<{ priceTableId: string | null; promotions: PromoRule[]; clock: PromoClock }> {
+  const priceTableId = opts.priceTableId ?? branch.defaultPriceTableId ?? null;
+  const at = opts.occurredAt ?? null;
+  const promotions = opts.salesDocumentId ? [] : await livePromotionRules(store, companyId, branch.id, toLocalDate(at ?? nowIso()));
+  return { priceTableId, promotions, clock: promoClock(at ?? new Date(), DEFAULT_TZ) };
 }
