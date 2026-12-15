@@ -422,7 +422,8 @@ quando obrigatório (regra 684). Mesmo desenho: `src/domain/transport/`, fontes 
   no fuso do servidor; eventos com uma trava só e gravados antes de soltá-la; TAC-agregado no MDF-e sem tipo de carga;
   chave Pix cortada em 60 caracteres; CIOT e CT-e no MDF-e sem conferir o módulo na ação; CIOT encerrado no MDF-e.
 - [x] Testes: `tests/ciot.test.ts` (24) e `tests/mdfe-ciot.test.ts` (8, XML validado nos XSD oficiais, inclusive o
-  modal). Resultado da bateria completa: ver o PR da fase 6.
+  modal). Bateria: 2.050 testes no modo imediato; Postgres 2.043 + 7 pulos previstos; `deferred` só com as 3 falhas
+  antigas de `tests/postgres-store.test.ts`; tsc, lint (6 avisos, os de antes), catálogo e build limpos.
 - Ficou para depois: IPEF (depende da escolha), cartão pré-pago, parcelas pela tela, vale-pedágio, MDF-e `tpEmit 3`.
 - [ ] Homologação real (`docs/validacao.md` §6; `docs/pendencias-externas.md` item 26).
 
