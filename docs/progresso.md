@@ -260,4 +260,8 @@ Arquivo para retomar a execução do ponto exato em outra sessão.
   correção e passam com ela. A bateria toda passa (107 arquivos, 1936 testes).
 - [x] Conferido na prévia da Vercel (`70b9d6f`), às 22:35 UTC: um produto de teste foi salvo com imagem, e a imagem
   apareceu na página dele. Depois ele foi excluído. Nenhum erro ou aviso nos logs.
-- [ ] Publicar em produção, com o OK do titular.
+- [x] Publicado em produção com o OK do titular: merge do PR #24 às 00:07:09 UTC de 15/12 (21:07 de 14/12 em
+  Brasília), `b29fead`, e produção pronta às 00:10:23 UTC. Conferido às 00:10 UTC: os catálogos v1 e v2 recusam a
+  chamada sem credencial (401), `/loja/loja-modelo` responde 404, a tela de entrada continua sem os acessos rápidos,
+  e os logs não têm erro nem aviso. Se o produto de 11/12 foi gravado, ficou sem a imagem: basta enviá-la de novo na
+  página dele.
