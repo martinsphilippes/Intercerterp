@@ -6,7 +6,8 @@ import type { Doc } from "@/lib/db/types";
 import { searchable } from "@/lib/core/text";
 import { resolvePrices } from "@/domain/pricing";
 import { availableMap } from "@/domain/stock";
-import { resolveScaleBarcode, type ScaleResolution } from "@/domain/scale";
+import type { ScaleResolution } from "@/domain/scale";
+import { findSkusByCode } from "@/domain/sku-lookup";
 import { kitAvailability } from "@/domain/product-components";
 import { lotsEnabled } from "@/domain/lots";
 import { pendingInvoiceSkus } from "@/domain/pending-invoice";
@@ -42,22 +43,11 @@ export async function GET(req: NextRequest) {
   if (ids.length) {
     skus = (await listAll(store, "skus", { filters: [["eq", "id", ids]] })).filter((k) => k.companyId === cid);
   } else if (code) {
-    // leitor: código de barras (principal ou adicional) ou SKU exato
-    const byBarcode = await store.list("skus", { filters: [["eq", "companyId", cid], ["eq", "barcode", code]], limit: 2 });
-    let hit = byBarcode.items;
-    if (!hit.length) hit = (await store.list("skus", { filters: [["eq", "companyId", cid], ["eq", "sku", code.toUpperCase()]], limit: 2 })).items;
-    if (!hit.length) hit = (await store.list("skus", { filters: [["eq", "companyId", cid], ["contains", "extraBarcodes", code]], limit: 2 }).catch(() => ({ items: [] as Doc[] }))).items;
-    if (!hit.length) {
-      // GTIN do produto (produtos sem variação)
-      const prods = (await store.list("products", { filters: [["eq", "companyId", cid], ["eq", "gtin", code]], limit: 2 })).items;
-      if (prods.length) hit = (await store.list("skus", { filters: [["eq", "productId", prods.map((p) => p.id)]], limit: 2 })).items;
-    }
-    if (!hit.length) {
-      // etiqueta de balança: PLU + peso/valor (recurso desligado ou código comum → null, segue como antes)
-      scale = await resolveScaleBarcode(store, { companyId: cid, branchId, priceTableId, code });
-      if (scale && !scale.ok) return NextResponse.json({ items: [], exact: false, priceTableId, scale });
-      if (scale?.ok) hit = (await store.list("skus", { filters: [["eq", "id", scale.skuId]], limit: 1 })).items;
-    }
+    // leitor: código de barras (principal ou adicional) ou SKU exato; etiqueta de balança (src/domain/sku-lookup.ts)
+    const found = await findSkusByCode(store, { companyId: cid, branchId, priceTableId, code });
+    scale = found.scale;
+    if (scale && !scale.ok) return NextResponse.json({ items: [], exact: false, priceTableId, scale });
+    const hit = found.hit;
     skus = hit.filter((k) => k.active !== false);
     exact = skus.length === 1;
   } else {

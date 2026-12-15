@@ -166,6 +166,24 @@ export const COLLECTIONS: CollectionDef[] = [
     indexes: [k("i_branch", "branchId"), u("u_code", "companyId", "code")],
   },
   {
+    // consulta de preços (46.11): aparelho pareado por código de uso único; no banco só os hashes do código e do token
+    id: "price_check_devices",
+    label: "Terminais de consulta de preços",
+    fields: {
+      ...ctx, name: s(120, true), status: s(20), pairingCodeHash: s(64), pairingExpiresAt: dt, tokenHash: s(64), pairedAt: dt,
+      lastSeenAt: dt, queries: int, revokedAt: dt, revokedBy: id(), revokeReason: s(300), userAgent: s(200),
+    },
+    indexes: [k("i_branch", "branchId"), u("u_token", "tokenHash"), u("u_pairing", "pairingCodeHash")],
+  },
+  {
+    // limite de consultas por aparelho e de tentativas de pareamento por origem (contador por minuto; descartável)
+    id: "price_check_rate",
+    label: "Consulta de preços — limites por minuto",
+    ephemeral: true,
+    fields: { key: s(200, true), count: int, expiresAt: dt },
+    indexes: [u("u_key", "key")],
+  },
+  {
     id: "user_prefs",
     label: "Preferências",
     fields: { userId: id(true), key: s(120, true), value: json },

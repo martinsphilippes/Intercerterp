@@ -9,7 +9,7 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Stat } from "@/components/ui/card";
 import { paginate, parseList, type SearchParams } from "@/lib/list";
 import { formatDateTime } from "@/lib/dates";
-import { can } from "@/lib/permissions";
+import { can, canDo } from "@/lib/permissions";
 import { lookups } from "@/lib/server/lookups";
 import { PRINTER_MODES } from "@/domain/terminals";
 import { queryTerminals } from "./queries";
@@ -44,7 +44,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         title="Terminais do PDV"
         crumbs={[{ label: "Administração" }, { label: "Terminais" }]}
         description={s.consolidated ? "Todas as filiais (visão consolidada)." : `Filial ${s.branch?.name}. Troque para o consolidado para ver todas as filiais.`}
-        actions={can(s.user, "admin", "create") && <LinkButton href="/administracao/terminais/novo" variant="primary"><Plus className="size-4" /> Novo terminal</LinkButton>}
+        actions={<>
+          {canDo(s.user, "pricecheck.manage") && <LinkButton href="/administracao/terminais/consulta-precos">Consulta de preços</LinkButton>}
+          {can(s.user, "admin", "create") && <LinkButton href="/administracao/terminais/novo" variant="primary"><Plus className="size-4" /> Novo terminal</LinkButton>}
+        </>}
       />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Terminais no recorte" value={all.length} hint={`${all.filter((t) => t.status === "active").length} ativos`} />

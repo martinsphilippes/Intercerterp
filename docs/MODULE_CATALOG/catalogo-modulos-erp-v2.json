@@ -1,7 +1,7 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.0.0",
-  "status": "Validado pelo titular em 11/12/2026: 67 de 67 unidades comerciais conferidas, sem ajustes",
+  "catalogVersion": "2.1.0-proposta",
+  "status": "Proposta 2.1.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja. Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
     "name": "ERP Intercert",
@@ -39,9 +39,9 @@
     "resources": 0,
     "operational": 322,
     "partial": 220,
-    "external": 31,
-    "future": 446,
-    "commercialUnits": 67,
+    "external": 32,
+    "future": 445,
+    "commercialUnits": 68,
     "aliases": 37,
     "audited": 1019
   },
@@ -111,6 +111,7 @@
       "relatorios.curva_abc": "10.17",
       "relatorios.gerenciais": "21.02",
       "vendas.comissoes": "06.12",
+      "vendas.consulta_precos": "46.11",
       "vendas.devolucoes": "08.04",
       "vendas.documentos": "06.01",
       "vendas.pdv": "07.01"
@@ -326,6 +327,7 @@
       "relatorios.curva_abc": "10.17",
       "relatorios.gerenciais": "21.02",
       "vendas.comissoes": "06.12",
+      "vendas.consulta_precos": "46.11",
       "vendas.devolucoes": "08.04",
       "vendas.documentos": "06.01",
       "vendas.pdv": "07.01"
@@ -795,6 +797,14 @@
       "classification": "PERMISSAO",
       "units": [
         "36.17"
+      ]
+    },
+    {
+      "key": "pricecheck.manage",
+      "label": "Terminais de consulta de preços: gerar código de pareamento, renomear, revogar e configurar a tela",
+      "classification": "PERMISSAO",
+      "units": [
+        "46.11"
       ]
     }
   ],
@@ -38509,6 +38519,7 @@
         "cadastros.produtos",
         "estoque.gestao",
         "produtos.etiquetas",
+        "vendas.consulta_precos",
         "produtos.promocoes"
       ],
       "commercialUnit": null,
@@ -38932,32 +38943,50 @@
       "description": "Consulta de preços em loja",
       "parent": "46",
       "origin": "taxonomia",
-      "devStatus": "PLAN",
-      "devStatusLabel": "Planejado",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
-      "commercialClass": "RECURSO_FUTURO",
-      "technicalClass": "future",
+      "commercialClass": "ADD_ON",
+      "technicalClass": "addon",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
-      "v1Keys": [],
-      "commercialUnit": null,
+      "v1Keys": [
+        "vendas.consulta_precos"
+      ],
+      "commercialUnit": "46.11",
       "includedIn": null,
       "dependencies": {
-        "required": [],
+        "required": [
+          "01.04"
+        ],
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
-      "apis": [],
-      "permissions": [],
-      "evidence": [
-        "docs/evolucao/04-ausentes.md:90"
+      "routes": [
+        "/consulta-precos",
+        "/administracao/terminais/consulta-precos"
       ],
-      "notes": "VEN-13 terminal de consulta ausente",
+      "apis": [
+        "/api/consulta-precos"
+      ],
+      "permissions": [
+        "pricecheck.manage"
+      ],
+      "evidence": [
+        "src/domain/price-check.ts",
+        "src/app/consulta-precos/page.tsx",
+        "src/app/(app)/administracao/terminais/consulta-precos/page.tsx"
+      ],
+      "notes": "Terminal de consulta pareado por código de uso único, mesmo preço do PDV; EXT até o teste num aparelho real (15/12/2026)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
-      "updatedAt": "2026-11-26"
+      "updatedAt": "2026-11-26",
+      "sellable": false,
+      "includedInParent": false,
+      "companyKinds": [
+        "retail"
+      ]
     },
     {
       "id": "09a4d392-4e1e-5d63-a640-2d23d210e03b",

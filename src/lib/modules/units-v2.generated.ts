@@ -1,5 +1,5 @@
-// GERADO por scripts/modules/build-catalog-v2.ts — não edite. Catálogo 2.0.0.
-export const CATALOG_V2_VERSION = "2.0.0";
+// GERADO por scripts/modules/build-catalog-v2.ts — não edite. Catálogo 2.1.0-proposta.
+export const CATALOG_V2_VERSION = "2.1.0-proposta";
 export interface UnitV2 { code: string; name: string; slug: string; v1Key: string | null; devStatus: string; sellable: boolean; includedInParent: boolean; companyKinds: string[]; requires: string[]; requiresAny: string[][] }
 export const UNITS_V2: UnitV2[] = [
  {
@@ -938,6 +938,22 @@ export const UNITS_V2: UnitV2[] = [
   "v1Key": "produtos.balanca",
   "devStatus": "PARC",
   "sellable": true,
+  "includedInParent": false,
+  "companyKinds": [
+   "retail"
+  ],
+  "requires": [
+   "01.04"
+  ],
+  "requiresAny": []
+ },
+ {
+  "code": "46.11",
+  "name": "Consulta de preços em loja",
+  "slug": "supermercado.consulta_precos_loja",
+  "v1Key": "vendas.consulta_precos",
+  "devStatus": "EXT",
+  "sellable": false,
   "includedInParent": false,
   "companyKinds": [
    "retail"

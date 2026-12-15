@@ -82,3 +82,27 @@ Detalhes das regras resultantes: `docs/regras-assumidas.md` (seções 18 e 19). 
 - Emissão fiscal real (SEFAZ/prefeitura), cobrança Pix real, TEF/adquirente, envio de e-mail real, API bancária: dependem de credenciais e contratos externos (`docs/pendencias-externas.md`).
 - Appwrite Cloud: não conectado por falta do Endpoint e do Project ID; a publicação na Vercel existe, mas sem banco configurado.
 - Carga/volume: os testes cobrem concorrência lógica (corridas determinísticas e paralelas), não desempenho com milhares de usuários simultâneos.
+
+## 6. Entregas de dezembro/2026: homologação real pendente
+
+Cada entrega nova só vira operacional (OP) e vendável no catálogo depois do teste real abaixo, com o resultado
+registrado aqui.
+
+### Consulta de preços (46.11) — teste em aparelho real
+
+Automático (feito em 15/12/2026): `tests/price-check.test.ts` (22 testes; consulta = PDV em varejo, atacado,
+promoção, leve 3 pague 2, tabela da filial com vigência e etiqueta de balança; pareamento, limites, revogação,
+permissões, módulo desligado). Bateria toda: 108 arquivos, 1.958 testes no modo imediato; Postgres (PGlite) verde.
+
+Roteiro no aparelho (pendente — depende do tablet/celular e do leitor do titular):
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Cadastrar o aparelho e parear pelo código em `/consulta-precos` | Pareia; o código não serve de novo | Pendente |
+| 2 | Ler 5 produtos com o leitor (USB ou Bluetooth em modo teclado) | Nome, foto e preço iguais ao PDV | Pendente |
+| 3 | Mesmo produto lido no PDV (cliente não identificado) | Mesmo preço, centavo a centavo | Pendente |
+| 4 | Produto em promoção e produto com atacado | “De/por”, validade e “a partir de” iguais ao PDV | Pendente |
+| 5 | Etiqueta da balança | Peso e total iguais ao PDV | Pendente |
+| 6 | Câmera (Chrome no Android) | Lê o código de barras | Pendente |
+| 7 | Deixar parado 10 minutos | Tela não apaga; volta à espera | Pendente |
+| 8 | Revogar na administração | Aparelho volta para a tela de código | Pendente |

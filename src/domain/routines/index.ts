@@ -9,3 +9,4 @@ import "./network";
 import "./ecommerce";
 import "./modules";
 import "./licensing";
+import "./price-check";

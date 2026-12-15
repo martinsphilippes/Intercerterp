@@ -628,6 +628,15 @@ export const MODULES_CATALOG: ModuleDef[] = [
     deactivation: never, existing: "exists",
   },
 
+  // ═══════════════════════════════ NOVAS UNIDADES (catálogo v2 2.1.0-proposta; vendáveis só depois do teste real) ═══════
+  {
+    key: "vendas.consulta_precos", name: "Consulta de preços em loja", family: "vendas", version: V, classification: "optional_function", availability: "available", kinds: [...RETAIL], parent: "cadastros.produtos",
+    description: "Terminal de consulta de preços para o cliente (Decreto 5.903/2006, art. 7º): tablet, celular ou computador pareado por código de uso único, com o mesmo preço que o PDV cobraria.",
+    components: ["tec.precos"],
+    surfaces: { routes: ["/administracao/terminais/consulta-precos"], publicRoutes: ["/consulta-precos"], apis: ["/api/consulta-precos"], routines: ["pricecheck.maintenance"], permissions: ["pricecheck.manage"] },
+    deactivation: immediate({ afterOff: "hidden", obligations: ["Os aparelhos pareados deixam de consultar enquanto o módulo estiver desligado; voltam sozinhos ao religar."] }), existing: "exists",
+  },
+
   // ═══════════════════════════════ LACUNAS DOCUMENTADAS (não ativáveis) ═══════════════════════════════
   {
     key: "fiscal.mdfe", name: "MDF-e", family: "fiscal", version: V, classification: "commercial", availability: "planned", kinds: [...RETAIL],

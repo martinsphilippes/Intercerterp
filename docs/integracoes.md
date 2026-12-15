@@ -110,4 +110,5 @@ Resposta final (síncrona ou via `GET /tef/transactions/{reference}`): `{ "refer
 ### Situação nesta versão
 
 - Implementado no ERP: cadastro da URL por terminal (sem usuário/senha, parâmetros ou fragmento), teste real do `/status` pelo navegador do caixa com registro do resultado, estado do TEF na Central derivado dessas verificações, página de teste de impressão pelo navegador.
+- Terminais de consulta de preços dedicados (Gertec e similares, sem navegador) usariam o mesmo modelo de conector local, chamando a API da consulta com o token de um aparelho pareado — só documentado, ver `docs/consulta-precos.md`.
 - O conector em si é um componente externo a ser instalado nas máquinas de caixa (não incluído neste repositório). Enquanto não houver conector, use impressão pelo navegador, leitor em modo teclado e maquininha avulsa com registro manual de NSU.
