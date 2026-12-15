@@ -88,6 +88,10 @@ Detalhes das regras resultantes: `docs/regras-assumidas.md` (seções 18 e 19). 
 Cada entrega nova só vira operacional (OP) e vendável no catálogo depois do teste real abaixo, com o resultado
 registrado aqui.
 
+**Antes de cada roteiro:** na filial piloto, abra **Administração → Teste real (o que falta)** — a tela confere
+cadastro, certificado, configurações e cadastros de cada entrega e lista o que depende de fora. Guia do titular:
+`docs/teste-real-guia.md`.
+
 ### Consulta de preços (46.11) — teste em aparelho real
 
 Automático (feito em 15/12/2026): `tests/price-check.test.ts` (22 testes; consulta = PDV em varejo, atacado,

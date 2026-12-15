@@ -109,6 +109,8 @@ export const SPECIAL_ACTIONS = [
   { key: "ciot.issue", label: "CIOT: montar, declarar, retificar, encerrar e consultar operação de transporte na ANTT" },
   { key: "ciot.cancel", label: "CIOT: cancelar operação declarada (até 24 h depois do início da viagem)" },
   { key: "ciot.configure", label: "CIOT: escolher Simulação ou ANTT direto na filial" },
+  // fase 7: o que falta para o teste real (homologação) das entregas novas — só leitura
+  { key: "homologacao.view", label: "Teste real: ver o que falta para homologar as entregas novas" },
 ] as const;
 
 export type SpecialAction = (typeof SPECIAL_ACTIONS)[number]["key"];

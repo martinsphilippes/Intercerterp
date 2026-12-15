@@ -139,7 +139,8 @@
           "/administracao/historico",
           "/administracao/integracoes",
           "/administracao/integracoes/email",
-          "/administracao/modulos"
+          "/administracao/modulos",
+          "/administracao/teste-real"
         ],
         "apis": [
           "/api/export",
@@ -165,7 +166,8 @@
         "permissions": [
           "admin.users",
           "admin.integrations",
-          "data.export"
+          "data.export",
+          "homologacao.view"
         ]
       },
       "deactivation": {
@@ -5032,6 +5034,14 @@
       "classification": "permission",
       "governedBy": [
         "fiscal.ciot"
+      ]
+    },
+    {
+      "key": "homologacao.view",
+      "label": "Teste real: ver o que falta para homologar as entregas novas",
+      "classification": "permission",
+      "governedBy": [
+        "plataforma.administracao"
       ]
     }
   ],

@@ -427,9 +427,29 @@ quando obrigatório (regra 684). Mesmo desenho: `src/domain/transport/`, fontes 
 - Ficou para depois: IPEF (depende da escolha), cartão pré-pago, parcelas pela tela, vale-pedágio, MDF-e `tpEmit 3`.
 - [ ] Homologação real (`docs/validacao.md` §6; `docs/pendencias-externas.md` item 26).
 
-**Para continuar (próxima sessão):** fase 7 — homologação real e liberação no catálogo. Depende do titular
+**Seguiu na fase 7 (abaixo):** homologação real e liberação no catálogo. Depende do titular
 (`docs/pendencias-externas.md` itens 22 a 26): empresa piloto com IE e RNTRC, certificado A1 (no cofre fiscal e
 cadastrado na ANTT), veículo, motorista e seguro reais, host/contexto e gerador do código da operação da ANTT,
 escolha de uma IPEF, aparelhos para a Consulta de preços e o PDV sem internet. Seguir os roteiros de
 `docs/validacao.md` §6, registrar os resultados lá e só então marcar as unidades como OP/vendáveis no catálogo
 (nunca antes do teste real) e subir a versão do catálogo.
+
+### Fase 7 — Teste real e liberação no catálogo (iniciada em 15/12)
+
+- [x] Preparação: tela **Administração → Teste real (o que falta)** (`/administracao/teste-real`, permissão própria
+  `homologacao.view`, só leitura, por filial) — confere cadastro, certificado, módulo, configurações e cadastros de
+  46.11, 07.18, 04.05, 04.04 e 04.27 e lista o que depende de fora; teste garante que nenhuma delas está OP/vendável.
+  Guia do titular com modelo de e-mail para a ANTT: `docs/teste-real-guia.md`. Catálogo `2.6.0-proposta` (só a tela
+  nova; nenhuma unidade liberada).
+- [x] Conferido daqui (15/12): o host de homologação da ANTT publicado no DCS responde (`appservices-hml.antt.gov.br`,
+  HTTP 405 a um GET — o serviço espera POST). Os endereços da SEFAZ não respondem a partir do ambiente de
+  desenvolvimento: o teste real roda no sistema publicado, com o certificado do titular.
+- [ ] Teste real de cada entrega (roteiros em `docs/validacao.md` §6) — **aguardando o titular**
+  (`docs/pendencias-externas.md` itens 22 a 26).
+- [ ] Liberação no catálogo (OP e vendável) — só depois de cada teste aprovado e registrado.
+
+**Para continuar (próxima sessão):** quando o titular avisar o que ficou pronto, conferir a tela “Teste real” na
+filial piloto, seguir o roteiro da entrega em `docs/validacao.md` §6 no sistema publicado (homologação), registrar o
+resultado na tabela, corrigir o que falhar (sem mudar o que existe) e, com o teste aprovado, marcar a unidade como OP
+e vendável em `scripts/modules/build-catalog-v2.ts`/`docs/MODULE_CATALOG`, subir a versão do catálogo e liberar a
+produção do provedor (`*_PRODUCTION_RELEASED`) só para o que foi homologado.
