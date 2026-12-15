@@ -1,7 +1,7 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.1.0-proposta",
-  "status": "Proposta 2.1.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja. Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
+  "catalogVersion": "2.2.0-proposta",
+  "status": "Proposta 2.2.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização. Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
     "name": "ERP Intercert",
@@ -39,9 +39,9 @@
     "resources": 0,
     "operational": 322,
     "partial": 220,
-    "external": 32,
-    "future": 445,
-    "commercialUnits": 68,
+    "external": 33,
+    "future": 444,
+    "commercialUnits": 69,
     "aliases": 37,
     "audited": 1019
   },
@@ -114,7 +114,8 @@
       "vendas.consulta_precos": "46.11",
       "vendas.devolucoes": "08.04",
       "vendas.documentos": "06.01",
-      "vendas.pdv": "07.01"
+      "vendas.pdv": "07.01",
+      "vendas.pdv_offline": "07.18"
     },
     "v1KeysWithoutV2Unit": []
   },
@@ -129,6 +130,7 @@
           "06.09",
           "07.01",
           "07.02",
+          "07.18",
           "07.27",
           "08.04"
         ]
@@ -330,7 +332,8 @@
       "vendas.consulta_precos": "46.11",
       "vendas.devolucoes": "08.04",
       "vendas.documentos": "06.01",
-      "vendas.pdv": "07.01"
+      "vendas.pdv": "07.01",
+      "vendas.pdv_offline": "07.18"
     }
   },
   "permissions": [
@@ -805,6 +808,22 @@
       "classification": "PERMISSAO",
       "units": [
         "46.11"
+      ]
+    },
+    {
+      "key": "pdv.offline",
+      "label": "PDV sem internet: baixar o pacote do caixa, vender sem internet e sincronizar",
+      "classification": "PERMISSAO",
+      "units": [
+        "07.18"
+      ]
+    },
+    {
+      "key": "pdv.offline_manage",
+      "label": "PDV sem internet: ligar na filial e resolver as pendências de sincronização",
+      "classification": "PERMISSAO",
+      "units": [
+        "07.18"
       ]
     }
   ],
@@ -7510,34 +7529,50 @@
       "description": "PDV offline e sincronização",
       "parent": "07",
       "origin": "taxonomia",
-      "devStatus": "PLAN",
-      "devStatusLabel": "Planejado",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
-      "commercialClass": "RECURSO_FUTURO",
-      "technicalClass": "future",
+      "commercialClass": "ADD_ON",
+      "technicalClass": "addon",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
       "v1Keys": [
         "vendas.pdv_offline"
       ],
-      "commercialUnit": null,
+      "commercialUnit": "07.18",
       "includedIn": null,
       "dependencies": {
-        "required": [],
+        "required": [
+          "07.01"
+        ],
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
-      "apis": [],
-      "permissions": [],
-      "evidence": [
-        "docs/evolucao/03-matriz-comparativa.md:192"
+      "routes": [
+        "/pdv/sem-internet"
       ],
-      "notes": "PDV offline planejado",
+      "apis": [
+        "/api/pdv-offline"
+      ],
+      "permissions": [
+        "pdv.offline",
+        "pdv.offline_manage"
+      ],
+      "evidence": [
+        "src/domain/pdv-offline.ts",
+        "src/app/pdv-offline/offline-app.tsx",
+        "src/app/(app)/pdv/sem-internet/page.tsx"
+      ],
+      "notes": "Venda sem internet por até 24 h com pacote no aparelho, fila idempotente e pendências para o gerente; EXT até o teste num caixa real (15/12/2026)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
-      "updatedAt": "2026-11-26"
+      "updatedAt": "2026-11-26",
+      "sellable": false,
+      "includedInParent": false,
+      "companyKinds": [
+        "retail"
+      ]
     },
     {
       "id": "983c7157-ca4e-5123-aa99-50993a22d03c",

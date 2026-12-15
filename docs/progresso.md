@@ -299,7 +299,29 @@ internet e sincronizar); 3 NFC-e em contingência off-line no caixa; 4 Transport
 - [ ] Teste em aparelho real (`docs/validacao.md` §6) — depende do titular (tablet/celular + leitor,
   `docs/pendencias-externas.md` item 22).
 
-**Para continuar (próxima sessão):** fase 2 — PDV híbrido. Já existe a chave v1 planejada `vendas.pdv_offline`
-(função opcional, filha de `vendas.pdv`). Requisitos: IndexedDB por terminal, fila com `idemKey`, meios de pagamento
-bloqueados off-line, pendências de sincronização, no máximo 24 h off-line, esquecer dados pessoais (LGPD), bloquear
-off-line em filial com NFC-e real até a fase 3.
+Fase 1 publicada (PR #25, merge em 15/12/2026).
+
+### Fase 2 — PDV sem internet (15/12)
+
+- [x] Unidade 07.18 / módulo v1 `vendas.pdv_offline`: tela `/pdv-offline` (estática, dados só no IndexedDB do aparelho,
+  abre sem internet pelo service worker), pacote do terminal por 24 h preso ao caixa aberto, fila com chave de
+  idempotência, envio automático, pendências de sincronização para o gerente (tentar de novo, aceitar o valor cobrado
+  com motivo, descartar com motivo), bloqueio em filial com NFC-e real, só dinheiro e cartão avulso, CPF apagado depois
+  de concluir/descartar, botão para apagar os dados do aparelho. Detalhes: `docs/pdv-sem-internet.md`.
+- [x] Permissões `pdv.offline` e `pdv.offline_manage` (só o Administrador recebe automaticamente; perfis padrão de
+  operador/gerente não mudaram). Tabelas `pdv_offline_packages` e `pdv_offline_sales`. Menu “PDV sem internet”.
+- [x] Catálogo v2 `2.2.0-proposta`: 07.18 PLAN → EXT, ADD_ON, requer 07.01, não vendável. A mensagem de licenciamento
+  “adicionais exigem item próprio” passa a listar só adicionais vendáveis (o teste existente do licenciamento continua
+  igual e passando).
+- [x] Revisão independente: 3 achados corrigidos (instante único do recebimento; caixa trocado no terminal vira
+  pendência; corrida entre dois envios nunca deixa registro pendente/descartado com a venda gravada).
+- [x] Testes: `tests/pdv-offline.test.ts` (14). Bateria: 109 arquivos, 1.972 testes; Postgres verde; `deferred` só com
+  as 3 falhas antigas de `tests/postgres-store.test.ts`; tsc, lint (6 avisos, 1 a menos que antes) e build limpos.
+  Teste no navegador (Chromium, build de produção): página recarregada sem internet, venda guardada e enviada ao
+  voltar a internet.
+- [ ] Teste num caixa real (`docs/validacao.md` §6; `docs/pendencias-externas.md` item 23).
+
+**Para continuar (próxima sessão):** fase 3 — NFC-e em contingência off-line no caixa (tpEmis 9 no navegador com chave
+WebCrypto não exportável + ADR em `docs/`; se o navegador não for seguro, parar e propor conector local; faixas de
+numeração reservadas por série de terminal). Hoje a filial com NFC-e real fica bloqueada no PDV sem internet
+(`realNfceBranch` em `src/domain/pdv-offline.ts`).

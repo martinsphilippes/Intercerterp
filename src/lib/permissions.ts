@@ -95,6 +95,9 @@ export const SPECIAL_ACTIONS = [
   { key: "ecommerce.finance", label: "Banco Intercert: conciliar recebimentos da loja e preparar repasses" },
   // consulta de preços (46.11): terminais de consulta da loja, sem login de funcionário
   { key: "pricecheck.manage", label: "Terminais de consulta de preços: gerar código de pareamento, renomear, revogar e configurar a tela" },
+  // PDV sem internet (07.18): vender sem internet e sincronizar depois
+  { key: "pdv.offline", label: "PDV sem internet: baixar o pacote do caixa, vender sem internet e sincronizar" },
+  { key: "pdv.offline_manage", label: "PDV sem internet: ligar na filial e resolver as pendências de sincronização" },
 ] as const;
 
 export type SpecialAction = (typeof SPECIAL_ACTIONS)[number]["key"];

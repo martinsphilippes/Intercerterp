@@ -4173,12 +4173,12 @@
     {
       "key": "vendas.pdv_offline",
       "name": "PDV em contingência offline",
-      "description": "Operação do PDV sem internet. O PWA hoje só mostra a página de sem conexão.",
+      "description": "Venda no caixa sem internet por até 24 horas: pacote do terminal guardado no aparelho, fila de vendas com chave de idempotência e sincronização automática; o que não bater com a regra do PDV vira pendência para o gerente. Filial com NFC-e real fica bloqueada até a contingência off-line da NFC-e.",
       "family": "vendas",
       "version": "1.0.0",
       "classification": "optional_function",
-      "availability": "planned",
-      "existing": "gap",
+      "availability": "available",
+      "existing": "exists",
       "companyKinds": [
         "retail"
       ],
@@ -4201,10 +4201,27 @@
       },
       "optionalIntegrations": [],
       "configurationPrerequisites": [],
-      "surfaces": {},
+      "surfaces": {
+        "routes": [
+          "/pdv/sem-internet"
+        ],
+        "publicRoutes": [
+          "/pdv-offline"
+        ],
+        "apis": [
+          "/api/pdv-offline"
+        ],
+        "permissions": [
+          "pdv.offline",
+          "pdv.offline_manage"
+        ]
+      },
       "deactivation": {
         "mode": "immediate",
-        "afterOff": "read_history"
+        "afterOff": "hidden",
+        "obligations": [
+          "Pendências de sincronização já recebidas continuam visíveis para o gerente resolver (tentar de novo, aceitar o valor cobrado ou descartar)."
+        ]
       },
       "notes": null
     },
@@ -4737,6 +4754,22 @@
       "classification": "permission",
       "governedBy": [
         "vendas.consulta_precos"
+      ]
+    },
+    {
+      "key": "pdv.offline",
+      "label": "PDV sem internet: baixar o pacote do caixa, vender sem internet e sincronizar",
+      "classification": "permission",
+      "governedBy": [
+        "vendas.pdv_offline"
+      ]
+    },
+    {
+      "key": "pdv.offline_manage",
+      "label": "PDV sem internet: ligar na filial e resolver as pendências de sincronização",
+      "classification": "permission",
+      "governedBy": [
+        "vendas.pdv_offline"
       ]
     }
   ],

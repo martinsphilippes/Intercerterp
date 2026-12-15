@@ -108,6 +108,7 @@ O Appwrite saiu do código em 26/11/2026, e as variáveis `APPWRITE_*` foram apa
 - `docs/regras-assumidas.md` — cálculos, estados e políticas iniciais
 - `docs/integracoes.md` — provedores, configuração e resultado real dos testes
 - `docs/consulta-precos.md` — terminal de consulta de preços em loja (pareamento, regra consulta = PDV, segurança)
+- `docs/pdv-sem-internet.md` — PDV sem internet: pacote do caixa, sincronização e pendências
 - `docs/validacao.md` — cenários executados e resultados
 - `docs/pendencias-externas.md` — dependências externas restantes
 - `docs/progresso.md` — registro para retomar o trabalho

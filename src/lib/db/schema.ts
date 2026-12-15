@@ -176,6 +176,24 @@ export const COLLECTIONS: CollectionDef[] = [
     indexes: [k("i_branch", "branchId"), u("u_token", "tokenHash"), u("u_pairing", "pairingCodeHash")],
   },
   {
+    // PDV sem internet (07.18): pacote baixado por terminal (válido por 24 h, preso ao caixa aberto)
+    id: "pdv_offline_packages",
+    label: "PDV sem internet — pacotes do caixa",
+    fields: { ...ctx, terminalId: id(true), sessionId: id(), operatorId: id(), issuedAt: dt, expiresAt: dt, itemCount: int, priceTableId: id() },
+    indexes: [k("i_terminal", "terminalId")],
+  },
+  {
+    // PDV sem internet: cada venda enviada pelo aparelho (concluída, pendente para o gerente ou descartada)
+    id: "pdv_offline_sales",
+    label: "PDV sem internet — vendas sincronizadas e pendências",
+    fields: {
+      ...ctx, terminalId: id(), packageId: id(), sessionId: id(), idemKey: s(80, true), occurredAt: dt, operatorId: id(), status: s(20), saleId: id(), saleNumber: int,
+      expectedTotal: int, serverTotal: int, problem: s(40), message: s(500), payload: json, attempts: int, syncedAt: dt, resolvedBy: id(), resolvedAt: dt,
+      resolution: s(20), reason: s(300),
+    },
+    indexes: [k("i_branch_status", "branchId", "status"), k("i_sale", "saleId")],
+  },
+  {
     // limite de consultas por aparelho e de tentativas de pareamento por origem (contador por minuto; descartável)
     id: "price_check_rate",
     label: "Consulta de preços — limites por minuto",

@@ -381,7 +381,6 @@ export async function pdvQuote(ctx: Ctx, skuId: string, qty: number, at?: Date |
 export async function lookupPrice(ctx: Ctx, rawCode: string, opts: { at?: Date | string } = {}): Promise<PriceCheckResult> {
   const code = String(rawCode ?? "").trim().slice(0, 64);
   // aceita o que o PDV aceita (qualquer texto imprimível); só recusa vazio e caracteres de controle
-  // eslint-disable-next-line no-control-regex
   if (!code || /[\u0000-\u001f\u007f]/.test(code)) return { found: false, message: NOT_FOUND };
   const branchId = ctx.branchId!;
   const branch = await ctx.store.getOrThrow("branches", branchId);
