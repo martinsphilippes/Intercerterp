@@ -778,6 +778,10 @@ passa: 106 arquivos e 1931 testes.
   22:00 UTC: os catálogos v1 e v2 recusam a chamada sem credencial (401), `/loja/loja-modelo` responde 404, a tela de
   entrada continua sem os acessos rápidos, e os logs da produção não têm erro nem aviso. A rotina diária de 15/12, às
   05:47 (Brasília), é a primeira a rodar com o código novo.
+- **Primeira leitura real.** Às 00:05:55 UTC de 15/12, o Interos de produção leu uma empresa real (licença v2 e módulos
+  v1). As 4 leituras da licença responderam 200, de 17 a 836 ms no ERP, sem erro nem aviso nos logs. O Interos mediu
+  1,7 s na primeira chamada (início a frio) e de 90 a 200 ms nas seguintes. Ele já lia com a correção das datas do lado
+  dele, publicada às 22:16 UTC de 14/12.
 
 **Firewall da Vercel (14/12).** Desde cerca de 09:02 UTC, as chamadas que saem dos contêineres das sessões, do ERP e
 do Interos, recebem o desafio do firewall (403, `x-vercel-mitigated: challenge`), até na loja. As chamadas da
