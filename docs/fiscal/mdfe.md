@@ -46,6 +46,10 @@ usado para MDF-e (contrato pedido: SEFAZ direto + Simulação).
 - **Carga própria**: `tpEmit = 2`, sem `tpTransp`, emissão normal (`tpEmis = 1`), modal rodoviário, documentos =
   `infNFe/chNFe`. Não entram CIOT, vale-pedágio, contratante, pagamento do frete, `prodPred` nem `infLotacao` (o
   esquema permite omitir e o MOC só exige do prestador). CT-e (fase 5) e CIOT (fase 6) ficam para o transportador.
+- **Fase 6 (aditivo)**: com um CIOT escolhido, a carga própria com **veículo de terceiro** sai com `tpTransp`,
+  proprietário do veículo, `infANTT` (CIOT, contratante, pagamento) e `prodPred`; e o **MDF-e de transportadora**
+  (`tpEmit 1`) sai a partir dos CT-e autorizados, com CIOT obrigatório (regra 684), RNTRC e seguro completo. Detalhes
+  e regras do MOC em `docs/fiscal/ciot.md`. Sem CIOT, nada muda.
 - **Número e chave estáveis**: número (`nextNumber`, por empresa/filial/ambiente/série) e `cMDF` reservados uma vez;
   retransmissão depois de rejeição usa o mesmo número. Sem resposta da SEFAZ → situação “sem resposta” e o sistema
   **obriga a consultar pela chave** antes de reenviar (217 = não consta → libera reenviar).

@@ -58,9 +58,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <section className="my-4 rounded-xl border bg-white p-4 text-sm">
         <h2 className="mb-2 font-semibold">Descarregamento</h2>
         {doc.unloading.map((u: any) => (
-          <div key={u.cityCode} className="mb-2"><strong>{u.cityName}</strong> ({u.cityCode}) — {u.nfeKeys.length} NF-e<div className="break-all font-mono text-xs text-slate-500">{u.nfeKeys.join(" · ")}</div></div>
+          <div key={u.cityCode} className="mb-2"><strong>{u.cityName}</strong> ({u.cityCode}) — {(u.cteKeys ?? []).length ? `${u.cteKeys.length} CT-e` : `${u.nfeKeys.length} NF-e`}<div className="break-all font-mono text-xs text-slate-500">{[...(u.cteKeys ?? []), ...u.nfeKeys].join(" · ")}</div></div>
         ))}
       </section>
+
+      {doc.ciot && (
+        <section className="my-4 grid gap-4 rounded-xl border bg-white p-4 text-sm md:grid-cols-3">
+          <div><div className="text-slate-500">CIOT</div><div className="font-mono">{(doc.ciot.codes ?? []).join(", ")}</div><div className="text-slate-500">{doc.tpEmit === "1" ? "Prestador de serviço de transporte (CT-e)" : "Carga própria com veículo de terceiro"}</div></div>
+          <div><div className="text-slate-500">Proprietário do veículo</div><div>{doc.vehicle?.owner ? `${doc.vehicle.owner.name} · RNTRC ${doc.vehicle.owner.rntrc}` : "A própria empresa"}</div></div>
+          <div><div className="text-slate-500">Produto predominante</div><div>{doc.prodPred?.product ?? "—"}</div></div>
+        </section>
+      )}
 
       {doc.status === "authorized" && (
         <section className="my-4 space-y-4 rounded-xl border bg-white p-4">

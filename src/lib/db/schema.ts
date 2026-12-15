@@ -966,6 +966,8 @@ export const COLLECTIONS: CollectionDef[] = [
       ufStart: s(2), ufEnd: s(2), loading: json, route: json, vehicle: json, trailers: json, drivers: json, unloading: json, nfeCount: int,
       cargoValue: money, weightUnit: s(2), weight: int, insurance: json, seals: json, additionalInfo: txt, tripStartAt: dt, plate: s(10),
       xmlFileId: id(), sentFileId: id(), events: json, pendingEvent: json, cancelledAt: dt, cancelReason: s(255), closedAt: dt, close: json, discardedAt: dt,
+      // transporte contratado (CIOT) e transportadora a partir de CT-e — fase 6
+      tpEmit: s(1), tpTransp: s(1), antt: json, prodPred: json, ciot: json, cteCount: int,
     },
     indexes: [k("i_company_status", "companyId", "status"), k("i_key", "accessKey")],
   },
@@ -996,6 +998,20 @@ export const COLLECTIONS: CollectionDef[] = [
     label: "CT-e — eventos",
     fields: { ...ctx, documentId: id(true), type: s(6), seq: int, status: s(20), statusCode: s(10), message: txt, protocol: s(20), occurredAt: dt, xmlFileId: id() },
     indexes: [k("i_document", "documentId")],
+  },
+  {
+    // CIOT (ADD_ON “Geração de CIOT”): operação de transporte declarada na ANTT (serviço PEF). Dados bancários e chave
+    // Pix ficam só aqui (vão no MDF-e, grupo infPag); nunca em auditoria nem log.
+    id: "ciot_operations",
+    label: "CIOT — operações de transporte",
+    fields: {
+      ...ctx, status: s(20, true), provider: s(20), environment: s(20), isSimulated: bool, type: int, operationId: s(12), ciot: s(12), verifier: s(4),
+      protocol: s(20), notice: s(300), statusCode: s(10), statusMessage: txt, attempts: int, lastAttemptAt: dt, declaredAt: dt, confirmedAt: dt,
+      contracted: json, carrier: json, contractorDoc: s(14), contractorRntrc: s(9), recipientDoc: s(14), freight: money, tripStart: date, tripEnd: date,
+      vehicles: json, routes: json, cargo: json, payments: json, indicators: json, contingency: bool, contingencyReason: s(255), contingencyAt: dt, notes: s(500),
+      rectifications: json, pendingEvent: json, close: json, closedAt: dt, cancelledAt: dt, cancelReason: s(500), cancelProtocol: s(20), discardedAt: dt,
+    },
+    indexes: [k("i_company_status", "companyId", "status"), k("i_operation", "companyId", "operationId")],
   },
   {
     id: "fiscal_obligations",

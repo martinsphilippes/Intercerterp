@@ -1,10 +1,10 @@
-# Catálogo de módulos v2 (2.4.0-proposta)
+# Catálogo de módulos v2 (2.5.0-proposta)
 
-> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Propostas 2.2.0 a 2.4.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
+> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Propostas 2.2.0 a 2.5.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
 
 | Módulos | Submódulos | Recursos | Operacionais | Parciais | Dependentes de integração | Futuros | Unidades comerciais | Aliases |
 |---|---|---|---|---|---|---|---|---|
-| 53 | 1019 | 0 | 322 | 220 | 38 | 439 | 71 | 37 |
+| 53 | 1020 | 0 | 322 | 220 | 39 | 439 | 72 | 37 |
 
 Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (integração) · COMP (compartilhado) · PERM (permissão) · FUT (futuro). Unidade: **U** = vendida por si; → código = incluída em; ≡ código = alias de.
 
@@ -117,6 +117,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 04.24 | Gestão de eventos fiscais | `fiscal_emissao.gestao_eventos_fiscais` | OP | COMP |  |  | `tec.fiscal` | `src/domain/fiscal/service.ts:1043` `src/lib/db/schema.ts:888` — Eventos de cada documento |
 | 04.25 | Numeração e séries fiscais | `fiscal_emissao.numeracao_series_fiscais` | OP | COMP |  |  | `tec.fiscal` | `src/domain/fiscal/config.ts:72` `src/domain/fiscal/config.ts:90` — Série e próximo número por filial/modelo |
 | 04.26 | Reprocessamento de documentos fiscais | `fiscal_emissao.reprocessamento_documentos_fiscais` | OP | COMP |  |  | `tec.fiscal` | `src/domain/fiscal/service.ts:1685` `src/domain/fiscal/nfe.ts:527` — Retransmissão unitária e em lote |
+| 04.27 | Geração de CIOT (operação de transporte na ANTT) *(achado na auditoria)* | `fiscal_emissao.geracao_ciot_operacao_transporte_antt` | EXT | ADD | **U** | 04.05 | `fiscal.ciot` | `src/domain/transport/ciot.ts` `src/domain/transport/ciot-rules.ts` — CIOT pelo serviço PEF da ANTT (DCS v1.2): lotação, fracionada e TAC-agregado; Simulação e ANTT direto só homologação; IPEF a escolher; produção após teste real |
 
 ## 05 — GESTÃO DE COMPRAS · `compras` · Implementado parcialmente · MOD
 

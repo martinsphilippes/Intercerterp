@@ -106,6 +106,9 @@ export const SPECIAL_ACTIONS = [
   { key: "cte.issue", label: "CT-e: montar, emitir e consultar conhecimento de transporte" },
   { key: "cte.cancel", label: "CT-e: cancelar conhecimento autorizado (até 7 dias)" },
   { key: "cte.configure", label: "CT-e: configurar emissão, série, RNTRC e tributação padrão na filial" },
+  { key: "ciot.issue", label: "CIOT: montar, declarar, retificar, encerrar e consultar operação de transporte na ANTT" },
+  { key: "ciot.cancel", label: "CIOT: cancelar operação declarada (até 24 h depois do início da viagem)" },
+  { key: "ciot.configure", label: "CIOT: escolher Simulação ou ANTT direto na filial" },
 ] as const;
 
 export type SpecialAction = (typeof SPECIAL_ACTIONS)[number]["key"];
