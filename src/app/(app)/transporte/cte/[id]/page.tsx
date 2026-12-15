@@ -9,7 +9,7 @@ import { canDo } from "@/lib/permissions";
 import { formatMoney } from "@/lib/money";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { CTE_CANCEL_WINDOW_HOURS, CTE_STATUS_LABEL, ICMS_CST_LABEL, canCancelCteNow, getCte } from "@/domain/transport/cte";
-import { CteCancelForm, CteIssueButtons } from "../forms";
+import { CteCancelForm, CteIssueButtons, RetryTitleButton } from "../forms";
 
 export const metadata = { title: "CT-e" };
 export const dynamic = "force-dynamic";
@@ -44,7 +44,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         }
       />
       {doc.statusMessage && ["rejected", "unknown"].includes(doc.status) && <Notice tone={doc.status === "unknown" ? "warn" : "bad"} title={doc.status === "unknown" ? "Sem resposta da SEFAZ" : `Rejeitado${doc.statusCode ? ` (${doc.statusCode})` : ""}`}>{doc.statusMessage}</Notice>}
-      {doc.titleNote && <Notice tone={doc.titleId ? "info" : "warn"} title="Título a receber">{doc.titleNote}</Notice>}
+      {doc.titleNote && (
+        <Notice tone={doc.titleId ? "info" : "warn"} title="Título a receber">
+          {doc.titleNote}
+          {canIssue && doc.status === "authorized" && !doc.titleId && String(doc.titleNote).startsWith("Título a receber não gerado") && <div className="mt-2"><RetryTitleButton id={doc.id} /></div>}
+        </Notice>
+      )}
       {canIssue && <div className="my-4"><CteIssueButtons id={doc.id} status={doc.status} /></div>}
 
       <section className="my-4 grid gap-4 rounded-xl border bg-white p-4 text-sm md:grid-cols-3">

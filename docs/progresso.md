@@ -362,6 +362,36 @@ Fase 3 publicada (PR #27, merge em 15/12/2026).
   RNTRC) e RNTRC da empresa (exigidos com CT-e/CIOT); seguro fica como dado do manifesto (opcional na carga própria).
 - [ ] Homologação real na SVRS (`docs/validacao.md` §6; `docs/pendencias-externas.md` item 25).
 
-**Para continuar (próxima sessão):** fase 5 — CT-e 4.00 rodoviário (unidade 04.04, requer 04.05), mesmo desenho:
-`src/domain/transport/` (XML, provedor SEFAZ direto/Simulação), esquemas oficiais em `tests/fixtures/`, fontes em
-`docs/fiscal/`. Depois, MDF-e de transportadora a partir dos CT-e.
+Fase 4 publicada (PR #28, merge em 15/12/2026).
+
+### Fase 5 — CT-e: emissão do frete (15/12)
+
+- [x] Unidade 04.04, chave `fiscal.cte_emissao`, requer 04.05. Catálogo `2.4.0-proposta`: EXT, módulo comercial,
+  retail, **não vendável**. Importação de CT-e recebido (`compras.cte`) não mudou.
+- [x] CT-e 4.00 rodoviário normal: remetente e destinatário do cadastro de clientes, tomador remetente (CIF) ou
+  destinatário (FOB), componentes do frete, NF-e da carga (uma NF-e em um CT-e vivo por vez), CFOP automático
+  (5353/6353), ICMS 00/20/40/41/51/90/Simples Nacional, IBS/CBS com a reforma ligada, cobrança, QR Code, DACTE,
+  cancelamento em 168 h (bloqueado por MDF-e não cancelado — regra Q15). Provedores: Simulação (padrão) e SEFAZ direto
+  **só homologação** (`CTE_PRODUCTION_RELEASED = false`), autorizador pela UF da filial; endereços em
+  `src/domain/transport/data/cte-webservices.json` (origem e data no arquivo; gerador em `scripts/transport/`).
+- [x] Título a receber do frete (com Contas a receber ligado) só em produção; cancelado junto com o CT-e; falha não
+  desfaz a autorização e pode ser repetida pela tela.
+- [x] Proteções de transmissão iguais às do MDF-e, agora num módulo comum (`src/domain/transport/claims.ts`), mais:
+  539 resolvido pela chave devolvida, `cteProc` com o XML que casa com o protocolo, consulta/descarte esperam o envio
+  em andamento (aplicado também ao MDF-e), numeração por CNPJ + série.
+- [x] Permissões `cte.issue`, `cte.cancel`, `cte.configure`; auditoria `cte.*` sem XML. Telas `/transporte/cte`
+  (lista e configuração, novo, detalhe, DACTE); menu “CT-e (frete)”. Fontes e decisões: `docs/fiscal/cte.md`;
+  esquemas em `tests/fixtures/cte`.
+- [x] Revisão independente: 9 achados, todos tratados (o mais grave: em homologação o nome de remetente e
+  destinatário precisa ser a literal oficial — sem isso, todo CT-e seria rejeitado no teste real; também 539 em
+  laço, chaves de NF-e com espaços descartadas em silêncio, MDF-e encerrado não bloqueava o cancelamento, peso no
+  formato brasileiro, indicador de IE do cadastro, título em homologação, vencimento vencido).
+- [x] Testes: `tests/cte.test.ts` (24), XML validado com `xmllint` nos XSD oficiais 4.00.
+- Ficou para depois: MDF-e de transportadora a partir de CT-e (fase 6, com o CIOT); expedidor/recebedor, redespacho,
+  CT-e complementar/anulação/substituto, carta de correção, partilha do ICMS (`ICMSUFFim`), outros modais.
+- [ ] Homologação real (`docs/validacao.md` §6; `docs/pendencias-externas.md` item 25).
+
+**Para continuar (próxima sessão):** fase 6 — CIOT (ANTT direto, DCS v1.2; interface de IPEF; Simulação; lotação,
+fracionado, TAC agregado) como ADD_ON “Geração de CIOT” que requer 04.05, e o MDF-e de transportadora (tpEmit 1) a
+partir dos CT-e, com CIOT, contratante, pagamento do frete, produto predominante e seguro; bloquear MDF-e sem CIOT
+quando obrigatório (regra 684). Mesmo desenho: `src/domain/transport/`, fontes oficiais em `docs/fiscal/`.

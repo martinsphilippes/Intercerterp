@@ -32,7 +32,7 @@ import {
 } from "./mdfe-xml";
 import { SefazMdfeProvider, SimulatedMdfeProvider, type MdfeProvider } from "./mdfe-provider";
 import { maskCpf } from "./fleet";
-import { claimOnce as claimTransport, releaseClaim } from "./claims";
+import { claimOnce as claimTransport, claimRunning, releaseClaim } from "./claims";
 
 const claimOnce = (ctx: Ctx, type: string, entityId: string, ...parts: Array<string | number>) =>
   claimTransport(ctx, { type, entityType: "mdfe_document", entityId, busy: "Este MDF-e já está sendo transmitido (outro clique ou outra tela): aguarde e atualize a página." }, ...parts);
@@ -317,6 +317,7 @@ export async function discardMdfeDraft(ctx: Ctx, id: string, reason?: string) {
   requireAction(ctx, "mdfe.issue");
   const doc = await getOwn(ctx, id);
   assert(["draft", "rejected"].includes(doc.status), "Só rascunhos e rejeitados podem ser descartados.");
+  assert(!(await claimRunning(ctx, "mdfe.send", doc.id, (doc.attempts ?? 0) + 1)), "Este MDF-e está sendo transmitido agora: aguarde e atualize a página.");
   const after = await ctx.store.update("mdfe_documents", id, { status: "discarded", discardedAt: nowIso(), statusMessage: reason ? String(reason).slice(0, 300) : doc.statusMessage });
   await audit(ctx, { module: "fiscal", action: "mdfe.discard", entityType: "mdfe_document", entityId: id, summary: `MDF-e ${doc.number ? `nº ${doc.number}` : "em rascunho"} descartado`, reason: reason ?? null, branchId: doc.branchId });
   return after;
@@ -466,6 +467,8 @@ export async function consultMdfe(ctx: Ctx, id: string): Promise<Doc> {
   requireAction(ctx, "mdfe.issue");
   const doc = await getOwn(ctx, id);
   assert(doc.accessKey && ["unknown", "rejected"].includes(doc.status), "Nada a consultar neste MDF-e.");
+  // consultar no meio da transmissão daria 217 (a SEFAZ ainda não processou) e liberaria um reenvio indevido
+  assert(!(await claimRunning(ctx, "mdfe.send", doc.id, doc.attempts ?? 0)), "Este MDF-e está sendo transmitido agora: aguarde alguns segundos e atualize a página.");
   const { provider } = await providerFor(ctx, doc);
   // o mdfeProc precisa do XML exatamente como foi enviado (a assinatura do protocolo confere com ele)
   const signed = doc.sentFileId ? (await readFile(ctx, doc.sentFileId)).data.toString("utf8") : "";

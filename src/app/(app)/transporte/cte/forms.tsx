@@ -4,8 +4,8 @@ import { useState } from "react";
 import { ActionForm } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
-import { MoneyInput } from "@/components/ui/money-input";
-import { cancelCteAction, consultCteAction, createCteAction, discardCteAction, issueCteAction, saveCteSettingsAction } from "./actions";
+import { MoneyInput, QtyInput } from "@/components/ui/money-input";
+import { cancelCteAction, consultCteAction, createCteAction, discardCteAction, issueCteAction, retryCteTitleAction, saveCteSettingsAction } from "./actions";
 
 interface Settings {
   provider: string;
@@ -112,7 +112,7 @@ export function NewCteForm({ parties, dueDate }: { parties: Party[]; dueDate: st
           <MoneyInput name="cargoValue" required />
         </Field>
         <Field label="Peso bruto (kg)" required>
-          <Input name="weightKg" inputMode="decimal" required />
+          <QtyInput name="weightMilli" defaultValue={0} decimals={3} ariaLabel="Peso bruto em kg" />
         </Field>
         <Field label="Volumes — opcional">
           <Input name="volumes" type="number" min={1} />
@@ -166,6 +166,14 @@ export function CteCancelForm({ id }: { id: string }) {
         <Input name="reason" required minLength={15} maxLength={255} className="w-80" />
       </Field>
       <Button type="submit" variant="danger">Cancelar CT-e</Button>
+    </ActionForm>
+  );
+}
+
+export function RetryTitleButton({ id }: { id: string }) {
+  return (
+    <ActionForm action={retryCteTitleAction.bind(null, id)}>
+      <Button type="submit" size="sm">Gerar o título de novo</Button>
     </ActionForm>
   );
 }

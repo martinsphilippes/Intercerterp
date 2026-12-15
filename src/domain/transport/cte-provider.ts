@@ -55,6 +55,12 @@ export interface CteAuthResult {
   receivedAt: string | null;
   /** cteProc (CT-e + protocol) when authorized */
   procXml: string | null;
+  /** protCTe as received (authorized), so the caller can pair it with the exact XML that was sent */
+  protXml?: string | null;
+  /** protCTe/infProt/digVal: DigestValue of the authorized XML */
+  digVal?: string | null;
+  /** 539: key already authorized at SEFAZ for this number (taken from the message "[chCTe:...]") */
+  otherKey?: string | null;
 }
 
 export interface CteEventResult {
@@ -84,7 +90,7 @@ function envelope(ns: string, body: string) {
   );
 }
 
-function procCte(signedXml: string, protXml: string) {
+export function procCte(signedXml: string, protXml: string) {
   const cte = signedXml.replace(/^<\?xml[^>]*>/, "");
   return `<cteProc xmlns="${CTE_NS}" versao="${CTE_VERSION}">${cte}${protXml.replace(` xmlns="${CTE_NS}"`, "")}</cteProc>`;
 }
@@ -124,9 +130,10 @@ export class SefazCteProvider implements CteProvider {
     if (cStat === "100") {
       const protXml = cutElement(r.xml, "protCTe");
       if (!protXml || !text(prot?.infProt?.nProt)) return { status: "unknown", cStat, message: "SEFAZ respondeu 100 sem protocolo legível: consulte a situação.", protocol: null, receivedAt: null, procXml: null };
-      return { status: "authorized", cStat, message, protocol: text(prot.infProt.nProt), receivedAt: text(prot.infProt.dhRecbto), procXml: signedXml ? procCte(signedXml, protXml) : null };
+      return { status: "authorized", cStat, message, protocol: text(prot.infProt.nProt), receivedAt: text(prot.infProt.dhRecbto), procXml: signedXml ? procCte(signedXml, protXml) : null, protXml, digVal: text(prot?.infProt?.digVal) };
     }
-    return { status: "rejected", cStat, message, protocol: null, receivedAt: text(prot?.infProt?.dhRecbto), procXml: null };
+    const otherKey = cStat === "539" ? (message.match(/chCTe:\s*\[?(\d{44})/)?.[1] ?? null) : null;
+    return { status: "rejected", cStat, message, protocol: null, receivedAt: text(prot?.infProt?.dhRecbto), procXml: null, otherKey };
   }
 
   async authorize(signedXml: string, accessKey?: string): Promise<CteAuthResult> {

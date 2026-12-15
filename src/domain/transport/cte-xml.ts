@@ -226,11 +226,15 @@ function ieXml(ie: string | null | undefined, label: string): string {
   return `<IE>${d}</IE>`;
 }
 
-function partyXml(kind: "rem" | "dest", p: CteParty, label: string): string {
+/** MOC CT-e 4.00, Anexo I, regras G002/G005 (rejeições 646/649): em homologação, xNome de remetente e destinatário é esta literal. */
+export const CTE_HOMOLOG_NAME = "CTE EMITIDO EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL";
+
+function partyXml(kind: "rem" | "dest", p: CteParty, label: string, env: CteEnvironment): string {
+  if (nfeText(p.name, 60).length < 2) throw new CteXmlError(`${label} — nome: informe ao menos 2 caracteres.`);
   const phone = onlyDigits(p.phone ?? "");
   const fone = /^\d{6,14}$/.test(phone) ? raw("fone", phone) : "";
   const email = isEmail(p.email) ? el("email", p.email, 60) : "";
-  const head = `${docXml(p.doc, label)}${ieXml(p.ie, label)}${req("xNome", p.name, 60, `${label} — nome`, 2)}`;
+  const head = `${docXml(p.doc, label)}${ieXml(p.ie, label)}${req("xNome", env === "homologacao" ? CTE_HOMOLOG_NAME : p.name, 60, `${label} — nome`, 2)}`;
   if (kind === "rem") return `<rem>${head}${p.tradeName ? el("xFant", p.tradeName, 60) : ""}${fone}${addressXml("enderReme", p.address, label)}${email}</rem>`;
   return `<dest>${head}${fone}${addressXml("enderDest", p.address, label)}${email}</dest>`;
 }
@@ -378,7 +382,7 @@ export function buildCteXml(c: CteInput): { xml: string; id: string; accessKey: 
       : "";
   const xml =
     `<CTe xmlns="${CTE_NS}"><infCte Id="${id}" versao="${CTE_VERSION}">${ide}${compl}${emit}` +
-    `${partyXml("rem", c.sender, "Remetente")}${partyXml("dest", c.recipient, "Destinatário")}${vPrest}${imp}${infCTeNorm}${respTec}</infCte></CTe>`;
+    `${partyXml("rem", c.sender, "Remetente", c.environment)}${partyXml("dest", c.recipient, "Destinatário", c.environment)}${vPrest}${imp}${infCTeNorm}${respTec}</infCte></CTe>`;
   return { xml, id, accessKey, dhEmi };
 }
 

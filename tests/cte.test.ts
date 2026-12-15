@@ -17,11 +17,11 @@ import { SoapTransportError, type SoapTransport } from "@/domain/fiscal/sefaz/so
 import { getFiscalConfig } from "@/domain/fiscal/service";
 import { REFORM_FEATURE } from "@/domain/fiscal/reform";
 import {
-  CTE_NS, CteXmlError, EV_CTE_CANCEL, buildCteCancelXml, buildCteConsSitXml, buildCteStatusXml, buildCteXml, checkCfop, cteAccessKey, cteQrCode, ieIndicator, withCteQrCode, type CteInput,
+  CTE_HOMOLOG_NAME, CTE_NS, CteXmlError, EV_CTE_CANCEL, buildCteCancelXml, buildCteConsSitXml, buildCteStatusXml, buildCteXml, checkCfop, cteAccessKey, cteQrCode, ieIndicator, withCteQrCode, type CteInput,
 } from "@/domain/transport/cte-xml";
 import { CTE_ENDPOINTS_SOURCE, CTE_PRODUCTION_RELEASED, SefazCteProvider, cteAuthorizer, cteEndpoint, cteQrBase } from "@/domain/transport/cte-provider";
 import {
-  CTE_SETTINGS_KEY, cancelCte, computeIcms, consultCte, createCteDraft, discardCteDraft, getCte, issueCte, listCte, saveCteSettings, setCteDepsForTests,
+  CTE_SETTINGS_KEY, cancelCte, computeIcms, consultCte, createCteDraft, discardCteDraft, getCte, issueCte, listCte, parseNfeKeys, saveCteSettings, setCteDepsForTests,
 } from "@/domain/transport/cte";
 import { emitterPfx, makeCa, verifySignature } from "./sefaz-support";
 
@@ -122,7 +122,11 @@ describe("CT-e 4.00 — XML (esquema oficial)", () => {
     expect(s.xml).toContain("<infModal versaoModal=\"4.00\"><rodo><RNTRC>12345678</RNTRC></rodo></infModal>");
     expect(s.xml).toContain("<cobr><fat><nFat>7</nFat><vOrig>1500.00</vOrig><vLiq>1500.00</vLiq></fat><dup><nDup>001</nDup><dVenc>2027-01-14</dVenc><vDup>1500.00</vDup></dup></cobr>");
     expect(s.xml).toContain("Transportes Modelo &amp; Cia Ltda");
-    expect(s.xml).toContain("Remetente &lt;Têxtil&gt; SA");
+    // homologação: xNome de remetente e destinatário é a literal oficial (Anexo I, G002/G005 — rejeições 646/649)
+    expect(s.xml).toContain(`<rem><CNPJ>06990590000123</CNPJ><IE>110042490114</IE><xNome>${CTE_HOMOLOG_NAME}</xNome>`);
+    expect(s.xml).toContain(`<dest><CNPJ>33000167000101</CNPJ><IE>81281112</IE><xNome>${CTE_HOMOLOG_NAME}</xNome>`);
+    // produção (só montagem; envio bloqueado): nome real, escapado
+    expect(buildCteXml(input({ environment: "producao" })).xml).toContain("<xNome>Remetente &lt;Têxtil&gt; SA</xNome>");
     const qr = s.xml.match(/<qrCodCTe>([^<]+)<\/qrCodCTe>/)![1].replace(/&amp;/g, "&");
     expect(qr).toBe(`https://homologacao.nfe.fazenda.sp.gov.br/CTeConsulta/qrCode?chCTe=${s.accessKey}&tpAmb=2`);
     expect(s.xml.indexOf("</infCte><infCTeSupl>")).toBeGreaterThan(0);
@@ -338,6 +342,43 @@ describe("CT-e no ERP — Simulação", () => {
   });
 });
 
+describe("CT-e no ERP — ajustes da revisão", () => {
+  it("chaves coladas como no DANFE (grupos de 4) são lidas; linha incompleta é erro", () => {
+    const k1 = nfeKey(5);
+    const spaced = k1.replace(/(\d{4})/g, "$1 ").trim();
+    expect(parseNfeKeys(`${spaced}\n${nfeKey(6)}`)).toEqual([k1, nfeKey(6)]);
+    expect(() => parseNfeKeys(`${k1}\n1234 5678`)).toThrow(/8 dígitos/);
+  });
+
+  it("MDF-e encerrado com o CT-e também impede o cancelamento (só o cancelamento do MDF-e libera)", async () => {
+    const { s, d } = await parties();
+    const c = await issueCte(admin, (await createCteDraft(admin, draftInput(s, d))).id);
+    const m = await store.create("mdfe_documents", { companyId: admin.companyId, branchId: refs.branches.matriz.id, status: "closed", unloading: [{ cityCode: "3304557", cityName: "Rio de Janeiro", nfeKeys: [], cteKeys: [c.accessKey] }] }, newId());
+    await expect(cancelCte(admin, c.id, "Frete cobrado em duplicidade")).rejects.toThrow(/está no MDF-e/);
+    await store.update("mdfe_documents", m.id, { status: "cancelled" });
+    expect((await cancelCte(admin, c.id, "Frete cobrado em duplicidade")).status).toBe("cancelled");
+  });
+
+  it("indicador de IE do cadastro: isento sem número vai como ISENTO (indIEToma 2)", async () => {
+    const s = await customer("Associação Isenta", "11444777000161", ["3550308", "São Paulo", "SP"]);
+    await store.update("customers", s.id, { ieIndicator: "2" });
+    const d = await customer("Loja Destino Ltda", "34028316000103", ["3304557", "Rio de Janeiro", "RJ"], "81281112");
+    const draft = await createCteDraft(admin, draftInput(s, d));
+    expect(draft.sender.ie).toBe("ISENTO");
+    const c = await issueCte(admin, draft.id);
+    const xml = (await readFile(admin, c.xmlFileId))!.data.toString("utf8");
+    expect(xml).toContain("<indIEToma>2</indIEToma>");
+  });
+
+  it("rascunho emitido dias depois: vencimento mantém o prazo contado da emissão", async () => {
+    const { s, d } = await parties();
+    const draft = await createCteDraft(admin, draftInput(s, d, { dueDate: "2026-12-20" }));
+    clock = new Date("2026-12-28T13:00:00Z");
+    const c = await issueCte(admin, draft.id);
+    expect(c.dueDate).toBe("2027-01-02");
+  });
+});
+
 describe("CT-e no ERP — SEFAZ direto (transporte falso)", () => {
   const calls: Array<{ url: string; body: string; contentType: string }> = [];
   let reply: (url: string, body: string) => string;
@@ -360,6 +401,8 @@ describe("CT-e no ERP — SEFAZ direto (transporte falso)", () => {
   });
 
   it("envia GZip+Base64 ao autorizador da UF; autorizado grava cteProc; título a receber gerado e cancelado junto", async () => {
+    // produção ainda bloqueada: o teste libera o título em homologação para conferir o fluxo do Contas a receber
+    setCteDepsForTests({ now: () => clock, transport, credentials: cred, titleInHomologation: true });
     const { s, d } = await parties();
     const draft = await createCteDraft(admin, draftInput(s, d));
     reply = (_url, body) => {
@@ -464,5 +507,68 @@ describe("CT-e no ERP — SEFAZ direto (transporte falso)", () => {
     const res = await Promise.allSettled([issueCte(admin, draft.id), issueCte(admin, draft.id)]);
     expect(res.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(calls.filter((c) => c.url.includes("CTeRecepcaoSinc"))).toHaveLength(1);
+  });
+
+  it("homologação real não lança título a receber (sem valor fiscal)", async () => {
+    const { s, d } = await parties();
+    reply = (_u, body) => prot(keyOf(body));
+    const c = await issueCte(admin, (await createCteDraft(admin, draftInput(s, d))).id, { createReceivable: true });
+    expect(c.status).toBe("authorized");
+    expect(c.titleId ?? null).toBeNull();
+    expect(c.titleNote).toMatch(/Homologação/);
+  });
+
+  it("539 com a chave de uma tentativa anterior: recupera essa chave e o protocolo pela consulta", async () => {
+    const { s, d } = await parties();
+    const draft = await createCteDraft(admin, draftInput(s, d));
+    // 1ª tentativa sem resposta no fim do mês; consulta cedo demais dá 217 e libera o reenvio
+    setCteDepsForTests({ now: () => clock, credentials: cred, transport: { post: async () => { throw new SoapTransportError("Tempo esgotado", true, false); } } });
+    const first = await issueCte(admin, draft.id);
+    const firstKey = first.accessKey;
+    setCteDepsForTests({ now: () => clock, credentials: cred, transport });
+    reply = () => `<retConsSitCTe xmlns="${CTE_NS}" versao="4.00"><tpAmb>2</tpAmb><verAplic>SP</verAplic><cStat>217</cStat><xMotivo>Rejeição: CT-e não consta na base de dados da SEFAZ</xMotivo><cUF>35</cUF></retConsSitCTe>`;
+    expect((await consultCte(admin, draft.id)).status).toBe("rejected");
+    // reenvio no mês seguinte: chave nova (outro AAMM); a SEFAZ já tinha autorizado a primeira → 539 com a chave dela
+    clock = new Date("2027-01-02T13:00:00Z");
+    reply = (_u, body) => prot(keyOf(body), "539", `Rejeição: Duplicidade de CT-e, com diferença na Chave de Acesso [chCTe:${firstKey}][nProt:135260000000777][dhAut:2026-12-15T10:00:10-03:00]`);
+    const u = await issueCte(admin, draft.id);
+    expect(u.status).toBe("unknown");
+    expect(u.accessKey).toBe(firstKey);
+    expect(u.number).toBe(first.number);
+    reply = () => consOk(firstKey);
+    const ok = await consultCte(admin, draft.id);
+    expect(ok.status).toBe("authorized");
+    expect(ok.issuedAt.slice(0, 10)).toBe("2026-12-15");
+    const xml = (await readFile(admin, ok.xmlFileId))!.data.toString("utf8");
+    expect(xml).toContain(`Id="CTe${firstKey}"`);
+    if (hasXmllint) expect(validate(xml, "procCTe_v4.00.xsd")).toBe("ok");
+  });
+
+  it("539 com chave que não é deste CT-e: número queimado e o próximo envio usa número novo", async () => {
+    const { s, d } = await parties();
+    const draft = await createCteDraft(admin, draftInput(s, d));
+    reply = (_u, body) => prot(keyOf(body), "539", `Rejeição: Duplicidade de CT-e, com diferença na Chave de Acesso [chCTe:${"3".repeat(44)}][nProt:135260000000001]`);
+    const r = await issueCte(admin, draft.id);
+    expect(r.status).toBe("rejected");
+    expect(r.number ?? null).toBeNull();
+    expect(r.burnedNumbers).toEqual([1]);
+    reply = (_u, body) => prot(keyOf(body));
+    const ok = await issueCte(admin, draft.id);
+    expect(ok.status).toBe("authorized");
+    expect(ok.number).toBe(2);
+  });
+
+  it("consulta e descarte esperam a transmissão em andamento (outra aba)", async () => {
+    const { s, d } = await parties();
+    const draft = await createCteDraft(admin, draftInput(s, d));
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    setCteDepsForTests({ now: () => clock, credentials: cred, transport: { post: async (url, body, ct) => { await gate; return transport.post(url, body, ct); } } });
+    reply = (_u, body) => prot(keyOf(body));
+    const sending = issueCte(admin, draft.id);
+    for (let i = 0; i < 50 && (await getCte(admin, draft.id)).doc.status !== "unknown"; i++) await new Promise((r) => setTimeout(r, 10));
+    await expect(consultCte(admin, draft.id)).rejects.toThrow(/sendo transmitido/);
+    release();
+    expect((await sending).status).toBe("authorized");
   });
 });

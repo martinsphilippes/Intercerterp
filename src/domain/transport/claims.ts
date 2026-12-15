@@ -39,3 +39,11 @@ export async function claimOnce(ctx: Ctx, o: { type: string; entityType: string;
 export async function releaseClaim(ctx: Ctx, claimId: string, status: "done" | "failed") {
   await ctx.store.update("operations", claimId, { status }).catch(() => undefined);
 }
+
+/** A transmissão (type, documento, tentativa) ainda está em andamento? Consulta e descarte esperam por ela. */
+export async function claimRunning(ctx: Ctx, type: string, entityId: string, ...parts: Array<string | number>): Promise<boolean> {
+  const claim = await ctx.store.get("operations", detId(type, entityId, ...parts));
+  if (!claim || claim.status !== "running") return false;
+  const claimedAt = new Date(String(claim.result?.claimedAt ?? claim.createdAt ?? "")).getTime();
+  return Number.isFinite(claimedAt) && Date.now() - claimedAt < CLAIM_STALE_MS;
+}

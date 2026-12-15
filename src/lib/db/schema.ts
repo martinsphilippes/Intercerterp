@@ -986,7 +986,7 @@ export const COLLECTIONS: CollectionDef[] = [
       rntrc: s(8), cfop: s(4), natOp: s(60), start: json, end: json, sender: json, recipient: json, taker: s(1), takerId: id(), takerName: s(200),
       serviceTotal: money, receivable: money, components: json, icms: json, ibsCbs: json, cargoValue: money, product: s(60), measures: json,
       nfeKeys: json, dueDate: date, observations: txt, receivableTitle: bool, titleId: id(), titleNote: txt,
-      xmlFileId: id(), sentFileId: id(), events: json, pendingEvent: json, cancelledAt: dt, cancelReason: s(255), discardedAt: dt,
+      xmlFileId: id(), sentFileId: id(), sentFiles: json, burnedNumbers: json, events: json, pendingEvent: json, cancelledAt: dt, cancelReason: s(255), discardedAt: dt,
     },
     indexes: [k("i_company_status", "companyId", "status"), k("i_key", "accessKey")],
   },

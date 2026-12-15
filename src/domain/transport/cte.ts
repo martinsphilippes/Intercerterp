@@ -35,8 +35,8 @@ import {
   type CteInput,
   type CteParty,
 } from "./cte-xml";
-import { SefazCteProvider, SimulatedCteProvider, cteQrBase, type CteAuthResult, type CteProvider } from "./cte-provider";
-import { claimOnce as claimTransport, releaseClaim } from "./claims";
+import { SefazCteProvider, SimulatedCteProvider, cteQrBase, procCte, type CteAuthResult, type CteProvider } from "./cte-provider";
+import { claimOnce as claimTransport, claimRunning, releaseClaim } from "./claims";
 
 /**
  * CT-e 4.00 (04.04) — conhecimento de transporte rodoviário emitido pela transportadora para a carga de terceiros.
@@ -118,6 +118,8 @@ interface CteDeps {
   transport?: SoapTransport;
   credentials?: SigningCredentials;
   now?: () => Date;
+  /** só testes: gerar o título a receber também em homologação (produção ainda bloqueada) */
+  titleInHomologation?: boolean;
 }
 let deps: CteDeps = {};
 /** Só para testes: transporte falso da SEFAZ, credenciais já abertas e relógio. */
@@ -229,7 +231,8 @@ function partySnapshot(c: Doc, label: string): CteParty & { id: string } {
   return {
     id: c.id,
     doc: onlyDigits(c.doc ?? ""),
-    ie: c.ie ? String(c.ie) : null,
+    // indicador explícito do cadastro (como na NF-e): 2 = isento de inscrição; 9 = não contribuinte
+    ie: c.ieIndicator === "9" ? null : c.ie ? String(c.ie) : c.ieIndicator === "2" ? "ISENTO" : null,
     name: c.name,
     tradeName: c.tradeName ?? null,
     phone: c.phone ?? c.mobile ?? null,
@@ -247,6 +250,14 @@ async function liveCteKeys(ctx: Ctx, exceptId?: string): Promise<Map<string, Doc
     for (const k of d.nfeKeys ?? []) out.set(k, d);
   }
   return out;
+}
+
+/** Chaves de NF-e coladas: uma por linha (ou separadas por vírgula/;); espaços do DANFE ignorados; linha sem 44 dígitos é erro. */
+export function parseNfeKeys(text: string): string[] {
+  const lines = String(text ?? "").split(/[\n,;]+/).map((l) => l.replace(/\D/g, "")).filter(Boolean);
+  const bad = lines.find((l) => l.length !== 44);
+  if (bad) throw new BusinessError(`Chave de NF-e com ${bad.length} dígitos (precisa de 44): ${bad.slice(0, 12)}… Coloque uma chave por linha.`);
+  return lines;
 }
 
 export function computeIcms(total: number, cst: CteIcmsCst, rateBps: number, redBps: number): CteIcms {
@@ -355,6 +366,7 @@ export async function discardCteDraft(ctx: Ctx, id: string, reason?: string) {
   requireAction(ctx, "cte.issue");
   const doc = await getOwn(ctx, id);
   assert(["draft", "rejected"].includes(doc.status), "Só rascunhos e rejeitados podem ser descartados.");
+  assert(!(await claimRunning(ctx, "cte.send", doc.id, (doc.attempts ?? 0) + 1)), "Este CT-e está sendo transmitido agora: aguarde e atualize a página.");
   const after = await ctx.store.update("cte_documents", id, { status: "discarded", discardedAt: nowIso(), statusMessage: reason ? String(reason).slice(0, 300) : doc.statusMessage });
   await audit(ctx, { module: "fiscal", action: "cte.discard", entityType: "cte_document", entityId: id, summary: `CT-e ${doc.number ? `nº ${doc.number}` : "em rascunho"} descartado`, reason: reason ?? null, branchId: doc.branchId });
   return after;
@@ -445,7 +457,14 @@ export async function issueCte(ctx: Ctx, id: string, opts: IssueCteOptions = {})
   requirePerm(ctx, "fiscal", "create");
   requireAction(ctx, "cte.issue");
   let doc = await getOwn(ctx, id);
-  if (doc.status === "authorized") return doc;
+  if (doc.status === "authorized") {
+    // título que falhou na autorização (período fechado etc.): pode ser gerado de novo aqui
+    if (opts.createReceivable && !doc.titleId && !doc.isSimulated) {
+      if (!doc.receivableTitle) doc = await ctx.store.update("cte_documents", doc.id, { receivableTitle: true });
+      return createFreightTitle(ctx, doc);
+    }
+    return doc;
+  }
   assert(doc.status !== "unknown", "A última transmissão ficou sem resposta: use “Consultar na SEFAZ” antes de reenviar.");
   assert(["draft", "rejected"].includes(doc.status), "Este CT-e não pode mais ser emitido.");
   const attempt = (doc.attempts ?? 0) + 1;
@@ -455,14 +474,22 @@ export async function issueCte(ctx: Ctx, id: string, opts: IssueCteOptions = {})
     assert(["draft", "rejected"].includes(doc.status) && (doc.attempts ?? 0) + 1 === attempt, "Este CT-e mudou enquanto era transmitido: atualize a página.");
     const emitter = await emitterFor(ctx, doc.branchId);
     const settings = await cteSettings(ctx, doc.branchId);
-    // número e código numérico reservados uma única vez. "rejected" aqui é sempre recusa real (ou envio que não saiu
-    // do ERP): a chave anterior não foi autorizada, então a nova data de emissão é segura.
+    // número e código numérico reservados uma única vez. A SEFAZ numera por CNPJ + série (filiais sem CNPJ próprio
+    // usam o da empresa e dividem a mesma sequência). "rejected" aqui é recusa real, envio que não saiu do ERP ou 217
+    // na consulta; se a chave anterior acabar autorizada mesmo assim, o 539 devolve a chave e ela é recuperada.
     if (!doc.number) {
-      const key = `ctenum:${doc.companyId}:${doc.branchId}:${doc.isSimulated ? "sim" : doc.environment}:${doc.series}`;
+      const key = `ctenum:${doc.companyId}:${emitter.cnpj}:${doc.isSimulated ? "sim" : doc.environment}:${doc.series}`;
       const number = await nextNumber(ctx.store, key);
       doc = await ctx.store.update("cte_documents", doc.id, { number, cCT: randomCode(number), issuedAt: now().toISOString() });
-    } else if (doc.status === "rejected") {
+    } else {
       doc = await ctx.store.update("cte_documents", doc.id, { issuedAt: now().toISOString() });
+    }
+    // vencimento que ficou para trás (rascunho emitido dias depois): mantém o mesmo prazo contado da emissão
+    const issueDay = toLocalDate(doc.issuedAt);
+    if (doc.dueDate && doc.dueDate < issueDay) {
+      const created = toLocalDate(doc.createdAt ?? doc.issuedAt);
+      const days = Math.max(0, Math.round((Date.parse(doc.dueDate) - Date.parse(created)) / 86400000));
+      doc = await ctx.store.update("cte_documents", doc.id, { dueDate: addDays(issueDay, days) });
     }
     // IBS/CBS conforme a adesão vigente na data de emissão
     const ibsCbs = await ibsCbsFor(ctx, doc, settings, toLocalDate(doc.issuedAt));
@@ -480,7 +507,8 @@ export async function issueCte(ctx: Ctx, id: string, opts: IssueCteOptions = {})
     // o XML assinado fica guardado ANTES do envio: a consulta posterior monta o cteProc com exatamente o que foi enviado
     const sentFileId = await storeXml(ctx, doc, `${doc.isSimulated ? "SIMULACAO-" : ""}${built.accessKey}-cte-enviado-${attempt}.xml`, signed);
     // marcado "sem resposta" antes de transmitir: se o processo cair no meio, a tela pede consulta, nunca reenvio
-    doc = await ctx.store.update("cte_documents", doc.id, { status: "unknown", statusCode: null, statusMessage: "Transmissão em andamento.", accessKey: built.accessKey, qrCode, sentFileId, attempts: attempt, lastAttemptAt: nowIso() });
+    const sentFiles = [...(doc.sentFiles ?? []), { accessKey: built.accessKey, fileId: sentFileId, qrCode, attempt }];
+    doc = await ctx.store.update("cte_documents", doc.id, { status: "unknown", statusCode: null, statusMessage: "Transmissão em andamento.", accessKey: built.accessKey, qrCode, sentFileId, sentFiles, attempts: attempt, lastAttemptAt: nowIso() });
     let r: CteAuthResult;
     try {
       r = await provider.authorize(signed, built.accessKey);
@@ -510,25 +538,74 @@ function randomCode(number: number): string {
   }
 }
 
+/** Entre os XML enviados com esta chave, o que a SEFAZ autorizou (DigestValue = protCTe/infProt/digVal). */
+async function sentFor(ctx: Ctx, doc: Doc, accessKey: string, digVal?: string | null): Promise<{ xml: string; entry: any } | null> {
+  const list = ((doc.sentFiles ?? []) as any[]).filter((f) => f.accessKey === accessKey).reverse();
+  let fallback: { xml: string; entry: any } | null = null;
+  for (const entry of list) {
+    const xml = (await readFile(ctx, entry.fileId)).data.toString("utf8");
+    if (!digVal || xml.match(/<DigestValue>([^<]+)<\/DigestValue>/)?.[1] === digVal) return { xml, entry };
+    fallback ??= { xml, entry };
+  }
+  return fallback;
+}
+
 async function applyAuth(ctx: Ctx, doc: Doc, r: CteAuthResult, signed: string) {
   const label = `CT-e nº ${doc.number}`;
   if (r.status === "authorized") {
-    const xml = r.procXml ?? signed;
+    // a autorização pode ser de uma tentativa anterior (mesma chave, outra data de emissão): o cteProc usa o XML que
+    // casa com o protocolo, e a data de emissão do documento passa a ser a dele
+    const hit = r.protXml && doc.accessKey ? await sentFor(ctx, doc, doc.accessKey, r.digVal) : null;
+    const xml = hit && r.protXml ? procCte(hit.xml, r.protXml) : (r.procXml ?? signed);
+    const dhEmi = hit?.xml.match(/<dhEmi>([^<]+)<\/dhEmi>/)?.[1];
     const xmlFileId = await storeXml(ctx, doc, `${doc.isSimulated ? "SIMULACAO-" : ""}${doc.accessKey}-cte.xml`, xml);
-    let after: Doc = await ctx.store.update("cte_documents", doc.id, { status: "authorized", protocol: r.protocol, authorizedAt: r.receivedAt ? new Date(r.receivedAt).toISOString() : nowIso(), statusCode: r.cStat, statusMessage: r.message, xmlFileId });
+    let after: Doc = await ctx.store.update("cte_documents", doc.id, {
+      status: "authorized", protocol: r.protocol, authorizedAt: r.receivedAt ? new Date(r.receivedAt).toISOString() : nowIso(), statusCode: r.cStat, statusMessage: r.message, xmlFileId,
+      ...(hit ? { sentFileId: hit.entry.fileId, ...(dhEmi ? { issuedAt: new Date(dhEmi).toISOString() } : {}) } : {}),
+    });
     await audit(ctx, { module: "fiscal", action: "cte.issue", entityType: "cte_document", entityId: doc.id, summary: `${label} autorizado${doc.isSimulated ? " (simulação)" : ""} — ${doc.start.uf} → ${doc.end.uf}, tomador ${doc.takerName}`, after: { status: "authorized", protocol: r.protocol, accessKey: doc.accessKey }, branchId: doc.branchId });
     if (after.receivableTitle && !after.titleId) after = await createFreightTitle(ctx, after);
     return after;
   }
+  if (r.cStat === "539") return apply539(ctx, doc, r);
   const status = r.status === "unknown" ? "unknown" : "rejected";
   const after = await ctx.store.update("cte_documents", doc.id, { status, statusCode: r.cStat, statusMessage: r.message.slice(0, 500) });
   await audit(ctx, { module: "fiscal", action: "cte.issue", entityType: "cte_document", entityId: doc.id, summary: `${label} ${status === "unknown" ? "sem resposta da SEFAZ" : `rejeitado (${r.cStat ?? "?"})`}: ${r.message}`.slice(0, 480), result: "failure", branchId: doc.branchId });
   return after;
 }
 
+/**
+ * 539 = este número já está autorizado na SEFAZ com outra chave. Se a chave é de uma tentativa anterior deste CT-e
+ * (ex.: envio sem resposta num mês e reenvio no outro), ela vira a chave do documento e a próxima consulta recupera
+ * o protocolo. Se não é nossa, o número está queimado: o próximo envio reserva um número novo.
+ */
+async function apply539(ctx: Ctx, doc: Doc, r: CteAuthResult): Promise<Doc> {
+  const mine = r.otherKey ? ((doc.sentFiles ?? []) as any[]).filter((f) => f.accessKey === r.otherKey).pop() : null;
+  if (mine) {
+    const after = await ctx.store.update("cte_documents", doc.id, { status: "unknown", statusCode: "539", accessKey: mine.accessKey, qrCode: mine.qrCode, sentFileId: mine.fileId, statusMessage: "Este número já foi autorizado numa tentativa anterior deste CT-e: use “Consultar na SEFAZ” para recuperar o protocolo." });
+    await audit(ctx, { module: "fiscal", action: "cte.issue", entityType: "cte_document", entityId: doc.id, summary: `CT-e nº ${doc.number}: 539 — chave de tentativa anterior recuperada; consultar`, result: "failure", branchId: doc.branchId });
+    return after;
+  }
+  if (!r.otherKey) {
+    // sem a chave na mensagem não dá para saber se é deste CT-e: nunca reenviar às cegas nem descartar
+    const after = await ctx.store.update("cte_documents", doc.id, { status: "unknown", statusCode: "539", statusMessage: `${r.message.slice(0, 400)} — a SEFAZ não informou a chave: consulte e, se preciso, fale com o suporte.` });
+    await audit(ctx, { module: "fiscal", action: "cte.issue", entityType: "cte_document", entityId: doc.id, summary: `CT-e nº ${doc.number}: 539 sem chave na resposta`, result: "failure", branchId: doc.branchId });
+    return after;
+  }
+  const after = await ctx.store.update("cte_documents", doc.id, {
+    status: "rejected", statusCode: "539", number: null, cCT: null, accessKey: null, qrCode: null,
+    burnedNumbers: [...(doc.burnedNumbers ?? []), doc.number],
+    statusMessage: `O número ${doc.number} já foi usado na SEFAZ por outro CT-e desta empresa (chave ${r.otherKey}). Emita de novo: o ERP reserva um número novo. Confira o documento de origem e, se preciso, inutilize o número.`,
+  });
+  await audit(ctx, { module: "fiscal", action: "cte.issue", entityType: "cte_document", entityId: doc.id, summary: `CT-e nº ${doc.number}: 539 — número já usado por outra chave; será reservado outro`, result: "failure", branchId: doc.branchId });
+  return after;
+}
+
 /** Título a receber do frete contra o tomador (idempotente pelo CT-e). Falha aqui não desfaz a autorização. */
 async function createFreightTitle(ctx: Ctx, doc: Doc): Promise<Doc> {
   if (doc.isSimulated) return ctx.store.update("cte_documents", doc.id, { titleNote: "Simulação: o título a receber não é gerado." });
+  // homologação é teste na SEFAZ, sem valor fiscal: não lança receita real no Contas a receber
+  if (doc.environment !== "producao" && !deps.titleInHomologation) return ctx.store.update("cte_documents", doc.id, { titleNote: "Homologação (teste na SEFAZ, sem valor fiscal): o título a receber só é gerado em produção." });
   try {
     const title = await createTitle(ctx, {
       kind: "receivable",
@@ -558,6 +635,8 @@ export async function consultCte(ctx: Ctx, id: string): Promise<Doc> {
   requireAction(ctx, "cte.issue");
   const doc = await getOwn(ctx, id);
   assert(doc.accessKey && ["unknown", "rejected"].includes(doc.status), "Nada a consultar neste CT-e.");
+  // consultar no meio da transmissão daria 217 (a SEFAZ ainda não processou) e liberaria um reenvio indevido
+  assert(!(await claimRunning(ctx, "cte.send", doc.id, doc.attempts ?? 0)), "Este CT-e está sendo transmitido agora: aguarde alguns segundos e atualize a página.");
   const emitterUf = UF_FROM_KEY(doc.accessKey);
   const { provider } = await providerFor(ctx, doc, emitterUf);
   const signed = doc.sentFileId ? (await readFile(ctx, doc.sentFileId)).data.toString("utf8") : "";
@@ -576,9 +655,9 @@ const UF_FROM_KEY = (key: string) => UF_BY_CODE[String(key).slice(0, 2)];
 
 // ───────────────────────────── cancelamento
 
-/** MDF-e vivo (rascunho, sem resposta ou autorizado) que leva este CT-e: a SEFAZ veda o cancelamento (regra Q15). */
+/** MDF-e não descartado nem cancelado (encerrado inclusive) que leva este CT-e: a SEFAZ veda o cancelamento (regra Q15 — só o cancelamento do MDF-e libera). */
 async function mdfeWithCte(ctx: Ctx, accessKey: string): Promise<Doc | null> {
-  const docs = await listAll(ctx.store, "mdfe_documents", { filters: [["eq", "companyId", ctx.companyId], ["eq", "status", ["draft", "rejected", "unknown", "authorized"]]] });
+  const docs = (await listAll(ctx.store, "mdfe_documents", { filters: [["eq", "companyId", ctx.companyId]] })).filter((d) => !["discarded", "cancelled"].includes(d.status));
   return docs.find((d) => (d.unloading ?? []).some((u: any) => (u.cteKeys ?? []).includes(accessKey))) ?? null;
 }
 
