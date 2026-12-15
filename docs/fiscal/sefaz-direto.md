@@ -382,3 +382,8 @@ orientação e nada é enviado: o padrão municipal continua exigindo a Focus.
 - Padrão da NFS-e = "nacional" e "NFS-e Padrão Nacional" ou "SEFAZ direto" em Conexão. O certificado e a senha são os
   mesmos da fase 1.
 - Código de tributação nacional (6 dígitos) nos serviços, quando o desdobro não for "00".
+
+
+## NFC-e off-line no caixa sem internet
+
+Avaliação e proposta em `docs/fiscal/adr-001-nfce-offline-no-caixa.md` (assinar no navegador não é seguro; proposta: conector local do caixa). Aguarda decisão do titular.

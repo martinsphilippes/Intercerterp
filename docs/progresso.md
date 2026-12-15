@@ -321,7 +321,22 @@ Fase 1 publicada (PR #25, merge em 15/12/2026).
   voltar a internet.
 - [ ] Teste num caixa real (`docs/validacao.md` §6; `docs/pendencias-externas.md` item 23).
 
-**Para continuar (próxima sessão):** fase 3 — NFC-e em contingência off-line no caixa (tpEmis 9 no navegador com chave
-WebCrypto não exportável + ADR em `docs/`; se o navegador não for seguro, parar e propor conector local; faixas de
-numeração reservadas por série de terminal). Hoje a filial com NFC-e real fica bloqueada no PDV sem internet
-(`realNfceBranch` em `src/domain/pdv-offline.ts`).
+Fase 2 publicada (PR #26, merge em 15/12/2026).
+
+### Fase 3 — NFC-e off-line no caixa: parada para decisão do titular (15/12)
+
+- [x] Avaliado assinar a NFC-e no navegador do caixa (WebCrypto, chave não exportável): **não é seguro** — a chave do
+  e-CNPJ precisaria sair do cofre fiscal e, mesmo “não exportável”, poderia ser usada por qualquer script da página
+  (XSS, extensão, dependência) para assinar qualquer documento em nome da empresa. Decisão registrada em
+  `docs/fiscal/adr-001-nfce-offline-no-caixa.md`, com a proposta do **conector local do caixa** (certificado no
+  repositório do sistema operacional, só assina NFC-e numa faixa de números reservada, o ERP transmite pelo SEFAZ
+  direto já existente).
+- [x] Como pedido, a fase parou aqui: **nenhum código mudou**. Filiais com NFC-e real continuam fora do PDV sem
+  internet; a contingência off-line do servidor continua valendo no PDV on-line.
+- [ ] Decisão do titular (`docs/pendencias-externas.md` item 24).
+
+**Para continuar (próxima sessão):** fase 4 — Transporte: cadastros mínimos (veículos 40.01, motoristas 40.02) e MDF-e
+(04.05, com encerramento 04.23), modal rodoviário, carga própria (tpEmit 2, sem tpTransp: a NT 2026.001 só exige CIOT
+para transportador). Fontes oficiais já conferidas: esquemas `PL_MDFe_300b_NT012025_1.04.zip` e MOC 3.00b no portal
+SVRS (`https://dfe-portal.svrs.rs.gov.br/MDFE/Documentos`), endereços dos serviços em
+`https://dfe-portal.svrs.rs.gov.br/MDFE/Servicos`.
