@@ -1,5 +1,5 @@
-// GERADO por scripts/modules/build-catalog-v2.ts — não edite. Catálogo 2.3.0-proposta.
-export const CATALOG_V2_VERSION = "2.3.0-proposta";
+// GERADO por scripts/modules/build-catalog-v2.ts — não edite. Catálogo 2.4.0-proposta.
+export const CATALOG_V2_VERSION = "2.4.0-proposta";
 export interface UnitV2 { code: string; name: string; slug: string; v1Key: string | null; devStatus: string; sellable: boolean; includedInParent: boolean; companyKinds: string[]; requires: string[]; requiresAny: string[][] }
 export const UNITS_V2: UnitV2[] = [
  {
@@ -140,6 +140,22 @@ export const UNITS_V2: UnitV2[] = [
    "retail"
   ],
   "requires": [],
+  "requiresAny": []
+ },
+ {
+  "code": "04.04",
+  "name": "Emissão de CT-e",
+  "slug": "fiscal_emissao.emissao_ct",
+  "v1Key": "fiscal.cte_emissao",
+  "devStatus": "EXT",
+  "sellable": false,
+  "includedInParent": true,
+  "companyKinds": [
+   "retail"
+  ],
+  "requires": [
+   "04.05"
+  ],
   "requiresAny": []
  },
  {

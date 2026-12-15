@@ -115,6 +115,7 @@ export const NAV: NavGroup[] = [
       { href: "/fiscal/nfce", label: "NFC-e", module: "fiscal", icon: "FileCheck2" },
       { href: "/fiscal/nfse", label: "NFS-e", module: "fiscal", icon: "FileSignature" },
       { href: "/transporte/mdfe", label: "MDF-e (transporte)", module: "fiscal", icon: "Truck" },
+      { href: "/transporte/cte", label: "CT-e (frete)", module: "fiscal", icon: "Truck" },
       { href: "/fiscal/entradas", label: "Livro de entradas", module: "fiscal", icon: "BookOpen", feature: "livroEntradas" },
       { href: "/fiscal/relatorios", label: "Relatórios fiscais", module: "fiscal", icon: "FileBarChart" },
       { href: "/fiscal/arquivos", label: "Arquivos fiscais (SPED)", module: "fiscal", icon: "FileText", action: "fiscal.files", feature: "arquivosFiscais" },

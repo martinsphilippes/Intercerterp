@@ -1,10 +1,10 @@
-# Catálogo de módulos v2 (2.3.0-proposta)
+# Catálogo de módulos v2 (2.4.0-proposta)
 
-> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Proposta 2.2.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização. Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
+> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Propostas 2.2.0 a 2.4.0 (15/12/2026): unidades novas, não vendáveis até o teste real — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
 
 | Módulos | Submódulos | Recursos | Operacionais | Parciais | Dependentes de integração | Futuros | Unidades comerciais | Aliases |
 |---|---|---|---|---|---|---|---|---|
-| 53 | 1019 | 0 | 322 | 220 | 37 | 440 | 70 | 37 |
+| 53 | 1019 | 0 | 322 | 220 | 38 | 439 | 71 | 37 |
 
 Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (integração) · COMP (compartilhado) · PERM (permissão) · FUT (futuro). Unidade: **U** = vendida por si; → código = incluída em; ≡ código = alias de.
 
@@ -94,7 +94,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 04.01 | Emissão de NF-e | `fiscal_emissao.emissao_nf` | EXT | MOD | **U** |  | `fiscal.nfe` | `src/domain/fiscal/nfe.ts:446` `src/domain/fiscal/service.ts:1520` — Assistente completo; Focus NFe sem credencial, opera em simulação |
 | 04.02 | Emissão de NFC-e | `fiscal_emissao.emissao_nfc` | EXT | MOD | **U** |  | `fiscal.nfce` | `src/domain/fiscal/service.ts:1114` `tests/fiscal.test.ts` — NFC-e do PDV com QR Code; falta CSC/token |
 | 04.03 | Emissão de NFS-e | `fiscal_emissao.emissao_nfs` | EXT | MOD | **U** |  | `fiscal.nfse` | `src/domain/fiscal/service.ts:2036` `src/domain/fiscal/providers.ts:105` — NFS-e municipal e nacional via Focus |
-| 04.04 | Emissão de CT-e | `fiscal_emissao.emissao_ct` | NAO | FUT |  |  |  | Só CT-e de entrada; sem emissão |
+| 04.04 | Emissão de CT-e | `fiscal_emissao.emissao_ct` | EXT | MOD | **U** | 04.05 | `fiscal.cte_emissao` | `src/domain/transport/cte.ts:1` `src/domain/transport/cte-xml.ts:1` — CT-e 4.00 rodoviário (IBS/CBS, DACTE, cancelamento, título a receber): Simulação e SEFAZ direto só homologação; produção após teste real |
 | 04.05 | Emissão de MDF-e | `fiscal_emissao.emissao_mdf` | EXT | MOD | **U** | 04.01 | `fiscal.mdfe_carga_propria` | `src/domain/transport/mdfe.ts:1` `src/domain/transport/mdfe-xml.ts:1` — MDF-e 3.00b carga própria (rodoviário): Simulação e SEFAZ direto SVRS só homologação; produção após teste real |
 | 04.06 | Nota fiscal de devolução | `fiscal_emissao.nota_fiscal_devolucao` | EXT | MOD | → 04.01 |  | `fiscal.nfe` | `src/domain/fiscal/service.ts:1153` `src/domain/fiscal/nfe.ts:313` — Devoluções prontas; autorização via Focus |
 | 04.07 | Nota fiscal de transferência | `fiscal_emissao.nota_fiscal_transferencia` | EXT | MOD | → 04.01 |  | `fiscal.nfe` | `src/domain/fiscal/nfe.ts:256` `src/domain/fiscal/service.ts:238` — NF-e de transferência entre filiais |

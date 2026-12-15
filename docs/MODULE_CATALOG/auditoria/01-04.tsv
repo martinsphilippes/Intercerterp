@@ -62,7 +62,7 @@
 04.01	EXT	src/domain/fiscal/nfe.ts:446; src/domain/fiscal/service.ts:1520; src/app/(app)/fiscal/nfe/nova/nfe-wizard.tsx	Assistente completo; Focus NFe sem credencial, opera em simulação [fiscal.nfe]
 04.02	EXT	src/domain/fiscal/service.ts:1114; tests/fiscal.test.ts	NFC-e do PDV com QR Code; falta CSC/token [fiscal.nfce]
 04.03	EXT	src/domain/fiscal/service.ts:2036; src/domain/fiscal/providers.ts:105	NFS-e municipal e nacional via Focus [fiscal.nfse]
-04.04	NAO	-	Só CT-e de entrada; sem emissão
+04.04	EXT	src/domain/transport/cte.ts:1; src/domain/transport/cte-xml.ts:1; src/domain/transport/cte-provider.ts:1	CT-e 4.00 rodoviário (IBS/CBS, DACTE, cancelamento, título a receber): Simulação e SEFAZ direto só homologação; produção após teste real [fiscal.cte_emissao]
 04.05	EXT	src/domain/transport/mdfe.ts:1; src/domain/transport/mdfe-xml.ts:1; src/domain/transport/mdfe-provider.ts:1	MDF-e 3.00b carga própria (rodoviário): Simulação e SEFAZ direto SVRS só homologação; produção após teste real [fiscal.mdfe_carga_propria]
 04.06	EXT	src/domain/fiscal/service.ts:1153; src/domain/fiscal/nfe.ts:313; src/domain/supplier-returns.ts:209	Devoluções prontas; autorização via Focus [fiscal.nfe]
 04.07	EXT	src/domain/fiscal/nfe.ts:256; src/domain/fiscal/service.ts:238	NF-e de transferência entre filiais [fiscal.nfe]

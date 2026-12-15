@@ -156,3 +156,5 @@ transport_vehicles	40.01	fiscal.mdfe_carga_propria	veículos próprios (tração
 transport_drivers	40.02	fiscal.mdfe_carga_propria	motoristas (nome e CPF; CPF só no XML do MDF-e)
 mdfe_documents	04.05	fiscal.mdfe_carga_propria	manifestos MDF-e (rascunho, autorizado, encerrado, cancelado)
 mdfe_events	04.23	fiscal.mdfe_carga_propria	eventos do MDF-e: encerramento, cancelamento e inclusão de condutor
+cte_documents	04.04	fiscal.cte_emissao	conhecimentos de transporte CT-e emitidos (rascunho, autorizado, cancelado)
+cte_events	04.04	fiscal.cte_emissao	eventos do CT-e emitido: cancelamento
