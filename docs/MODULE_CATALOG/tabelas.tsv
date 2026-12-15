@@ -152,3 +152,7 @@ price_check_devices	46.11	vendas.consulta_precos	aparelhos pareados da consulta 
 price_check_rate	46.11	vendas.consulta_precos	janelas de limite de consultas/pareamento (efêmera)
 pdv_offline_packages	07.18	vendas.pdv_offline	pacotes do caixa para vender sem internet (24 h)
 pdv_offline_sales	07.18	vendas.pdv_offline	vendas feitas sem internet: concluídas, pendentes e descartadas
+transport_vehicles	40.01	fiscal.mdfe_carga_propria	veículos próprios (tração e reboques) usados no MDF-e
+transport_drivers	40.02	fiscal.mdfe_carga_propria	motoristas (nome e CPF; CPF só no XML do MDF-e)
+mdfe_documents	04.05	fiscal.mdfe_carga_propria	manifestos MDF-e (rascunho, autorizado, encerrado, cancelado)
+mdfe_events	04.23	fiscal.mdfe_carga_propria	eventos do MDF-e: encerramento, cancelamento e inclusão de condutor

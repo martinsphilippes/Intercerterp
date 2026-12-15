@@ -10,3 +10,4 @@ import "./ecommerce";
 import "./modules";
 import "./licensing";
 import "./price-check";
+import "./mdfe";

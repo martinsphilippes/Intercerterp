@@ -335,8 +335,33 @@ Fase 2 publicada (PR #26, merge em 15/12/2026).
   internet; a contingência off-line do servidor continua valendo no PDV on-line.
 - [ ] Decisão do titular (`docs/pendencias-externas.md` item 24).
 
-**Para continuar (próxima sessão):** fase 4 — Transporte: cadastros mínimos (veículos 40.01, motoristas 40.02) e MDF-e
-(04.05, com encerramento 04.23), modal rodoviário, carga própria (tpEmit 2, sem tpTransp: a NT 2026.001 só exige CIOT
-para transportador). Fontes oficiais já conferidas: esquemas `PL_MDFe_300b_NT012025_1.04.zip` e MOC 3.00b no portal
-SVRS (`https://dfe-portal.svrs.rs.gov.br/MDFE/Documentos`), endereços dos serviços em
-`https://dfe-portal.svrs.rs.gov.br/MDFE/Servicos`.
+Fase 3 publicada (PR #27, merge em 15/12/2026).
+
+### Fase 4 — Transporte: cadastros mínimos e MDF-e da carga própria (15/12)
+
+- [x] Unidade 04.05 (incluídas 04.23, 40.01 e 40.02), chave nova `fiscal.mdfe_carga_propria` (a antiga
+  `fiscal.mdfe` continua “planejada”, porque testes existentes dependem disso). Catálogo `2.3.0-proposta`: EXT, módulo
+  comercial, requer 04.01, retail, **não vendável**.
+- [x] Veículos (tração/reboque, placa única, RENAVAM, tara, capacidade, rodado, carroceria, UF) e motoristas (nome,
+  CPF validado). Telas `/transporte/veiculos` e `/transporte/motoristas`.
+- [x] MDF-e 3.00b rodoviário, carga própria (tpEmit 2): rascunho a partir das NF-e autorizadas (destino, valor e peso
+  automáticos; uma UF de destino; nota em um só manifesto), emissão com número e chave estáveis, “sem resposta” →
+  consulta pela chave antes de reenviar, encerramento, cancelamento (24 h), inclusão de motorista, DAMDFE com QR Code,
+  XML (`mdfeProc`/`procEventoMDFe`) guardado no documento. Provedores: Simulação (padrão) e SEFAZ direto SVRS
+  **só homologação** (`MDFE_PRODUCTION_RELEASED = false`), com o mesmo certificado/cofre da NF-e. Cada manifesto
+  guarda o provedor que o emitiu.
+- [x] Alerta de MDF-e sem encerramento há 5+ dias: no topo da lista e na rotina diária `mdfe.open_alert`
+  (notificação resolvida ao encerrar/cancelar).
+- [x] Permissões `transport.manage`, `mdfe.issue`, `mdfe.cancel`, `mdfe.configure`; auditoria de tudo, sem CPF e sem
+  XML. Fontes oficiais e decisões: `docs/fiscal/mdfe.md`; esquemas em `tests/fixtures/mdfe`.
+- [x] Ajuste mínimo em `src/domain/licensing/license.ts`: reativação das unidades preservadas repete a passagem até
+  estabilizar (MDF-e depende da NF-e, ambas preservadas). Resultado igual para o que já existia.
+- [x] Testes: `tests/mdfe.test.ts` (16), XML validado com `xmllint` nos XSD oficiais.
+- Ficou para depois (documentado): MDF-e de transportadora a partir de CT-e e eventos de inclusão de DF-e e de
+  pagamento da operação (fase 5/6, só fazem sentido para prestador de serviço); veículo de terceiro (proprietário e
+  RNTRC) e RNTRC da empresa (exigidos com CT-e/CIOT); seguro fica como dado do manifesto (opcional na carga própria).
+- [ ] Homologação real na SVRS (`docs/validacao.md` §6; `docs/pendencias-externas.md` item 25).
+
+**Para continuar (próxima sessão):** fase 5 — CT-e 4.00 rodoviário (unidade 04.04, requer 04.05), mesmo desenho:
+`src/domain/transport/` (XML, provedor SEFAZ direto/Simulação), esquemas oficiais em `tests/fixtures/`, fontes em
+`docs/fiscal/`. Depois, MDF-e de transportadora a partir dos CT-e.

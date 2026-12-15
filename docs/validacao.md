@@ -123,3 +123,28 @@ Roteiro no caixa (pendente — computador ou tablet do caixa, com leitor, numa f
 | 4 | Religar a internet | Vendas enviadas sozinhas; aparecem no histórico com o horário original | Pendente |
 | 5 | Mudar um preço antes de religar | A venda vira pendência; gerente aceita o valor cobrado | Pendente |
 | 6 | Fechar o caixa e conferir o dinheiro | Valores do caixa batem | Pendente |
+
+### MDF-e — carga própria (04.05, 04.23, 40.01, 40.02) — homologação real na SVRS
+
+Automático (feito em 15/12/2026): `tests/mdfe.test.ts` (15 testes). MDF-e e eventos (cancelamento, encerramento,
+inclusão de condutor), consulta e status validados com `xmllint` contra os esquemas OFICIAIS 3.00b
+(`tests/fixtures/mdfe`); assinatura conferida por biblioteca independente; `mdfeProc` e `procEventoMDFe` também
+validados. Fluxo no ERP: rascunho a partir das NF-e (destino, valor e peso automáticos), uma UF de destino, nota em
+um só manifesto, placa com MDF-e em aberto, cancelamento em 24 h, inclusão de motorista, SEFAZ com transporte falso
+(GZip+Base64, rejeição e reenvio com o mesmo número, sem resposta → consulta pela chave), permissões e auditoria sem
+CPF nem XML.
+
+Roteiro na homologação da SVRS (pendente — empresa piloto, A1, veículo e motorista do titular):
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Filial com certificado A1 e NF-e em homologação; MDF-e → Emissão: “SEFAZ direto — homologação” | Configuração salva | Pendente |
+| 2 | Cadastrar o veículo e o motorista reais | Cadastro aceito | Pendente |
+| 3 | Emitir NF-e em homologação para outra UF e montar o MDF-e com ela | Destino, valor e peso preenchidos | Pendente |
+| 4 | Emitir o MDF-e | Autorizado (cStat 100), protocolo e XML guardados | Pendente |
+| 5 | Imprimir o DAMDFE e ler o QR Code no celular | Abre a consulta pública da SVRS com a chave | Pendente |
+| 6 | Incluir um segundo motorista | Evento 110114 registrado (135) | Pendente |
+| 7 | Encerrar | Evento 110112 registrado; placa liberada | Pendente |
+| 8 | Emitir outro e cancelar dentro de 24 h | Evento 110111 registrado | Pendente |
+| 9 | Conferir o nome do invólucro SOAP da resposta e anotar aqui | Sem mudança no código (leitura pelo elemento do leiaute) | Pendente |
+
