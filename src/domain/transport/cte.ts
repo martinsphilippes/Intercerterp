@@ -345,6 +345,8 @@ export async function createCteDraft(ctx: Ctx, input: CteDraftInput): Promise<Do
     measures,
     nfeKeys: keys,
     dueDate,
+    // dia do rascunho pelo mesmo relógio da emissão (o prazo do vencimento é contado dele)
+    draftDay: issueDay,
     observations: input.observations ? String(input.observations).slice(0, 1500) : null,
     attempts: 0,
   };
@@ -487,7 +489,7 @@ export async function issueCte(ctx: Ctx, id: string, opts: IssueCteOptions = {})
     // vencimento que ficou para trás (rascunho emitido dias depois): mantém o mesmo prazo contado da emissão
     const issueDay = toLocalDate(doc.issuedAt);
     if (doc.dueDate && doc.dueDate < issueDay) {
-      const created = toLocalDate(doc.createdAt ?? doc.issuedAt);
+      const created = doc.draftDay ?? toLocalDate(doc.createdAt ?? doc.issuedAt);
       const days = Math.max(0, Math.round((Date.parse(doc.dueDate) - Date.parse(created)) / 86400000));
       doc = await ctx.store.update("cte_documents", doc.id, { dueDate: addDays(issueDay, days) });
     }
