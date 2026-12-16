@@ -1308,3 +1308,13 @@ Resposta às pendências do Interos (`docs/interos/pendencias-integracao.md`).
   - 04.01, 04.02 e 04.03 (emissão de NF-e, NFC-e e NFS-e), 35.18 (hub multicanal) e 36.17 (conciliação do Banco Intercert) ficam fora da venda até a homologação. Quem já usa mantém o acesso;
   - as quatro regras "basta uma": 02.09, 02.14, 06.12 e 22.21.
 - **A versão fixa o conteúdo comercial.** [Decisão] Nome, vendável, pacote do módulo, classe, tipos de empresa e dependências de cada unidade ficam fixos na versão publicada. Mudou algum deles, a versão sobe, porque o Interos usa a versão como ETag do catálogo. Vale também quando a mudança vem da auditoria, como a NF-e homologada passando a vendável. O teste "versão publicada" (`tests/modules-catalog-v2.test.ts`) barra conteúdo novo com versão antiga.
+
+## 56. Modo piloto para o teste real [Decisão do titular, 16/12/2026]
+
+- Problema: unidade não vendável não é ligada para nenhuma empresa (decisão anterior do titular), e o teste real que a
+  torna vendável precisa dela ligada numa empresa — inclusive a NF-e (04.01), base de MDF-e, CT-e e CIOT.
+- Decisão: **modo piloto no ERP**, sem mexer no Interos e sem marcar nada como vendável. Só o administrador da
+  plataforma liga, empresa por empresa, com motivo; só unidades ainda não vendáveis; só homologação (recusa com fiscal
+  em produção e recusa ir para produção durante o piloto); tudo auditado. A licença do Interos não desliga a unidade
+  piloto; encerrar o piloto desliga o que continua em teste e encerra o direito que ele criou.
+- Alternativa recusada: marcar a NF-e como vendável antes do teste real (quebraria a regra do titular).

@@ -14,6 +14,19 @@ import { CONTRACT_MODULE_V1_KEYS, contractModuleOfV1Key, contractOf } from "./co
  * Suspensão não tira um módulo do contrato: suspenso continua contratado (a Torre mostra o histórico).
  */
 export async function contractedAreas(store: Store, company: Doc): Promise<Set<string> | null> {
+  const areas = await contractedAreasBase(store, company);
+  // modo piloto (fase 7): a área da unidade ligada só para o teste real vale enquanto durar o piloto
+  if (areas) {
+    const { activePilotKeys } = await import("../release/pilot");
+    for (const k of await activePilotKeys(store, company.id)) {
+      const area = contractModuleOfV1Key(k);
+      if (area) areas.add(area);
+    }
+  }
+  return areas;
+}
+
+async function contractedAreasBase(store: Store, company: Doc): Promise<Set<string> | null> {
   const base = unscoped(store);
   const { licenseId } = await import("../licensing/license");
   const lic = await base.get("company_licenses", licenseId(company.id));

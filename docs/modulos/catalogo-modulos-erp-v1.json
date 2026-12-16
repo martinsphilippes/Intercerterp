@@ -140,7 +140,8 @@
           "/administracao/integracoes",
           "/administracao/integracoes/email",
           "/administracao/modulos",
-          "/administracao/teste-real"
+          "/administracao/teste-real",
+          "/administracao/piloto"
         ],
         "apis": [
           "/api/export",
@@ -167,7 +168,8 @@
           "admin.users",
           "admin.integrations",
           "data.export",
-          "homologacao.view"
+          "homologacao.view",
+          "homologacao.pilot"
         ]
       },
       "deactivation": {
@@ -5039,6 +5041,14 @@
     {
       "key": "homologacao.view",
       "label": "Teste real: ver o que falta para homologar as entregas novas",
+      "classification": "permission",
+      "governedBy": [
+        "plataforma.administracao"
+      ]
+    },
+    {
+      "key": "homologacao.pilot",
+      "label": "Modo piloto: ligar unidades ainda não vendáveis numa empresa só para o teste real (plataforma)",
       "classification": "permission",
       "governedBy": [
         "plataforma.administracao"

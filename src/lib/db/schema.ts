@@ -1569,6 +1569,16 @@ export const COLLECTIONS: CollectionDef[] = [
     },
     indexes: [u("u_company", "companyId")],
   },
+  // fase 7: modo piloto — unidades ainda não vendáveis ligadas pelo administrador da plataforma numa empresa, só para o
+  // teste real (homologação); o catálogo não muda e o Interos não é consultado
+  {
+    id: "homologation_pilots",
+    label: "Modo piloto (homologação): unidades não vendáveis ligadas numa empresa só para o teste real",
+    fields: {
+      companyId: id(true), status: s(20), units: json, addedAreas: json, reason: s(500), startedAt: dt, startedBy: s(200), endedAt: dt, endedBy: s(200), history: json,
+    },
+    indexes: [u("u_company", "companyId")],
+  },
   {
     id: "license_history",
     label: "Histórico de retratos de licença recebidos (um por versão; índice único impede aplicação dupla)",

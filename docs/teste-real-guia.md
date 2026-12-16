@@ -7,6 +7,14 @@ liberada para venda no catálogo.
 **Regra de segurança:** nunca mande senhas, chaves ou o arquivo do certificado pelo chat ou por e-mail. O
 certificado A1 e a senha entram **só** pela tela **Fiscal → Configurações → Certificado**.
 
+## 0. Ligue o modo piloto (uma vez)
+
+As funções em teste (inclusive a NF-e) ainda não são vendáveis, então o Interos não consegue ligá-las. Para o teste
+real, entre com a conta de **administrador da plataforma**, escolha a empresa piloto no topo da tela e abra
+**Administração → Modo piloto (plataforma)**. Marque as funções, escreva o motivo e toque em **Ligar no modo
+piloto**. Só vale para essa empresa, só em homologação (a produção fica bloqueada) e fica registrado na auditoria.
+Depois do teste, encerre o piloto na mesma tela.
+
 ## 1. Veja o que falta no sistema
 
 Entre no ERP com a filial piloto escolhida no topo da tela e abra **Administração → Teste real (o que falta)**.

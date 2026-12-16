@@ -144,6 +144,8 @@ export async function saveFiscalConfig(ctx: Ctx, branchId: string | null, data: 
     const p = cscRefProblem(data.cscTokenRef);
     assert(!p, p ?? "", "secret_ref");
   }
+  // modo piloto (fase 7): só homologação enquanto durar
+  if ("environment" in data) await (await import("../release/pilot")).assertNoProductionDuringPilot(ctx.store, ctx.companyId, data.environment);
   const sk = fiscalScope(ctx.companyId, branchId);
   const id = detId("fiscalcfg", sk);
   const before = await ctx.store.get("fiscal_configs", id);
