@@ -88,6 +88,10 @@ a[data-nav-pending]:not(.btn) {
   .no-print {
     display: none !important;
   }
+  /* área da página sem o recuo do menu lateral (largo ou recolhido) */
+  .app-content {
+    padding-left: 0 !important;
+  }
   body {
     background: white;
   }

@@ -5,7 +5,7 @@ import { Bell } from "lucide-react";
 import { InstallAppButton } from "@/components/pwa/install-button";
 import { GlobalSearch } from "./global-search";
 import type { NavGroup } from "./nav";
-import { Sidebar } from "./sidebar";
+import { Sidebar, useSidebarPrefs } from "./sidebar";
 import { UnitSwitcher } from "./unit-switcher";
 import { UserMenu } from "./user-menu";
 
@@ -42,10 +42,12 @@ export interface AppShellProps {
  * Pode voltar a ser montada no servidor quando o Next for atualizado para uma versão com o React corrigido.
  */
 export function AppShell({ page, groups, demo, volatile, units, unread, user }: AppShellProps) {
+  const [prefs, updatePrefs] = useSidebarPrefs();
   return (
     <div className="min-h-screen">
-      <Sidebar groups={groups} demo={demo} />
-      <div className="lg:pl-64">
+      <Sidebar groups={groups} demo={demo} prefs={prefs} onPrefs={updatePrefs} />
+      {/* `lg:pl-64` continua no menu largo: telas de impressão o zeram por esse nome; o recolhido usa `app-content` (globals.css) */}
+      <div className={`app-content transition-[padding] duration-200 ${prefs.rail ? "lg:pl-16" : "lg:pl-64"}`}>
         <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-white/95 px-4 pl-14 backdrop-blur lg:pl-4">
           <UnitSwitcher companies={units.companies} branches={units.branches} current={units.current} canConsolidate={units.canConsolidate} />
           <div className="hidden flex-1 justify-center md:flex">
