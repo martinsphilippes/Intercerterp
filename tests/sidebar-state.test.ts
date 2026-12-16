@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SIDEBAR_PREFS, isGroupOpen, parseSidebarPrefs, serializeSidebarPrefs, setAllGroups, toggleGroup, toggleRail } from "@/components/shell/sidebar-state";
+import { DEFAULT_SIDEBAR_PREFS, firstAccessPrefs, isGroupOpen, parseSidebarPrefs, resolveSidebarPrefs, serializeSidebarPrefs, setAllGroups, toggleGroup, toggleRail } from "@/components/shell/sidebar-state";
 
 describe("menu lateral — preferências de recolher", () => {
   it("sem nada guardado: menu largo e todos os grupos abertos", () => {
@@ -37,5 +37,21 @@ describe("menu lateral — preferências de recolher", () => {
     const back = parseSidebarPrefs(serializeSidebarPrefs(p));
     expect(back).toEqual({ rail: true, closed: ["Fiscal"] });
     expect(toggleRail(back).rail).toBe(false);
+  });
+});
+
+describe("menu lateral — primeiro acesso", () => {
+  const labels = ["Gestão", "Vendas e caixa", "Fiscal"];
+  it("sem nada guardado no navegador, entra com todos os tópicos fechados e o menu largo", () => {
+    const p = resolveSidebarPrefs(null, labels);
+    expect(p.rail).toBe(false);
+    expect(labels.every((l) => !isGroupOpen(p, l))).toBe(true);
+    expect(firstAccessPrefs(labels)).toEqual(p);
+  });
+  it("depois que a pessoa abre um tópico, a escolha guardada vale nos próximos acessos", () => {
+    const opened = toggleGroup(resolveSidebarPrefs(null, labels), "Fiscal");
+    const again = resolveSidebarPrefs(serializeSidebarPrefs(opened), labels);
+    expect(isGroupOpen(again, "Fiscal")).toBe(true);
+    expect(isGroupOpen(again, "Gestão")).toBe(false);
   });
 });

@@ -48,3 +48,13 @@ export function setAllGroups(p: SidebarPrefs, labels: string[], open: boolean): 
 export function toggleRail(p: SidebarPrefs): SidebarPrefs {
   return { ...p, rail: !p.rail };
 }
+
+/** Primeiro acesso neste navegador (nada guardado): menu largo com todos os tópicos fechados (pedido do titular, 16/12). */
+export function firstAccessPrefs(labels: string[]): SidebarPrefs {
+  return setAllGroups(DEFAULT_SIDEBAR_PREFS, labels, false);
+}
+
+/** Preferências a usar: as guardadas, ou as do primeiro acesso quando não há nada guardado. */
+export function resolveSidebarPrefs(raw: string | null | undefined, labels: string[]): SidebarPrefs {
+  return raw ? parseSidebarPrefs(raw) : firstAccessPrefs(labels);
+}
