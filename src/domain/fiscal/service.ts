@@ -170,6 +170,14 @@ export async function saveFiscalConfig(ctx: Ctx, branchId: string | null, data: 
       doc = await ctx.store.update("fiscal_configs", id, patch);
     }
   }
+  // modo piloto ligado ao mesmo tempo (conferido de novo depois de gravar): a produção não fica
+  if (data.environment === "producao") {
+    const pilot = await import("../release/pilot");
+    if (await pilot.pilotActive(ctx.store, ctx.companyId)) {
+      await ctx.store.update("fiscal_configs", id, { environment: "homologacao" });
+      await pilot.assertNoProductionDuringPilot(ctx.store, ctx.companyId, "producao");
+    }
+  }
   await audit(ctx, { module: "fiscal", action: "config.save", entityType: "fiscal_config", entityId: id, summary: `Configuração fiscal ${branchId ? "da filial" : "da empresa"} atualizada`, before, after: doc, branchId });
   // saída da contingência: a fila retida é transmitida
   if (before?.contingency && data.contingency === false) await releaseContingencyQueue(ctx, branchId);

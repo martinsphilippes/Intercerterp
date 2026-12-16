@@ -454,7 +454,13 @@ escolha de uma IPEF, aparelhos para a Consulta de preços e o PDV sem internet. 
   (nem com item `inactive`); encerrar desliga o que continua em teste, com os dependentes, tira a área do contrato
   amplo que só o piloto abria e o direito preservado que ele criou (a licença seguinte não religa). Tabela
   `homologation_pilots`; `src/domain/release/pilot.ts`; testes em `tests/pilot.test.ts`. Catálogo `2.7.0-proposta`
-  (nenhuma unidade liberada).
+  (nenhuma unidade liberada). Revisão independente (7 achados, todos corrigidos com teste): só o que o piloto LIGA é
+  dele (unidade que a empresa já tinha fica fora e não é desligada no fim); ligar e encerrar usam a trava da licença
+  do Interos; encerrar recusa enquanto uma unidade vendável do contrato depender do piloto (o Interos tira antes);
+  registro do piloto só pela plataforma (fora do armazenamento da empresa e da cópia de segurança); a produção é
+  conferida de novo depois de gravar, dos dois lados; contrato amplo recalculado da licença no fim.
+  Também corrigido: o CT-e conta o prazo do vencimento a partir do dia do rascunho pelo mesmo relógio da emissão
+  (`draftDay`; o teste falhava a partir de 16/12 só pela data do servidor).
 - [ ] Teste real de cada entrega (roteiros em `docs/validacao.md` §6) — **aguardando o titular**
   (`docs/pendencias-externas.md` itens 22 a 26).
 - [ ] Liberação no catálogo (OP e vendável) — só depois de cada teste aprovado e registrado.

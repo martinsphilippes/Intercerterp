@@ -12,7 +12,7 @@ export function StartPilotForm({ units }: { units: { code: string; name: string;
         <legend className="mb-1 text-sm font-medium">Unidades ainda não vendáveis</legend>
         {units.map((u) => (
           <div key={u.code}>
-            <Checkbox name="unit" value={u.code} defaultChecked={u.inPilot} disabled={u.inPilot} label={<span>{u.code} · {u.name}{u.inPilot ? " (já no piloto)" : u.on ? " (já ligada)" : ""}</span>} />
+            <Checkbox name="unit" value={u.code} defaultChecked={u.inPilot} disabled={u.inPilot || u.on} label={<span>{u.code} · {u.name}{u.inPilot ? " (já no piloto)" : u.on ? " (a empresa já tem; fica fora do piloto)" : ""}</span>} />
           </div>
         ))}
         <p className="text-xs text-slate-500">O que a unidade precisa e também está em teste entra junto (ex.: CT-e leva o MDF-e e a NF-e).</p>

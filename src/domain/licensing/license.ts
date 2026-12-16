@@ -241,7 +241,7 @@ async function ensureLicenseDoc(store: Store, companyId: string): Promise<Doc> {
     throw e;
   }
 }
-async function withLicenseLock<R>(store: Store, companyId: string, fn: () => Promise<R>): Promise<R> {
+export async function withLicenseLock<R>(store: Store, companyId: string, fn: () => Promise<R>): Promise<R> {
   const doc = await ensureLicenseDoc(store, companyId);
   if ((doc.lock ?? 0) >= 1 && doc.lockedAt && Date.now() - Date.parse(doc.lockedAt) > LOCK_STALE_MS) await store.update("company_licenses", doc.id, { lock: 0 });
   try {

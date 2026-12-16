@@ -8,7 +8,8 @@ import { createCompanyWithDefaults } from "@/domain/setup";
 import { takeBaseline } from "@/domain/modules/baseline";
 import { applyChanges } from "@/domain/modules/changes";
 import { enabledSet, loadCompanyModules } from "@/lib/modules/access";
-import { applyLicense, maintainLicense } from "@/domain/licensing/license";
+import { applyLicense, licenseId, maintainLicense } from "@/domain/licensing/license";
+import { scopeStore } from "@/lib/db/scoped-store";
 import type { LicenseSnapshot } from "@/domain/licensing/effective";
 import { contractedAreas } from "@/domain/tenancy/contracted";
 import { saveFiscalConfig } from "@/domain/fiscal/service";
@@ -152,5 +153,60 @@ describe("modo piloto (homologação)", () => {
     const on = enabledSet(await loadCompanyModules(store, A.id));
     expect(on.has("fiscal.mdfe_carga_propria")).toBe(false);
     expect(on.has("fiscal.nfe")).toBe(false);
+    // o contrato amplo vem da licença de novo, já sem o piloto (o Fiscal fica só pelo SPED, que é vendável e licenciado)
+    const company = (await store.get("companies", A.id))!;
+    expect(await activePilotKeys(store, A.id)).toEqual([]);
+    expect([...(await contractedAreas(store, company))!].sort()).toEqual(company.contract.modules);
+  });
+
+  it("revisão: unidade que a empresa já tinha fica fora do piloto e não é desligada no fim", async () => {
+    await applyChanges(store, { companyId: A.id, changes: [{ module: "fiscal.nfe", action: "enable" }] }, { actor: "teste", actorType: "system", reason: "cliente que já usava" });
+    await store.create("company_licenses", { companyId: A.id, licenseVersion: 0, preservedAccess: ["fiscal.nfe"], lock: 0 }, licenseId(A.id));
+    const ctx = platformAdmin(A);
+    const r = await startPilot(ctx, { codes: ["04.01", "04.05"], reason: "Teste real do MDF-e" });
+    expect(r.enabled).toEqual(["fiscal.mdfe_carga_propria"]);
+    expect(r.alreadyOn).toEqual(["fiscal.nfe"]);
+    expect(await activePilotKeys(store, A.id)).toEqual(["fiscal.mdfe_carga_propria"]);
+    const end = await endPilot(ctx, { reason: "Teste real concluído" });
+    expect(end.disabled).toEqual(["fiscal.mdfe_carga_propria"]);
+    expect(enabledSet(await loadCompanyModules(store, A.id)).has("fiscal.nfe")).toBe(true);
+    expect((await store.get("company_licenses", licenseId(A.id)))!.preservedAccess).toEqual(["fiscal.nfe"]);
+  });
+
+  it("revisão: ligar e encerrar usam a mesma trava da licença do Interos", async () => {
+    await store.create("company_licenses", { companyId: A.id, licenseVersion: 0, lock: 1, lockedAt: new Date().toISOString() }, licenseId(A.id));
+    await expect(startPilot(platformAdmin(A), { codes: ["04.05"], reason: "Teste real do MDF-e" })).rejects.toThrow(/em andamento/);
+    expect(await pilotStatus(store, A.id)).toBeNull();
+    await store.update("company_licenses", licenseId(A.id), { lock: 0, lockedAt: null });
+    await startPilot(platformAdmin(A), { codes: ["04.05"], reason: "Teste real do MDF-e" });
+    await store.update("company_licenses", licenseId(A.id), { lock: 1, lockedAt: new Date().toISOString() });
+    await expect(endPilot(platformAdmin(A), { reason: "Teste real concluído" })).rejects.toThrow(/em andamento/);
+    expect((await pilotStatus(store, A.id))!.status).toBe("active");
+  });
+
+  it("revisão: não encerra em silêncio enquanto uma unidade vendável do contrato depende do piloto", async () => {
+    const ctx = platformAdmin(A);
+    await startPilot(ctx, { codes: ["04.01"], reason: "Teste real da NF-e" });
+    const snap: LicenseSnapshot = { licenseVersion: 1, companyId: A.id, product: "erp-intercert", commercialStatus: "active", items: [...sellableItems(), { code: "02.09", state: "active" as const }], issuedAt: new Date().toISOString() };
+    expect((await applyLicense(store, A.id, snap, { clientId: "interos-test", source: "push" })).status).toBe("applied");
+    expect(enabledSet(await loadCompanyModules(store, A.id)).has("fiscal.tributacao_avancada")).toBe(true);
+    await expect(endPilot(ctx, { reason: "Teste real concluído" })).rejects.toThrow(/peça ao Interos para desligar/);
+    const on = enabledSet(await loadCompanyModules(store, A.id));
+    expect(on.has("fiscal.nfe")).toBe(true);
+    expect(on.has("fiscal.tributacao_avancada")).toBe(true);
+    expect((await pilotStatus(store, A.id))!.status).toBe("active");
+  });
+
+  it("revisão: o registro do piloto não é gravável pelo armazenamento da empresa", async () => {
+    const scoped = scopeStore(store, A.id);
+    await expect(scoped.create("homologation_pilots", { companyId: A.id, status: "active", units: ["fiscal.nfe"] })).rejects.toThrow();
+  });
+
+  it("modo piloto sem unidade nova ainda bloqueia a produção", async () => {
+    await applyChanges(store, { companyId: A.id, changes: [{ module: "fiscal.nfe", action: "enable" }] }, { actor: "teste", actorType: "system", reason: "cliente que já usava" });
+    const ctx = platformAdmin(A);
+    const r = await startPilot(ctx, { codes: ["04.01"], reason: "Teste real da NF-e" });
+    expect(r.enabled).toEqual([]);
+    await expect(saveFiscalConfig(ctx, null, { provider: "sefaz", environment: "producao" })).rejects.toThrow(/modo piloto/);
   });
 });
