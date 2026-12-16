@@ -474,3 +474,26 @@ filial piloto, seguir o roteiro da entrega em `docs/validacao.md` §6 no sistema
 resultado na tabela, corrigir o que falhar (sem mudar o que existe) e, com o teste aprovado, marcar a unidade como OP
 e vendável em `scripts/modules/build-catalog-v2.ts`/`docs/MODULE_CATALOG`, subir a versão do catálogo e liberar a
 produção do provedor (`*_PRODUCTION_RELEASED`) só para o que foi homologado.
+
+**Andamento do teste real (16/12):** o titular entrou como administrador da plataforma (Hércules), ligou o modo piloto
+na Quantso (NF-e, CT-e, MDF-e, CIOT, PDV sem internet e Consulta de preços) e salvou os dados fiscais do emitente
+(cadastro validado). O SPED/Sintegra/Livro de entradas já aparecem liberados (a licença do Interos chegou). Próximo
+passo do titular: aba Certificado digital (A1 no cofre fiscal), depois Conexão e ambiente em homologação. Lembrar o
+titular de trocar a senha da conta Hércules (foi copiada da conta grupoquantso para ele conseguir entrar). Observação de
+uso: no iPad, o botão colado na borda de baixo da tela não recebeu o toque; rolando a página funcionou.
+
+## Menu lateral recolhível (pedido de 16/12/2026)
+
+Pedido do titular: recolher o menu para a esquerda e abrir/fechar cada tópico, inclusive o da tela aberta.
+- Botão **Recolher menu** no pé do menu (computador): o menu fica estreito, só com os ícones (o nome aparece ao parar
+  o mouse); **Abrir o menu** volta ao normal. A área da página acompanha (`lg:pl-16`/`lg:pl-64`).
+- Cada tópico (Gestão, Vendas e caixa, Fiscal…) abre e fecha pelo título; fechar vale mesmo quando a tela atual está
+  dentro dele (um ponto laranja mostra onde ela está). **Fechar todos / Abrir todos** no alto do menu.
+- A escolha fica guardada no navegador de cada pessoa (`localStorage`, chave `ic.sidebar.v1`); nenhum dado vai ao
+  servidor. O servidor sempre desenha o menu aberto (sem diferença de hidratação); a preferência é aplicada ao montar.
+- No celular, a gaveta do menu também tem os tópicos recolhíveis (o modo só-ícones é do computador).
+- Impressão: a classe `app-content` zera o recuo do menu em qualquer modo (as regras antigas por `lg:pl-64` continuam).
+- Código: `src/components/shell/sidebar-state.ts` (regras puras), `sidebar.tsx`, `app-shell.tsx`; testes em
+  `tests/sidebar-state.test.ts`. Nada existente mudou de comportamento com o menu no padrão.
+- "Cada item de cada tópico": os itens são telas (não têm subitens), então o que abre e fecha são os tópicos. Se o
+  titular quiser subníveis, é uma mudança no `nav.ts` (agrupar itens) — perguntar antes.
