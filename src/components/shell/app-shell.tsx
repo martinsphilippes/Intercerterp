@@ -42,7 +42,7 @@ export interface AppShellProps {
  * Pode voltar a ser montada no servidor quando o Next for atualizado para uma versão com o React corrigido.
  */
 export function AppShell({ page, groups, demo, volatile, units, unread, user }: AppShellProps) {
-  const [prefs, updatePrefs] = useSidebarPrefs();
+  const [prefs, updatePrefs] = useSidebarPrefs(groups.map((g) => g.label));
   return (
     <div className="min-h-screen">
       <Sidebar groups={groups} demo={demo} prefs={prefs} onPrefs={updatePrefs} />

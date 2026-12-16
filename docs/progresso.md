@@ -497,3 +497,6 @@ Pedido do titular: recolher o menu para a esquerda e abrir/fechar cada tópico, 
   `tests/sidebar-state.test.ts`. Nada existente mudou de comportamento com o menu no padrão.
 - "Cada item de cada tópico": os itens são telas (não têm subitens), então o que abre e fecha são os tópicos. Se o
   titular quiser subníveis, é uma mudança no `nav.ts` (agrupar itens) — perguntar antes.
+- 16/12 (segundo ajuste): no **primeiro acesso** (nada guardado no navegador) o menu entra largo e com **todos os
+  tópicos fechados**, como pediu o titular; o servidor já desenha assim. Depois vale o que a pessoa abrir ou fechar
+  (`firstAccessPrefs`/`resolveSidebarPrefs` em `sidebar-state.ts`; testes novos no mesmo arquivo de teste).

@@ -7,21 +7,23 @@ import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Menu, PanelLeftClose, Pane
 import { NavIcon } from "./icons";
 import type { NavGroup } from "./nav";
 import { cn } from "../ui/cn";
-import { DEFAULT_SIDEBAR_PREFS, isGroupOpen, parseSidebarPrefs, serializeSidebarPrefs, setAllGroups, SIDEBAR_STORAGE_KEY, toggleGroup, toggleRail, type SidebarPrefs } from "./sidebar-state";
+import { firstAccessPrefs, isGroupOpen, resolveSidebarPrefs, serializeSidebarPrefs, setAllGroups, SIDEBAR_STORAGE_KEY, toggleGroup, toggleRail, type SidebarPrefs } from "./sidebar-state";
 
 /**
- * Preferências do menu (recolhido para a esquerda e tópicos fechados), lidas do navegador depois de montar a tela —
- * o servidor sempre desenha o menu aberto, para não haver diferença entre o HTML do servidor e o do navegador.
+ * Preferências do menu (recolhido para a esquerda e tópicos fechados), lidas do navegador depois de montar a tela.
+ * O servidor desenha o primeiro acesso (menu largo, todos os tópicos fechados), igual ao HTML inicial do navegador;
+ * o que a pessoa guardou é aplicado ao montar.
  */
-export function useSidebarPrefs(): [SidebarPrefs, (fn: (p: SidebarPrefs) => SidebarPrefs) => void] {
-  const [prefs, setPrefs] = useState<SidebarPrefs>(DEFAULT_SIDEBAR_PREFS);
+export function useSidebarPrefs(labels: string[]): [SidebarPrefs, (fn: (p: SidebarPrefs) => SidebarPrefs) => void] {
+  const [prefs, setPrefs] = useState<SidebarPrefs>(() => firstAccessPrefs(labels));
+  const labelsKey = labels.join("\u0000");
   useEffect(() => {
     try {
-      setPrefs(parseSidebarPrefs(localStorage.getItem(SIDEBAR_STORAGE_KEY)));
+      setPrefs(resolveSidebarPrefs(localStorage.getItem(SIDEBAR_STORAGE_KEY), labelsKey ? labelsKey.split("\u0000") : []));
     } catch {
-      /* navegador sem localStorage (modo restrito): fica o padrão */
+      /* navegador sem localStorage (modo restrito): fica o primeiro acesso */
     }
-  }, []);
+  }, [labelsKey]);
   const update = useCallback((fn: (p: SidebarPrefs) => SidebarPrefs) => {
     setPrefs((cur) => {
       const next = fn(cur);
@@ -39,7 +41,7 @@ export function useSidebarPrefs(): [SidebarPrefs, (fn: (p: SidebarPrefs) => Side
 export function Sidebar({ groups, demo, prefs: given, onPrefs }: { groups: NavGroup[]; demo: boolean; prefs?: SidebarPrefs; onPrefs?: (fn: (p: SidebarPrefs) => SidebarPrefs) => void }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const [own, setOwn] = useSidebarPrefs();
+  const [own, setOwn] = useSidebarPrefs(groups.map((g) => g.label));
   const prefs = given ?? own;
   const update = onPrefs ?? setOwn;
   useEffect(() => setOpen(false), [path]);
