@@ -987,7 +987,7 @@ export const COLLECTIONS: CollectionDef[] = [
       issuedAt: dt, authorizedAt: dt, protocol: s(20), statusCode: s(10), statusMessage: txt, attempts: int, lastAttemptAt: dt, qrCode: txt,
       rntrc: s(8), cfop: s(4), natOp: s(60), start: json, end: json, sender: json, recipient: json, taker: s(1), takerId: id(), takerName: s(200),
       serviceTotal: money, receivable: money, components: json, icms: json, ibsCbs: json, cargoValue: money, product: s(60), measures: json,
-      nfeKeys: json, dueDate: date, observations: txt, receivableTitle: bool, titleId: id(), titleNote: txt,
+      nfeKeys: json, dueDate: date, draftDay: date, observations: txt, receivableTitle: bool, titleId: id(), titleNote: txt,
       xmlFileId: id(), sentFileId: id(), sentFiles: json, burnedNumbers: json, events: json, pendingEvent: json, cancelledAt: dt, cancelReason: s(255), discardedAt: dt,
     },
     indexes: [k("i_company_status", "companyId", "status"), k("i_key", "accessKey")],
@@ -1566,6 +1566,16 @@ export const COLLECTIONS: CollectionDef[] = [
       // última CONFIRMAÇÃO do Interos (retrato recebido — novo ou repetido —, consulta do Interos ou pull bem-sucedido):
       // base do sync.stale (empresa estável não envelhece só porque o Interos não manda licença nova)
       lastConfirmedAt: dt,
+    },
+    indexes: [u("u_company", "companyId")],
+  },
+  // fase 7: modo piloto — unidades ainda não vendáveis ligadas pelo administrador da plataforma numa empresa, só para o
+  // teste real (homologação); o catálogo não muda e o Interos não é consultado
+  {
+    id: "homologation_pilots",
+    label: "Modo piloto (homologação): unidades não vendáveis ligadas numa empresa só para o teste real",
+    fields: {
+      companyId: id(true), status: s(20), units: json, addedAreas: json, reason: s(500), startedAt: dt, startedBy: s(200), endedAt: dt, endedBy: s(200), history: json,
     },
     indexes: [u("u_company", "companyId")],
   },

@@ -78,6 +78,10 @@ export async function planLicense(store: Store, companyId: string, snapshot: Lic
   for (const [key, entry] of Object.entries(doc?.modules ?? {})) if (["enabled", "scheduled_off"].includes(entry.state) && notSellable(key)) preserved.add(key);
   // só um item "inactive" explícito encerra o direito (fim do contrato daquela unidade)
   for (const it of snapshot.items) if (it.state === "inactive") for (const u of resolveCodeUnits(it.code)) { const k = unitByCode(u)?.v1Key; if (k) preserved.delete(k); }
+  // modo piloto (fase 7): a unidade ligada pelo administrador da plataforma só para o teste real não é desligada pelo
+  // retrato do Interos (que nem a conhece); só o fim do piloto (ou o teto da empresa) a desliga
+  const pilot = new Set((await (await import("../release/pilot")).activePilotKeys(store, companyId)).filter((k) => isOn(k) && notSellable(k)));
+  for (const k of pilot) preserved.add(k);
   // unidades licenciadas
   for (const [code, eff] of desired) {
     const unit = unitByCode(code)!;
@@ -87,6 +91,10 @@ export async function planLicense(store: Store, companyId: string, snapshot: Lic
     // ativação agendada de uma unidade JÁ ligada: continua ligada até a data — agendar nunca desliga (correção 8)
     if (!eff.on && eff.state === "activation_scheduled" && isOn(key)) {
       effective[key] = { unit: code, on: true, state: "active", notice: "Ativação agendada de uma unidade já ligada: continua ligada (a data não desliga nada)." };
+      continue;
+    }
+    if (!eff.on && pilot.has(key) && cap.allowOn) {
+      effective[key] = { unit: code, on: true, state: "active", notice: "Modo piloto (homologação): ligada pelo administrador da plataforma até o fim do piloto." };
       continue;
     }
     if (eff.on && !isOn(key)) {
@@ -233,7 +241,7 @@ async function ensureLicenseDoc(store: Store, companyId: string): Promise<Doc> {
     throw e;
   }
 }
-async function withLicenseLock<R>(store: Store, companyId: string, fn: () => Promise<R>): Promise<R> {
+export async function withLicenseLock<R>(store: Store, companyId: string, fn: () => Promise<R>): Promise<R> {
   const doc = await ensureLicenseDoc(store, companyId);
   if ((doc.lock ?? 0) >= 1 && doc.lockedAt && Date.now() - Date.parse(doc.lockedAt) > LOCK_STALE_MS) await store.update("company_licenses", doc.id, { lock: 0 });
   try {

@@ -144,6 +144,8 @@ export async function saveFiscalConfig(ctx: Ctx, branchId: string | null, data: 
     const p = cscRefProblem(data.cscTokenRef);
     assert(!p, p ?? "", "secret_ref");
   }
+  // modo piloto (fase 7): só homologação enquanto durar
+  if ("environment" in data) await (await import("../release/pilot")).assertNoProductionDuringPilot(ctx.store, ctx.companyId, data.environment);
   const sk = fiscalScope(ctx.companyId, branchId);
   const id = detId("fiscalcfg", sk);
   const before = await ctx.store.get("fiscal_configs", id);
@@ -166,6 +168,14 @@ export async function saveFiscalConfig(ctx: Ctx, branchId: string | null, data: 
     } catch (e) {
       if (!isConflict(e)) throw e;
       doc = await ctx.store.update("fiscal_configs", id, patch);
+    }
+  }
+  // modo piloto ligado ao mesmo tempo (conferido de novo depois de gravar): a produção não fica
+  if (data.environment === "producao") {
+    const pilot = await import("../release/pilot");
+    if (await pilot.pilotActive(ctx.store, ctx.companyId)) {
+      await ctx.store.update("fiscal_configs", id, { environment: "homologacao" });
+      await pilot.assertNoProductionDuringPilot(ctx.store, ctx.companyId, "producao");
     }
   }
   await audit(ctx, { module: "fiscal", action: "config.save", entityType: "fiscal_config", entityId: id, summary: `Configuração fiscal ${branchId ? "da filial" : "da empresa"} atualizada`, before, after: doc, branchId });

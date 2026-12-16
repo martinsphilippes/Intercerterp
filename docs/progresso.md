@@ -444,11 +444,32 @@ escolha de uma IPEF, aparelhos para a Consulta de preços e o PDV sem internet. 
 - [x] Conferido daqui (15/12): o host de homologação da ANTT publicado no DCS responde (`appservices-hml.antt.gov.br`,
   HTTP 405 a um GET — o serviço espera POST). Os endereços da SEFAZ não respondem a partir do ambiente de
   desenvolvimento: o teste real roda no sistema publicado, com o certificado do titular.
+- [x] **Modo piloto** (16/12, decisão do titular): achado no primeiro passo do teste — a unidade não vendável não pode
+  ser ligada em nenhuma empresa (regra do titular), e o teste real precisa dela ligada; a própria NF-e (04.01) ainda
+  é EXT, então o fiscal inteiro ficava “Não contratado” na empresa piloto. Solução, sem mexer no Interos nem no
+  catálogo: **Administração → Modo piloto (plataforma)** (`/administracao/piloto`, permissão `homologacao.pilot`, só
+  o administrador da plataforma — fora dos perfis das empresas clientes). Liga numa empresa, com motivo e auditoria,
+  só unidades ainda não vendáveis (dependência em teste entra junto; vendável fora do contrato recusa); recusa com
+  fiscal em produção e recusa ir para produção durante o piloto; a licença do Interos não desliga a unidade piloto
+  (nem com item `inactive`); encerrar desliga o que continua em teste, com os dependentes, tira a área do contrato
+  amplo que só o piloto abria e o direito preservado que ele criou (a licença seguinte não religa). Tabela
+  `homologation_pilots`; `src/domain/release/pilot.ts`; testes em `tests/pilot.test.ts`. Catálogo `2.7.0-proposta`
+  (nenhuma unidade liberada). Revisão independente (7 achados, todos corrigidos com teste): só o que o piloto LIGA é
+  dele (unidade que a empresa já tinha fica fora e não é desligada no fim); ligar e encerrar usam a trava da licença
+  do Interos; encerrar recusa enquanto uma unidade vendável do contrato depender do piloto (o Interos tira antes);
+  registro do piloto só pela plataforma (fora do armazenamento da empresa e da cópia de segurança); a produção é
+  conferida de novo depois de gravar, dos dois lados; contrato amplo recalculado da licença no fim.
+  Também corrigido: o CT-e conta o prazo do vencimento a partir do dia do rascunho pelo mesmo relógio da emissão
+  (`draftDay`; o teste falhava a partir de 16/12 só pela data do servidor).
 - [ ] Teste real de cada entrega (roteiros em `docs/validacao.md` §6) — **aguardando o titular**
   (`docs/pendencias-externas.md` itens 22 a 26).
 - [ ] Liberação no catálogo (OP e vendável) — só depois de cada teste aprovado e registrado.
 
-**Para continuar (próxima sessão):** quando o titular avisar o que ficou pronto, conferir a tela “Teste real” na
+**Para continuar (próxima sessão):** a empresa piloto do titular é a Quantso (varejo). Primeiro o titular entra com a
+conta de **administrador da plataforma**, escolhe a Quantso no topo e liga o modo piloto (NF-e e as unidades novas).
+No ERP, o fiscal aparecia “Não contratado” embora o Interos mostrasse SPED, Livros e Sintegra ligados: conferir na
+tela Módulos contratados a versão da licença recebida e o histórico (pode ser retrato recusado ou não recebido).
+Depois, quando o titular avisar o que ficou pronto, conferir a tela “Teste real” na
 filial piloto, seguir o roteiro da entrega em `docs/validacao.md` §6 no sistema publicado (homologação), registrar o
 resultado na tabela, corrigir o que falhar (sem mudar o que existe) e, com o teste aprovado, marcar a unidade como OP
 e vendável em `scripts/modules/build-catalog-v2.ts`/`docs/MODULE_CATALOG`, subir a versão do catálogo e liberar a
