@@ -1,6 +1,6 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.7.2-proposta",
+  "catalogVersion": "2.7.4-proposta",
   "status": "Propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
@@ -37,8 +37,8 @@
     "modules": 53,
     "submodules": 1020,
     "resources": 0,
-    "operational": 324,
-    "partial": 217,
+    "operational": 331,
+    "partial": 210,
     "external": 40,
     "future": 439,
     "commercialUnits": 72,
@@ -838,6 +838,22 @@
       "classification": "PERMISSAO",
       "units": [
         "07.02"
+      ]
+    },
+    {
+      "key": "stock.analysis",
+      "label": "Estoque: ver giro, disponibilidade futura, rastreio de lote e contagem cíclica (e ajustar a regra da contagem)",
+      "classification": "PERMISSAO",
+      "units": [
+        "10.01"
+      ]
+    },
+    {
+      "key": "stock.locations",
+      "label": "Estoque: definir o endereço de armazenagem (rua-módulo-nível-posição) dos itens nos depósitos",
+      "classification": "PERMISSAO",
+      "units": [
+        "10.01"
       ]
     },
     {
@@ -9933,9 +9949,9 @@
         "estoque.lotes",
         "tec.estoque",
         "relatorios.curva_abc",
-        "compras.reposicao",
         "ecommerce.loja",
-        "estoque.inventario_fiscal"
+        "estoque.inventario_fiscal",
+        "compras.reposicao"
       ],
       "commercialUnit": null,
       "includedIn": null,
@@ -9989,7 +10005,9 @@
       "apis": [],
       "permissions": [
         "stock.adjust",
-        "stock.warehouses"
+        "stock.warehouses",
+        "stock.analysis",
+        "stock.locations"
       ],
       "evidence": [
         "src/lib/db/schema.ts:335",
@@ -10325,7 +10343,8 @@
         "optional": []
       },
       "routes": [
-        "/estoque/inventarios"
+        "/estoque/inventarios",
+        "/estoque/contagem-ciclica"
       ],
       "apis": [],
       "permissions": [
@@ -10376,7 +10395,8 @@
         "optional": []
       },
       "routes": [
-        "/estoque/validades"
+        "/estoque/validades",
+        "/estoque/rastreio-lote"
       ],
       "apis": [
         "/api/pdv/lots"
@@ -10688,48 +10708,9 @@
       "description": "Giro de estoque",
       "parent": "10",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
-      "commercialClass": "MODULO_COMERCIAL",
-      "technicalClass": "commercial",
-      "aliasOf": null,
-      "aliases": [],
-      "reuses": null,
-      "v1Keys": [
-        "compras.reposicao"
-      ],
-      "commercialUnit": null,
-      "includedIn": "05.08",
-      "dependencies": {
-        "required": [],
-        "requiredAnyOf": [],
-        "optional": []
-      },
-      "routes": [],
-      "apis": [],
-      "permissions": [],
-      "evidence": [
-        "src/domain/replenishment.ts:85"
-      ],
-      "notes": "Só dias de cobertura",
-      "version": "2.0.0",
-      "createdAt": "2026-11-26",
-      "updatedAt": "2026-11-26"
-    },
-    {
-      "id": "8f1b39c3-8253-5916-a043-fd397998ebe7",
-      "code": "10.19",
-      "level": "submodule",
-      "name": "Endereçamento",
-      "technicalName": "estoque__enderecamento",
-      "slug": "estoque.enderecamento",
-      "description": "Endereçamento",
-      "parent": "10",
-      "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -10745,14 +10726,61 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/estoque/giro"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/lib/db/schema.ts:342",
-        "src/domain/inventory.ts:73"
+        "src/domain/stock-analysis.ts",
+        "src/domain/stock-analysis-calc.ts",
+        "src/app/(app)/estoque/giro/page.tsx",
+        "tests/stock-analysis.test.ts"
       ],
-      "notes": "Local texto livre",
+      "notes": "Giro por item e total (custo vendido ÷ estoque médio dia a dia), giro ao ano, dias de estoque e itens parados",
+      "version": "2.0.0",
+      "createdAt": "2026-11-26",
+      "updatedAt": "2026-11-26"
+    },
+    {
+      "id": "8f1b39c3-8253-5916-a043-fd397998ebe7",
+      "code": "10.19",
+      "level": "submodule",
+      "name": "Endereçamento",
+      "technicalName": "estoque__enderecamento",
+      "slug": "estoque.enderecamento",
+      "description": "Endereçamento",
+      "parent": "10",
+      "origin": "taxonomia",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
+      "commercialClass": "MODULO_COMERCIAL",
+      "technicalClass": "commercial",
+      "aliasOf": null,
+      "aliases": [],
+      "reuses": null,
+      "v1Keys": [
+        "estoque.gestao"
+      ],
+      "commercialUnit": null,
+      "includedIn": "10.01",
+      "dependencies": {
+        "required": [],
+        "requiredAnyOf": [],
+        "optional": []
+      },
+      "routes": [
+        "/estoque/enderecos"
+      ],
+      "apis": [],
+      "permissions": [],
+      "evidence": [
+        "src/domain/stock-analysis.ts",
+        "src/app/(app)/estoque/enderecos/page.tsx",
+        "src/domain/inventory.ts"
+      ],
+      "notes": "Endereço rua-módulo-nível-posição por item e depósito (validado, auditado), lista na ordem de separação; inventário por localização usa o endereço",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -10918,9 +10946,9 @@
       "description": "Estoque bloqueado",
       "parent": "10",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -10940,9 +10968,10 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/domain/warehouse-rules.ts:9"
+        "src/domain/warehouse-rules.ts:9",
+        "tests/stock-analysis.test.ts"
       ],
-      "notes": "Avarias fora do disponível; sem quarentena",
+      "notes": "Avarias e quarentena (depósito bloqueado) fora do disponível",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -10957,9 +10986,9 @@
       "description": "Contagem cíclica",
       "parent": "10",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "ADD_ON",
       "technicalClass": "addon",
       "aliasOf": null,
@@ -10975,13 +11004,17 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/estoque/contagem-ciclica"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/domain/inventory.ts:47"
+        "src/domain/stock-analysis.ts",
+        "src/app/(app)/estoque/contagem-ciclica/page.tsx",
+        "src/domain/inventory.ts"
       ],
-      "notes": "Inventário por categoria/local; sem agenda cíclica",
+      "notes": "Contagem cíclica por classe ABC (dias por classe, regra auditada) e inventário aberto só com os itens vencidos",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -10996,9 +11029,9 @@
       "description": "Rastreabilidade",
       "parent": "10",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "ADD_ON",
       "technicalClass": "addon",
       "aliasOf": null,
@@ -11014,14 +11047,16 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/estoque/rastreio-lote"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/lib/db/schema.ts:355",
-        "src/lib/db/schema.ts:506"
+        "src/domain/stock-analysis.ts",
+        "src/app/(app)/estoque/rastreio-lote/page.tsx"
       ],
-      "notes": "Lote no movimento e venda; sem consulta lote→cliente",
+      "notes": "Rastreio do lote: fornecedor de origem, vendas por cliente, devoluções, transferências e saldo atual; consulta auditada",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -11115,9 +11150,9 @@
       "description": "Controle FEFO e FIFO",
       "parent": "10",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "ADD_ON",
       "technicalClass": "addon",
       "aliasOf": null,
@@ -11138,9 +11173,10 @@
       "permissions": [],
       "evidence": [
         "src/domain/lot-calc.ts:43",
-        "src/domain/lots.ts:57"
+        "src/domain/stock.ts",
+        "tests/stock-analysis.test.ts"
       ],
-      "notes": "Só FEFO · FEFO usa lotes e validade",
+      "notes": "FEFO (padrão) ou FIFO por empresa, auditado · FEFO usa lotes e validade",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -11155,9 +11191,9 @@
       "description": "Disponibilidade futura",
       "parent": "10",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -11173,13 +11209,17 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/estoque/giro"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
+        "src/domain/stock-analysis.ts",
+        "src/app/(app)/estoque/giro/page.tsx",
         "src/domain/replenishment.ts:85"
       ],
-      "notes": "Ruptura/próxima chegada só na reposição",
+      "notes": "Disponível futuro por item (disponível + pedidos confirmados a receber), próxima chegada e data em que acaba",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"

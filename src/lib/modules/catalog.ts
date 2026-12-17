@@ -292,7 +292,7 @@ export const MODULES_CATALOG: ModuleDef[] = [
     key: "estoque.gestao", name: "Saldos e movimentação de estoque", family: "estoque", version: V, classification: "commercial", availability: "available", kinds: [...RETAIL],
     description: "Consulta de saldos por depósito, movimentos, ajustes e cadastro de depósitos.",
     requires: ["cadastros.produtos"], components: ["tec.estoque"],
-    surfaces: { routes: ["/estoque", "/estoque/movimentos", "/estoque/transferencias/depositos"], exports: ["stock-balances", "stock-movements"], permissions: ["stock.adjust", "stock.warehouses"] },
+    surfaces: { routes: ["/estoque", "/estoque/movimentos", "/estoque/transferencias/depositos", "/estoque/giro", "/estoque/enderecos"], exports: ["stock-balances", "stock-movements"], permissions: ["stock.adjust", "stock.warehouses", "stock.analysis", "stock.locations"] },
     deactivation: immediate({ obligations: ["O motor de estoque continua baixando vendas e recebimentos (saldos preservados)."] }), existing: "exists",
   },
   {
@@ -305,14 +305,14 @@ export const MODULES_CATALOG: ModuleDef[] = [
   {
     key: "estoque.inventario", name: "Inventário e contagem", family: "estoque", version: V, classification: "optional_function", availability: "available", kinds: [...RETAIL], parent: "estoque.gestao",
     description: "Inventário com folha de contagem (inclusive bipagem), conclusão com ajuste e retomada.",
-    surfaces: { routes: ["/estoque/inventarios"], exports: ["inventories", "inventory-items"], routines: ["stock.inventories_stale"], features: ["bipagemContagem"], permissions: ["stock.inventory_close"] },
+    surfaces: { routes: ["/estoque/inventarios", "/estoque/contagem-ciclica"], exports: ["inventories", "inventory-items"], routines: ["stock.inventories_stale"], features: ["bipagemContagem"], permissions: ["stock.inventory_close"] },
     deactivation: { mode: "drain", afterOff: "read_history", drainDays: 15, blockers: ["stock.open_inventories"], drainActions: ["saveCountsAction", "addInventoryItemAction", "concludeInventoryAction", "cancelInventoryAction", "resumeInventoryAction"], obligations: ["Inventários abertos congelam o saldo contado: precisam ser concluídos ou cancelados."] },
     existing: "exists",
   },
   {
     key: "estoque.lotes", name: "Lotes e validades", family: "estoque", version: V, classification: "optional_function", availability: "available", kinds: [...RETAIL], parent: "estoque.gestao",
     description: "Saldo por lote, FEFO na venda, lote no recebimento, relatório de validades e alerta diário.",
-    surfaces: { routes: ["/estoque/validades"], apis: ["/api/pdv/lots"], features: ["lotes"], routines: ["stock.lot_expiry"], embedded: ["Produto › Controla lote e validade", "Recebimento › lote na conferência", "PDV › escolha do lote"] },
+    surfaces: { routes: ["/estoque/validades", "/estoque/rastreio-lote"], apis: ["/api/pdv/lots"], features: ["lotes"], routines: ["stock.lot_expiry"], embedded: ["Produto › Controla lote e validade", "Recebimento › lote na conferência", "PDV › escolha do lote"] },
     deactivation: {
       mode: "scheduled", afterOff: "read_history", blockers: ["stock.lot_controlled_products"],
       obligations: ["Enquanto houver produto com controle de lote ligado, o desligamento fica agendado: o saldo por lote é integridade do estoque (PDV, recebimento e transferência dependem dele). Desligue o controle nos produtos (ou o recurso em Parâmetros) e o módulo desliga sozinho."],

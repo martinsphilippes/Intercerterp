@@ -52,6 +52,19 @@ export function sortFefo<T extends { lot: string | null; expiry?: string | null 
   return [...lots].sort(fefoCompare);
 }
 
+/**
+ * Ordem FIFO: primeiro o lote que chegou primeiro (`order` = códigos na ordem da primeira entrada); lotes sem entrada
+ * conhecida vão depois, em ordem FEFO.
+ */
+export function sortFifo<T extends { lot: string | null; expiry?: string | null }>(lots: T[], order: string[]): T[] {
+  const pos = new Map(order.map((l, i) => [l, i]));
+  return [...lots].sort((a, b) => {
+    const pa = pos.get(String(a.lot)) ?? Number.MAX_SAFE_INTEGER;
+    const pb = pos.get(String(b.lot)) ?? Number.MAX_SAFE_INTEGER;
+    return pa !== pb ? pa - pb : fefoCompare(a, b);
+  });
+}
+
 /** Soma dos lotes. */
 export const lotsTotal = (lots: Array<{ qty: number }> | null | undefined) => (lots ?? []).reduce((a, l) => a + (l.qty ?? 0), 0);
 
@@ -82,7 +95,7 @@ export function mergeParts(parts: LotPart[]): LotPart[] {
  *  5. o que faltar (venda sem saldo permitida) fica como "sem lote" (deixa o sem-lote negativo, nunca um lote).
  * Devolve as partes com quantidade POSITIVA (o chamador aplica o sinal).
  */
-export function allocateExit(lots: LotEntry[] | null | undefined, physical: number, qty: number, preferred?: string | null, today?: string | null): LotPart[] {
+export function allocateExit(lots: LotEntry[] | null | undefined, physical: number, qty: number, preferred?: string | null, today?: string | null, fifoOrder?: string[] | null): LotPart[] {
   const list = (lots ?? []).filter((l) => l.qty > 0);
   const parts: LotPart[] = [];
   let need = qty;
@@ -101,7 +114,8 @@ export function allocateExit(lots: LotEntry[] | null | undefined, physical: numb
       used.add(l.lot);
     }
   }
-  const sorted = sortFefo(list.filter((l) => !used.has(l.lot)));
+  // FIFO (10.29, opcional por empresa): ordem de chegada dos lotes no lugar do vencimento; sem ordem = FEFO de sempre
+  const sorted = fifoOrder?.length ? sortFifo(list.filter((l) => !used.has(l.lot)), fifoOrder) : sortFefo(list.filter((l) => !used.has(l.lot)));
   const expired = (l: LotEntry) => Boolean(today && l.expiry && l.expiry < today);
   for (const l of sorted) if (need > 0 && !expired(l)) take(l, l.qty);
   if (need > 0) take(null, unlottedQty(physical, lots ?? []));

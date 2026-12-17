@@ -312,7 +312,7 @@ export async function queryInventories(ctx: Ctx, p: P) {
         ...i,
         branchName: m.branch.get(i.branchId)?.name ?? "—",
         warehouseName: m.warehouse.get(i.warehouseId)?.name ?? "—",
-        scopeLabel: i.scope === "category" ? `Categoria: ${cat?.name ?? "—"}` : i.scope === "location" ? `Localização: ${i.location}` : "Todos os itens",
+        scopeLabel: i.scope === "category" ? `Categoria: ${cat?.name ?? "—"}` : i.scope === "location" ? `Localização: ${i.location}` : i.scope === "skus" ? `Contagem cíclica (${i.itemsCount ?? 0} itens)` : "Todos os itens",
         itemsTotal: cs.length || i.itemsCount || 0,
         counted,
         withDiff,

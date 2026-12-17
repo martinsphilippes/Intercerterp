@@ -432,6 +432,8 @@ export const COLLECTIONS: CollectionDef[] = [
       ...ctx, number: int, warehouseId: id(true), scope: s(20), categoryId: id(), location: s(120), status: s(20),
       baseAt: dt, startedAt: dt, completedAt: dt, completedBy: id(), method: s(40), summary: json, notes: txt,
       closingAt: dt, cancelledAt: dt, cancelReason: s(500), itemsCount: int, code: s(30), responsibleId: id(),
+      // escopo "skus" (contagem cíclica, 10.25): itens escolhidos
+      skuIds: json,
     },
     indexes: [k("i_branch", "branchId")],
   },

@@ -7,19 +7,22 @@ import type { Doc, Store } from "@/lib/db/types";
  * Tipos (tipo = `kind` + `purpose`):
  *  - Venda (`available`/`sale`) e Almoxarifado / reserva (`available`/`storage`): ENTRAM no disponível para venda;
  *  - Uso e consumo (`consumption`): fora do disponível (inventário e relatórios contam);
- *  - Avarias (`damaged`): o depósito de avarias do sistema (um por filial, criado com a filial) — tipo fixo.
+ *  - Avarias (`damaged`): o depósito de avarias do sistema (um por filial, criado com a filial) — tipo fixo;
+ *  - Quarentena / bloqueado (`blocked`, 10.24): mercadoria em inspeção, recall ou bloqueio — fora do disponível; recebe
+ *    compras (inspeção na chegada) e é liberada por transferência entre depósitos.
  * Depósitos antigos sem `purpose` valem como Venda (`available`) ou Avarias (`damaged`): nada muda para eles.
  *
  * Venda com complemento: a baixa tira primeiro do depósito do terminal (ou o padrão da filial) e completa com os
  * demais depósitos `available` ativos da filial pela prioridade (`salePriority`, menor primeiro; depois o código).
  */
 
-export type WarehouseType = "sale" | "storage" | "consumption" | "damaged";
+export type WarehouseType = "sale" | "storage" | "consumption" | "quarantine" | "damaged";
 
 export const WAREHOUSE_TYPE_LABEL: Record<WarehouseType, string> = {
   sale: "Venda",
   storage: "Almoxarifado / reserva",
   consumption: "Uso e consumo",
+  quarantine: "Quarentena / bloqueado",
   damaged: "Avarias",
 };
 
@@ -27,16 +30,18 @@ export const WAREHOUSE_TYPE_HINT: Record<WarehouseType, string> = {
   sale: "Estoque da loja: entra no disponível para venda.",
   storage: "Estoque guardado (depósito, reserva): entra no disponível e completa a venda quando o depósito do terminal não tem saldo.",
   consumption: "Material de uso interno: não entra no disponível para venda (aparece no inventário).",
+  quarantine: "Mercadoria em inspeção, recall ou bloqueio: fora do disponível para venda até ser liberada (transferência para um depósito de venda).",
   damaged: "Avarias do sistema: recebe devoluções e transferências com avaria; fora do disponível.",
 };
 
 /** Tipos que o usuário pode escolher no cadastro (o de avarias é do sistema). */
-export const SELECTABLE_TYPES: WarehouseType[] = ["sale", "storage", "consumption"];
+export const SELECTABLE_TYPES: WarehouseType[] = ["sale", "storage", "consumption", "quarantine"];
 
 export const TYPE_DEF: Record<Exclude<WarehouseType, "damaged">, { kind: string; purpose: string }> = {
   sale: { kind: "available", purpose: "sale" },
   storage: { kind: "available", purpose: "storage" },
   consumption: { kind: "consumption", purpose: "consumption" },
+  quarantine: { kind: "blocked", purpose: "quarantine" },
 };
 
 type WLike = Record<string, any> | null | undefined;
@@ -45,6 +50,7 @@ export function warehouseType(w: WLike): WarehouseType {
   if (!w) return "sale";
   if (w.kind === "damaged") return "damaged";
   if (w.kind === "consumption") return "consumption";
+  if (w.kind === "blocked") return "quarantine";
   return w.purpose === "storage" ? "storage" : "sale";
 }
 
@@ -61,7 +67,7 @@ export function warehouseOptionLabel(w: Record<string, any>) {
 
 /** Ordem de exibição: venda, almoxarifado, uso e consumo, avarias; depois prioridade e código. */
 export function sortWarehouses<T extends Record<string, any>>(list: T[]): T[] {
-  const rank: Record<WarehouseType, number> = { sale: 0, storage: 1, consumption: 2, damaged: 3 };
+  const rank: Record<WarehouseType, number> = { sale: 0, storage: 1, consumption: 2, quarantine: 3, damaged: 4 };
   return [...list].sort((a, b) => rank[warehouseType(a)] - rank[warehouseType(b)] || priorityOf(a) - priorityOf(b) || String(a.code ?? "").localeCompare(String(b.code ?? "")));
 }
 

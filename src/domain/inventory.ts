@@ -44,8 +44,10 @@ const lockId = (warehouseId: string) => detId("invlock", warehouseId);
 export interface InventoryInput {
   responsibleId?: string | null;
   warehouseId: string;
-  scope: "all" | "category" | "location";
+  scope: "all" | "category" | "location" | "skus";
   categoryId?: string | null;
+  /** contagem cíclica (10.25): itens escolhidos (escopo "skus") */
+  skuIds?: string[] | null;
   location?: string | null;
   notes?: string | null;
 }
@@ -70,6 +72,11 @@ async function scopeSkus(ctx: Ctx, input: InventoryInput) {
   const skus = (await listAll(ctx.store, "skus", { filters: [["eq", "companyId", ctx.companyId]] })).filter((s) => pids.has(s.productId) && s.active !== false);
   const balances = await listAll(ctx.store, "stock_balances", { filters: [["eq", "warehouseId", input.warehouseId]] });
   const balBySku = new Map(balances.map((b) => [b.skuId, b]));
+  if (input.scope === "skus") {
+    const want = new Set((input.skuIds ?? []).filter(Boolean));
+    assert(want.size > 0, "Escolha os itens da contagem.");
+    return skus.filter((s) => want.has(s.id)).map((s) => ({ sku: s, bal: balBySku.get(s.id) ?? null }));
+  }
   if (input.scope === "location") {
     const loc = (input.location ?? "").trim().toLowerCase();
     assert(loc, "Informe a localização (ex.: corredor A, prateleira 3).");
@@ -115,7 +122,7 @@ async function releaseInventoryLock(ctx: Ctx, inv: Doc) {
  * inventário de `preparing` para `open`. Usado na abertura e na retomada.
  */
 async function finishOpening(ctx: Ctx, inv: Doc, scoped?: Array<{ sku: Doc; bal: Doc | null }>) {
-  const items = scoped ?? (await scopeSkus(ctx, { warehouseId: inv.warehouseId, scope: inv.scope, categoryId: inv.categoryId, location: inv.location }));
+  const items = scoped ?? (await scopeSkus(ctx, { warehouseId: inv.warehouseId, scope: inv.scope, categoryId: inv.categoryId, location: inv.location, skuIds: inv.skuIds ?? null }));
   const have = new Set((await listAll(ctx.store, "inventory_counts", { filters: [["eq", "inventoryId", inv.id]] })).map((c) => c.skuId));
   const missing = items.filter((x) => !have.has(x.sku.id));
   const row = ({ sku, bal }: { sku: Doc; bal: Doc | null }) => ({
@@ -177,6 +184,8 @@ export async function createInventory(ctx: Ctx, input: InventoryInput, opts: { i
     companyId: ctx.companyId, branchId, createdBy: ctx.user.id, number, warehouseId: wh.id, scope: input.scope, categoryId: input.scope === "category" ? input.categoryId : null,
     location: input.scope === "location" ? input.location?.trim() : null, status: "preparing", baseAt, startedAt: baseAt, method: INVENTORY_METHOD, notes: input.notes?.trim() || null, itemsCount: items.length,
     code: inventoryCode(year, number), responsibleId: input.responsibleId || ctx.user.id,
+    // contagem cíclica: os itens escolhidos ficam no cabeçalho para a retomada da abertura
+    ...(input.scope === "skus" ? { skuIds: [...new Set(input.skuIds ?? [])] } : {}),
   };
   try {
     await ctx.store.transaction(async (tx) => {
