@@ -43,7 +43,7 @@ export async function saveTaxGroupAction(fd: FormData) {
     await saveTaxGroup(s.ctx, {
       id: fopt(fd, "id"), name: fstr(fd, "name"), regime: fopt(fd, "regime"), cfopInternal: fopt(fd, "cfopInternal"), cfopInterstate: fopt(fd, "cfopInterstate"), cfopReturn: fopt(fd, "cfopReturn"),
       cstCsosn: fopt(fd, "cstCsosn"), icmsRateBps: bps(fd, "icmsRate"), icmsBaseReductionBps: bps(fd, "icmsBaseReduction"), fcpRateBps: bps(fd, "fcpRate"), pisCst: fopt(fd, "pisCst"), pisRateBps: bps(fd, "pisRate"),
-      cofinsCst: fopt(fd, "cofinsCst"), cofinsRateBps: bps(fd, "cofinsRate"), ipiCst: fopt(fd, "ipiCst"), ipiRateBps: bps(fd, "ipiRate"), validFrom: fopt(fd, "validFrom"), validTo: fopt(fd, "validTo"), active: fbool(fd, "active"), notes: fopt(fd, "notes"),
+      cofinsCst: fopt(fd, "cofinsCst"), cofinsRateBps: bps(fd, "cofinsRate"), ipiCst: fopt(fd, "ipiCst"), ipiRateBps: bps(fd, "ipiRate"), ...(fd.has("ipiEnq") ? { ipiEnq: fopt(fd, "ipiEnq") } : {}), validFrom: fopt(fd, "validFrom"), validTo: fopt(fd, "validTo"), active: fbool(fd, "active"), notes: fopt(fd, "notes"),
       reform: reformFromForm(fd),
       complete: completeFromForm(fd),
       operationKey: natureKeyFromForm(fd),

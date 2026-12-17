@@ -329,6 +329,7 @@ export async function DocDetail({ s, doc, tab }: { s: SessionInfo; doc: Doc; tab
                   <tr><td>(+) Frete</td><td className="tabular text-right">{formatMoney(t.freight)}</td></tr>
                   <tr><td>(+) Seguro</td><td className="tabular text-right">{formatMoney(t.insurance ?? 0)}</td></tr>
                   <tr><td>(+) Outras despesas</td><td className="tabular text-right">{formatMoney(t.other)}</td></tr>
+                  {t.ipi != null && <tr><td>(+) IPI</td><td className="tabular text-right">{formatMoney(t.ipi)}</td></tr>}
                   <tr className="border-t border-line font-semibold"><td>Total da nota</td><td className="tabular text-right">{formatMoney(t.total)}</td></tr>
                   <tr className="text-slate-500"><td>Base ICMS / ICMS</td><td className="tabular text-right">{formatMoney(t.icmsBase)} / {formatMoney(t.icms)}</td></tr>
                   <tr className="text-slate-500"><td>PIS / COFINS</td><td className="tabular text-right">{formatMoney(t.pis)} / {formatMoney(t.cofins)}</td></tr>

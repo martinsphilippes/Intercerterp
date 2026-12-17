@@ -17,6 +17,7 @@ import type { SupplierReturnPlan } from "../supplier-returns";
 import { computeItemReform, ibsCbsKind, isReformActive, reformActiveForDoc, reformParamsFor, reformPayloadItem, reformPayloadTotals, reformXmlItem, reformXmlTotals, type ItemReform, type ReformParams } from "./reform";
 import { isValidGtin, ST_CODES } from "../products";
 import { completePayloadItem, completePayloadTotals, completeTotals, completeXmlItem, completeXmlTotals, computeItemComplete, loadCompleteSettings, natureFor, natureGroupFor, NATURES_FEATURE, simplesCreditMessage, type ItemComplete, type OperationNature } from "./tax-complete";
+import { computeItemIpi, ipiInIcmsBase, isValidIpiCst, IPI_TAXED_CST, type ItemIpi } from "./ipi";
 
 /**
  * Documentos fiscais (Telas 30–35).
@@ -247,6 +248,10 @@ export interface TaxInfo {
   reform: ReformParams | null;
   /** grupo tributário resolvido (tributação completa — MVA, ST, alíquotas por UF) */
   group?: Doc | null;
+  /** IPI do grupo tributário (02.07): CST, alíquota e enquadramento legal */
+  ipiCst?: string | null;
+  ipiRateBps?: number | null;
+  ipiEnq?: string | null;
 }
 
 export type OperationKind = "sale" | "sale_return" | "supplier_return" | "transfer" | "purchase" | "other";
@@ -317,6 +322,9 @@ async function taxFor(store: Store, product: Doc, company: Doc, cfg: Doc | null,
     approxTaxBps: g?.approxTaxBps ?? cfg?.approxTaxBps ?? 0,
     reform: reformParamsFor(product, g, today()),
     group: g,
+    ipiCst: g?.ipiCst ?? null,
+    ipiRateBps: g?.ipiRateBps ?? null,
+    ipiEnq: g?.ipiEnq ?? null,
   };
 }
 
@@ -372,6 +380,8 @@ export interface DocItem {
    * os recursos ligados e algo calculado
    */
   tc?: ItemComplete | null;
+  /** IPI (02.07): presente SOMENTE em NF-e do regime normal com CST do IPI no grupo tributário */
+  ipi?: ItemIpi | null;
 }
 
 export interface FiscalRastro {
@@ -390,6 +400,9 @@ export function computeTotals(items: DocItem[], extra: { freight?: number; insur
   const other = items.reduce((a, i) => a + (i.other ?? 0), 0) || (extra.other ?? 0);
   // tributação completa: ICMS-ST e FCP-ST somam no total da nota (vNF); DIFAL e crédito do Simples não
   const tc = completeTotals(items);
+  // IPI (02.07): soma no total da nota (vNF); sem IPI, os totais ficam como antes
+  const ipi = items.reduce((a, i) => a + (i.ipi?.value ?? 0), 0);
+  const ipiBase = items.reduce((a, i) => a + (i.ipi?.base ?? 0), 0);
   return {
     products,
     discount,
@@ -401,7 +414,8 @@ export function computeTotals(items: DocItem[], extra: { freight?: number; insur
     pis: items.reduce((a, i) => a + i.pis, 0),
     cofins: items.reduce((a, i) => a + i.cofins, 0),
     approxTax: items.reduce((a, i) => a + (i.approxTax ?? 0), 0),
-    total: products - discount + freight + insurance + other + (tc ? tc.icmsSt + tc.fcpSt : 0),
+    total: products - discount + freight + insurance + other + (tc ? tc.icmsSt + tc.fcpSt : 0) + ipi,
+    ...(ipi || items.some((i) => i.ipi) ? { ipi, ipiBase } : {}),
     ...(tc ? { icmsStBase: tc.icmsStBase, icmsSt: tc.icmsSt, fcp: tc.fcp, fcpSt: tc.fcpSt, fcpUfDest: tc.fcpUfDest, icmsUfDest: tc.icmsUfDest, icmsUfRemet: tc.icmsUfRemet, credSn: tc.credSn } : {}),
   };
 }
@@ -445,6 +459,8 @@ export async function buildItems(
     model?: "nfe" | "nfce";
     recipient?: BuildRecipient | null;
     operationKey?: string | null;
+    /** tipo da nota (tpNF): o IPI (02.07) só sai em nota de saída; ausente = saída, salvo natureza de entrada */
+    operationType?: "saida" | "entrada";
   },
 ): Promise<DocItem[]> {
   const company = await ctx.store.getOrThrow("companies", ctx.companyId);
@@ -483,9 +499,15 @@ export async function buildItems(
     const net = gross - l.discount + freightAlloc[idx] + insAlloc[idx] + otherAlloc[idx];
     const cst = l.cstOverride || tax.cstCsosn;
     const normal = !["simples", "mei"].includes(company.regime) && ["00", "20"].includes(cst);
+    // IPI (02.07): só NF-e do regime normal com CST do IPI no grupo; entra na base do ICMS para consumidor final/não contribuinte
+    // devoluções e entradas ficam como antes (o IPI devolvido usa outro grupo da NF-e — fora deste ajuste)
+    const outbound = (natureRes?.nature.operationType ?? opts.operationType ?? "saida") === "saida";
+    const ipi = outbound && ["sale", "transfer", "other"].includes(kind) ? computeItemIpi({ model: opts.model ?? "nfe", simples: simplesCo, cst: tax.ipiCst, rateBps: tax.ipiRateBps, enq: tax.ipiEnq, net }) : null;
+    if (ipi?.value && ipiInIcmsBase({ finalConsumer: Boolean(rcp?.finalConsumer), nonContributor })) ipi.inIcmsBase = true;
+    const icmsNet = net + (ipi?.inIcmsBase ? ipi.value : 0);
     // CST 20: base reduzida pelo percentual do grupo tributário (pRedBC)
     let redBps = normal && cst === "20" ? tax.icmsBaseReductionBps : 0;
-    let icmsBase = normal ? net - pct(net, redBps) : 0;
+    let icmsBase = normal ? icmsNet - pct(icmsNet, redBps) : 0;
     let icmsRateBps = tax.icmsRateBps;
     let icms = normal ? pct(icmsBase, tax.icmsRateBps) : 0;
     let pisBase = net;
@@ -513,6 +535,7 @@ export async function buildItems(
           icmsBaseReductionBps: tax.icmsBaseReductionBps,
           pisRateBps: tax.pisRateBps,
           cofinsRateBps: tax.cofinsRateBps,
+          ...(ipi?.value ? { ipi: ipi.value } : {}),
         },
         tcs,
       );
@@ -565,6 +588,7 @@ export async function buildItems(
       // IBS/CBS/IS (função separada, depois de ICMS/PIS/COFINS — que não mudam): só com a adesão vigente
       ...(reformOn && tax.reform ? { ibsCbs: computeItemReform({ total: net, icms, pis, cofins }, tax.reform) } : {}),
       ...(tc ? { tc } : {}),
+      ...(ipi ? { ipi } : {}),
     });
   }
   return out;
@@ -605,7 +629,8 @@ export function validateDocument(doc: Doc, company: Doc, branch: Doc | null): st
       const pays = (doc.payments ?? []) as Array<{ kind: string; amount: number }>;
       const paid = pays.filter((p) => p.kind !== "none").reduce((a, p) => a + p.amount, 0);
       const noPayment = pays.some((p) => p.kind === "none");
-      if (!noPayment && paid !== (doc.totals?.total ?? 0)) issues.push(`Pagamentos (${formatMoney(paid)}) diferem do total da nota (${formatMoney(doc.totals?.total ?? 0)}).`);
+      if (!noPayment && paid !== (doc.totals?.total ?? 0)) issues.push(`Pagamentos (${formatMoney(paid)}) diferem do total da nota (${formatMoney(doc.totals?.total ?? 0)}).${doc.totals?.ipi ? ` O total inclui o IPI destacado (${formatMoney(doc.totals.ipi)}): informe os pagamentos com o IPI.` : ""}`);
+      for (const it of (doc.items ?? []) as DocItem[]) if (it.ipi && !isValidIpiCst(it.ipi.cst, doc.operationType === "entrada" ? "entrada" : "saida")) issues.push(`Item ${it.seq} (${it.code}): CST do IPI ${it.ipi.cst} inválido — use 50, 51, 52, 53, 54, 55 ou 99 (saída). Corrija no grupo tributário.`);
     }
   } else {
     const s = doc.service ?? {};
@@ -848,6 +873,7 @@ export function toProviderPayload(doc: Doc, company: Doc, branch: Doc | null, cf
       icms_valor: i.icms ? money(i.icms) : undefined,
       // tributação completa (Fase 7): FCP, ICMS-ST/FCP-ST, ICMSUFDest (DIFAL) e crédito do Simples — só itens com os campos
       ...completePayloadItem(i.tc),
+      ...ipiPayloadItem(i.ipi),
       ...contribFields("pis", i),
       ...contribFields("cofins", i),
       valor_total_tributos: i.approxTax ? money(i.approxTax) : undefined,
@@ -864,6 +890,7 @@ export function toProviderPayload(doc: Doc, company: Doc, branch: Doc | null, cf
   if (doc.number) payload.numero = doc.number;
   if (doc.series) payload.serie = doc.series;
   if (t.approxTax) payload.valor_total_tributos = money(t.approxTax);
+  if (t.ipi) payload.valor_ipi = money(t.ipi);
   // totais IBS/CBS/IS (não somam em valor_total — vNF — no período de teste)
   if (opts.reform) Object.assign(payload, reformPayloadTotals(doc.items ?? []));
   // totais de ST/FCP/DIFAL (vazio sem itens da tributação completa)
@@ -1426,7 +1453,7 @@ async function applyResult(ctx: Ctx, doc: Doc, r: ProviderResult, eventType: str
 /** XML de simulação; `opts.reform` (adesão vigente) inclui os grupos IBS/CBS/IS dos itens que os têm. */
 export function simulatedXml(doc: Doc, opts: { reform?: boolean } = {}) {
   const esc = (s: any) => String(s ?? "").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);
-  const items = (doc.items ?? []).map((i: any) => `    <item n="${i.seq}" codigo="${esc(i.code)}" ncm="${esc(i.ncm)}" cfop="${esc(i.cfop)}" qtd="${i.qty / QTY}" valor="${(i.total / 100).toFixed(2)}"${i.xPed ? ` xPed="${esc(i.xPed)}"${i.nItemPed ? ` nItemPed="${i.nItemPed}"` : ""}` : ""}>${esc(i.description)}${(i.rastro ?? []).map((r: FiscalRastro) => `<rastro nLote="${esc(r.nLote)}" qLote="${r.qLote / QTY}"${r.dFab ? ` dFab="${r.dFab}"` : ""}${r.dVal ? ` dVal="${r.dVal}"` : ""}/>`).join("")}${opts.reform && i.ibsCbs ? reformXmlItem(i.ibsCbs) : ""}${completeXmlItem(i.tc)}</item>`).join("\n");
+  const items = (doc.items ?? []).map((i: any) => `    <item n="${i.seq}" codigo="${esc(i.code)}" ncm="${esc(i.ncm)}" cfop="${esc(i.cfop)}" qtd="${i.qty / QTY}" valor="${(i.total / 100).toFixed(2)}"${i.xPed ? ` xPed="${esc(i.xPed)}"${i.nItemPed ? ` nItemPed="${i.nItemPed}"` : ""}` : ""}>${esc(i.description)}${(i.rastro ?? []).map((r: FiscalRastro) => `<rastro nLote="${esc(r.nLote)}" qLote="${r.qLote / QTY}"${r.dFab ? ` dFab="${r.dFab}"` : ""}${r.dVal ? ` dVal="${r.dVal}"` : ""}/>`).join("")}${opts.reform && i.ibsCbs ? reformXmlItem(i.ibsCbs) : ""}${completeXmlItem(i.tc)}${i.ipi ? `<ipi cst="${esc(i.ipi.cst)}" cEnq="${esc(i.ipi.enq)}" vBC="${(i.ipi.base / 100).toFixed(2)}" pIPI="${(i.ipi.rateBps / 100).toFixed(2)}" vIPI="${(i.ipi.value / 100).toFixed(2)}"/>` : ""}</item>`).join("\n");
   const credMsg = doc.model === "nfe" ? simplesCreditMessage(doc.items ?? []) : null;
   const s = doc.service;
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -2225,3 +2252,14 @@ export function fiscalDayKey(iso: string) {
   return toLocalDate(iso);
 }
 export { today };
+
+/** Campos do IPI no item (formato Focus; o caminho SEFAZ direto lê os mesmos campos) — vazio sem IPI. */
+export function ipiPayloadItem(ipi: ItemIpi | null | undefined): Record<string, any> {
+  if (!ipi) return {};
+  const taxed = IPI_TAXED_CST.has(ipi.cst);
+  return {
+    ipi_situacao_tributaria: ipi.cst,
+    ipi_codigo_enquadramento_legal: ipi.enq,
+    ...(taxed ? { ipi_base_calculo: money(ipi.base), ipi_aliquota: ipi.rateBps / 100, ipi_valor: money(ipi.value) } : {}),
+  };
+}

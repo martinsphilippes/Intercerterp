@@ -1149,6 +1149,8 @@ export interface TaxGroupInput {
   cofinsRateBps?: number | null;
   ipiCst?: string | null;
   ipiRateBps?: number | null;
+  /** código de enquadramento legal do IPI (cEnq, 3 dígitos); vazio = 999 na emissão */
+  ipiEnq?: string | null;
   validFrom?: string | null;
   validTo?: string | null;
   active?: boolean;
@@ -1184,7 +1186,7 @@ export async function saveTaxGroup(ctx: Ctx, input: TaxGroupInput) {
     cfopInternal: cfop(input.cfopInternal, "Venda interna", /^5/), cfopInterstate: cfop(input.cfopInterstate, "Venda interestadual", /^6/), cfopReturn: cfop(input.cfopReturn, "Devolução", /^[12]/),
     cstCsosn: cst, icmsRateBps: input.icmsRateBps ?? null, icmsBaseReductionBps: input.icmsBaseReductionBps ?? null, fcpRateBps: input.fcpRateBps ?? null,
     pisCst: input.pisCst?.trim() || null, pisRateBps: input.pisRateBps ?? null, cofinsCst: input.cofinsCst?.trim() || null, cofinsRateBps: input.cofinsRateBps ?? null,
-    ipiCst: input.ipiCst?.trim() || null, ipiRateBps: input.ipiRateBps ?? null, validFrom: input.validFrom || null, validTo: input.validTo || null, active: input.active ?? true, notes: input.notes?.trim() || null,
+    ipiCst: input.ipiCst?.trim() || null, ipiRateBps: input.ipiRateBps ?? null, ...(input.ipiEnq !== undefined ? { ipiEnq: onlyDigits(input.ipiEnq).slice(0, 3) || null } : {}), validFrom: input.validFrom || null, validTo: input.validTo || null, active: input.active ?? true, notes: input.notes?.trim() || null,
     ...(input.reform ? normalizeReformGroup(input.reform) : {}),
     ...(input.complete ? normalizeCompleteGroup(input.complete) : {}),
     ...(input.operationKey !== undefined ? { operationKey: input.operationKey || null } : {}),

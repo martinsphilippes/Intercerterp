@@ -903,7 +903,7 @@ export const COLLECTIONS: CollectionDef[] = [
     fields: {
       ...ctx, name: s(120, true), regime: s(20), cfopInternal: s(10), cfopInterstate: s(10), cfopReturn: s(10), cstCsosn: s(5),
       icmsRateBps: int, icmsBaseReductionBps: int, fcpRateBps: int, pisCst: s(5), pisRateBps: int, cofinsCst: s(5),
-      cofinsRateBps: int, ipiCst: s(5), ipiRateBps: int, validFrom: date, validTo: date, active: bool, notes: s(500),
+      cofinsRateBps: int, ipiCst: s(5), ipiRateBps: int, ipiEnq: s(3), validFrom: date, validTo: date, active: bool, notes: s(500),
       approxTaxBps: int,
       // reforma tributária (FIS-19, opcionais): CST e cClassTrib do IBS/CBS, alíquotas (IBS da UF, CBS, IS), redução de
       // alíquota (pRedAliq) e início da vigência dos grupos da reforma neste grupo; ausentes = grupo sem reforma

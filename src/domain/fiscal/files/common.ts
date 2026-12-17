@@ -509,11 +509,11 @@ export async function loadPeriodDocuments(ctx: Ctx, o: PeriodOptions, reg: FileR
       return {
         num: idx + 1, itemCode, description: fmtText(i.description, 255), qty: i.qty, unit: reg.addUnit(i.unit),
         gross: i.gross, discount: i.discount, freight: i.freight ?? 0, insurance: i.insurance ?? 0, other: i.other ?? 0,
-        value: i.total + (st?.value ?? 0) + (st?.fcp ?? 0),
+        value: i.total + (st?.value ?? 0) + (st?.fcp ?? 0) + (i.ipi?.value ?? 0),
         cstIcms: `${String(i.origin ?? "0").slice(0, 1)}${cst}`, cfop: i.cfop,
-        icmsRateBps: i.icms ? i.icmsRateBps : 0, icmsBase: i.icmsBase, icms: i.icms, redBase: (i.icmsBaseReductionBps ?? 0) > 0 && i.icmsBase > 0 ? Math.max(0, i.total - i.icmsBase) : 0,
+        icmsRateBps: i.icms ? i.icmsRateBps : 0, icmsBase: i.icmsBase, icms: i.icms, redBase: (i.icmsBaseReductionBps ?? 0) > 0 && i.icmsBase > 0 ? Math.max(0, i.total + (i.ipi?.inIcmsBase ? i.ipi.value : 0) - i.icmsBase) : 0,
         stBase: st?.base ?? 0, stRateBps: st?.rateBps ?? 0, st: (st?.value ?? 0) + (st?.fcp ?? 0),
-        ipiCst: "", ipiBase: 0, ipiRateBps: 0, ipi: 0,
+        ipiCst: i.ipi?.cst ?? "", ipiBase: i.ipi?.base ?? 0, ipiRateBps: i.ipi?.rateBps ?? 0, ipi: i.ipi?.value ?? 0,
         pisCst: i.pisCst ?? "", pisBase: i.pisBase ?? (i.pis ? i.total : 0), pisRateBps: i.pisRateBps ?? 0, pis: i.pis ?? 0,
         cofinsCst: i.cofinsCst ?? "", cofinsBase: i.cofinsBase ?? (i.cofins ? i.total : 0), cofinsRateBps: i.cofinsRateBps ?? 0, cofins: i.cofins ?? 0,
         movesStock: true,
@@ -528,7 +528,7 @@ export async function loadPeriodDocuments(ctx: Ctx, o: PeriodOptions, reg: FileR
       series: String(d.series ?? ""), number: String(d.number ?? ""), accessKey: key, issueDate: toLocalDate(d.issuedAt), ioDate: toLocalDate(d.exitAt ?? d.issuedAt),
       total: d.total ?? t.total ?? 0, payInd: payIndOf(d.payments), discount: t.discount ?? sum((l) => l.discount), merch: t.products ?? sum((l) => l.gross),
       freightInd: d.transport?.mode ?? (sum((l) => l.freight) ? "0" : "9"), freight: t.freight ?? sum((l) => l.freight), insurance: t.insurance ?? sum((l) => l.insurance), other: t.other ?? sum((l) => l.other),
-      icmsBase: t.icmsBase ?? sum((l) => l.icmsBase), icms: t.icms ?? sum((l) => l.icms), stBase: t.icmsStBase ?? sum((l) => l.stBase), st: (t.icmsSt ?? 0) + (t.fcpSt ?? 0) || sum((l) => l.st), ipi: 0,
+      icmsBase: t.icmsBase ?? sum((l) => l.icmsBase), icms: t.icms ?? sum((l) => l.icms), stBase: t.icmsStBase ?? sum((l) => l.stBase), st: (t.icmsSt ?? 0) + (t.fcpSt ?? 0) || sum((l) => l.st), ipi: t.ipi ?? sum((l) => l.ipi),
       pis: t.pis ?? sum((l) => l.pis), cofins: t.cofins ?? sum((l) => l.cofins), lines, difal, partyUf: String(address?.uf ?? rcp.address?.uf ?? "").toUpperCase(), simulated: Boolean(d.isSimulated),
     });
   }

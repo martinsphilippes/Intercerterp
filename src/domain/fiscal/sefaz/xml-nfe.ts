@@ -170,6 +170,16 @@ function contribGroup(prefix: "pis" | "cofins", it: Record<string, any>): string
   return `<${P}>${inner}</${P}>`;
 }
 
+/** Grupo IPI do item (02.07) — só quando o item traz o CST do IPI; sem ele, nada é gerado (como antes). */
+function ipiGroup(it: Record<string, any>): string {
+  const cst = String(it.ipi_situacao_tributaria ?? "").trim();
+  if (!cst) return "";
+  const cEnq = raw("cEnq", String(it.ipi_codigo_enquadramento_legal ?? "999").replace(/\D/g, "").padStart(3, "0").slice(0, 3));
+  if (["00", "49", "50", "99"].includes(cst)) return `<IPI>${cEnq}<IPITrib>${raw("CST", cst)}${raw("vBC", d2(it.ipi_base_calculo))}${raw("pIPI", d4(it.ipi_aliquota))}${raw("vIPI", d2(it.ipi_valor))}</IPITrib></IPI>`;
+  if (["01", "02", "03", "04", "05", "51", "52", "53", "54", "55"].includes(cst)) return `<IPI>${cEnq}<IPINT>${raw("CST", cst)}</IPINT></IPI>`;
+  throw new NfeXmlError(`CST de IPI ${cst} inválido.`);
+}
+
 function difalGroup(it: Record<string, any>): string {
   if (!has(it.icms_valor_uf_destino) && !has(it.icms_base_calculo_uf_destino)) return "";
   return (
@@ -362,7 +372,7 @@ export function buildNfeXml(p: Record<string, any>, o: BuildOptions): BuiltNfe {
   }
 
   // itens e totais
-  let vBC = 0, vICMS = 0, vFCP = 0, vBCST = 0, vST = 0, vFCPST = 0, vPIS = 0, vCOFINS = 0, vFCPUFDest = 0, vICMSUFDest = 0, vICMSUFRemet = 0;
+  let vBC = 0, vICMS = 0, vFCP = 0, vBCST = 0, vST = 0, vFCPST = 0, vPIS = 0, vCOFINS = 0, vFCPUFDest = 0, vICMSUFDest = 0, vICMSUFRemet = 0, vIPI = 0;
   let hasDifal = false;
   const det = items
     .map((it, idx) => {
@@ -374,6 +384,7 @@ export function buildNfeXml(p: Record<string, any>, o: BuildOptions): BuiltNfe {
       vFCPST += Number(it.fcp_valor_st ?? 0);
       vPIS += Number(it.pis_valor ?? 0);
       vCOFINS += Number(it.cofins_valor ?? 0);
+      vIPI += Number(it.ipi_valor ?? 0);
       if (has(it.icms_valor_uf_destino)) {
         hasDifal = true;
         vFCPUFDest += Number(it.fcp_valor_uf_destino ?? 0);
@@ -384,6 +395,7 @@ export function buildNfeXml(p: Record<string, any>, o: BuildOptions): BuiltNfe {
         "<imposto>" +
         (has(it.valor_total_tributos) ? raw("vTotTrib", d2(it.valor_total_tributos)) : "") +
         `<ICMS>${icmsGroup(it, String(e.crt))}</ICMS>` +
+        ipiGroup(it) +
         contribGroup("pis", it) +
         contribGroup("cofins", it) +
         difalGroup(it) +
@@ -419,7 +431,7 @@ export function buildNfeXml(p: Record<string, any>, o: BuildOptions): BuiltNfe {
     raw("vSeg", d2(p.valor_seguro)) +
     raw("vDesc", d2(p.valor_desconto)) +
     raw("vII", "0.00") +
-    raw("vIPI", "0.00") +
+    raw("vIPI", d2(vIPI)) +
     raw("vIPIDevol", "0.00") +
     raw("vPIS", d2(vPIS)) +
     raw("vCOFINS", d2(vCOFINS)) +
