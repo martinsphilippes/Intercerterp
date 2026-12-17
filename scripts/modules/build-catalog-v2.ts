@@ -24,7 +24,7 @@ import { CONTRACT_MODULES, CONTRACT_MODULE_V1_KEYS } from "../../src/domain/tena
 const ROOT = path.join(__dirname, "../..");
 const DIR = path.join(ROOT, "docs/MODULE_CATALOG");
 const CREATED = "2026-11-26";
-export const CATALOG_V2_VERSION = "2.7.4-proposta";
+export const CATALOG_V2_VERSION = "2.8.0-proposta";
 
 export type DevStatus = "OP" | "PARC" | "FALHA" | "DEV" | "PLAN" | "NAO" | "EXT" | "DESC";
 export const DEV_STATUS_LABEL: Record<DevStatus, string> = {
@@ -225,6 +225,13 @@ export function buildCatalogV2() {
     unitOfV1.set(k, code);
     if (!n.v1Keys.includes(k)) n.v1Keys.unshift(k);
   }
+  const outside = new Map(readTsv(path.join(DIR, "sem-unidade.tsv")).map(([code, why]) => [code, why]));
+  for (const [code, why] of outside) {
+    const n = nodes.get(code);
+    if (!n) throw new Error(`sem-unidade.tsv: código v2 inexistente ${code}`);
+    if (unitOfV1.size && [...unitOfV1.values()].includes(code)) throw new Error(`sem-unidade.tsv: ${code} é unidade comercial`);
+    n.notes = [n.notes, `Fora de unidade comercial: ${why}`].filter(Boolean).join(" · ");
+  }
   const ordered = [...nodes.values()].filter((n) => n.level !== "module").sort((a, b) => a.code.localeCompare(b.code));
   const units = new Set(unitOfV1.values());
   for (const n of ordered) {
@@ -237,6 +244,8 @@ export function buildCatalogV2() {
       continue;
     }
     if (!["OP", "PARC", "FALHA", "EXT"].includes(n.devStatus)) continue;
+    // fora de unidade comercial por decisão do titular (sem-unidade.tsv): mantém as chaves v1 só como rastreabilidade
+    if (outside.has(n.code)) continue;
     const unit = n.v1Keys.map((k) => unitOfV1.get(k)).find(Boolean);
     if (unit) n.includedIn = unit;
   }
@@ -255,6 +264,12 @@ export function buildCatalogV2() {
         const u = unitOfV1.get(i.module);
         if (u && u !== n.code) opt.add(u);
       }
+    }
+    // unidade maior que já inclui outra (impliedBy do v1, ex.: Loja virtual inclui o Catálogo público): exige a menor
+    for (const m of MODULES_CATALOG) {
+      if (!(m.impliedBy ?? []).some((k) => n.v1Keys.includes(k))) continue;
+      const u = unitOfV1.get(m.key);
+      if (u && u !== n.code) req.add(u);
     }
     // grupos "basta um" (requiresAny do v1), traduzidos para unidades; grupo sem unidade v2 não entra
     const anyOf: string[][] = [];
@@ -323,7 +338,7 @@ export function catalogV2Document() {
   return {
     catalog: "catalogo-modulos-erp-v2",
     catalogVersion: CATALOG_V2_VERSION,
-    status: "Propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
+    status: "Proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
     product: { code: "ERP", name: "ERP Intercert", slug: "erp_intercert" },
     hierarchy: ["Produto", "Módulo (NN)", "Submódulo (NN.SS)", "Recurso (NN.SS.RR)", "Permissão (perfil)"],
     devStatus: DEV_STATUS_LABEL,

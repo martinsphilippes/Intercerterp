@@ -4,7 +4,7 @@ import { checkoutOf, paymentsOf } from "@/domain/ecommerce/store";
 import { gatewayFor } from "@/domain/ecommerce/providers";
 import { CheckoutForm } from "../_components/checkout-form";
 import { placeOrderAction, quoteAction } from "../actions";
-import { requireStore } from "../_lib";
+import { requireCheckoutStore } from "../_lib";
 
 export const metadata = { title: "Checkout", robots: { index: false } };
 
@@ -12,7 +12,7 @@ export const metadata = { title: "Checkout", robots: { index: false } };
 export default async function CheckoutPage({ params }: { params: Promise<{ store: string }> }) {
   const { store: raw } = await params;
   const ref = decodeURIComponent(raw);
-  const s = await requireStore(ref);
+  const s = await requireCheckoutStore(ref);
   const { st, basePath } = s;
   const view = s.cartToken ? await cartView(s.store, st, s.cartToken, { requote: true }) : null;
   if (!view || view.cart.status !== "open" || !view.lines.length || view.blockers.length)

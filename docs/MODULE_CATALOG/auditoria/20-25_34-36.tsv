@@ -1,6 +1,6 @@
 # Auditoria módulos 20–25 e 34–36 (26/11/2026)
-20.01	PARC	src/domain/customers.ts:247	Ficha com compras, títulos, créditos e auditoria; sem registro de contatos cadastros.clientes
-20.02	PARC	src/app/(app)/clientes/queries.ts:9	Só filtros; sem segmentos salvos cadastros.clientes
+20.01	PARC	src/domain/customers.ts:247	Ficha com compras, títulos, créditos e auditoria; sem registro de contatos clientes.fidelidade
+20.02	PARC	src/app/(app)/clientes/queries.ts:9	Só filtros; sem segmentos salvos clientes.fidelidade
 20.03	OP	src/domain/loyalty.ts:10	Pontos por venda, resgate no PDV, validade, estorno clientes.fidelidade
 20.04	OP	src/domain/loyalty.ts:59	Pontos por R$ e extrato clientes.fidelidade
 20.05	NAO	-	Sem cashback
@@ -8,7 +8,7 @@
 20.07	PARC	src/domain/promotions.ts:78	Promoções de PDV e cupons; sem campanha de CRM produtos.promocoes
 20.08	NAO	src/app/(app)/clientes/queries.ts:48	Só filtro comprou em 90 dias
 20.09	PARC	src/domain/ecommerce/promotions.ts:123	Carrinhos parados; mensagem só rascunho ecommerce.promocoes
-20.10	PARC	src/app/(app)/clientes/queries.ts:21	Nº de compras e última compra cadastros.clientes
+20.10	PARC	src/app/(app)/clientes/queries.ts:21	Nº de compras e última compra clientes.fidelidade
 20.11	NAO	-	Sem funil comercial
 20.12	NAO	-	Sem oportunidades
 20.13	NAO	-	Sem leads
@@ -16,7 +16,7 @@
 20.15	PARC	src/domain/network/renewals.ts:108	Só contatos de renovação da rede rede.renovacoes
 20.16	NAO	-	Sem pesquisa de satisfação
 20.17	NAO	-	Sem reclamações de cliente
-20.18	PARC	src/domain/customers.ts:268	Ticket médio e última compra cadastros.clientes
+20.18	PARC	src/domain/customers.ts:268	Ticket médio e última compra clientes.fidelidade
 20.19	OP	src/app/(app)/clientes/queries.ts:79	Aniversariantes dos próximos 7 dias cadastros.clientes
 20.20	PARC	src/domain/network/billing-plan.ts:48	Só indicação de contador na rede rede.financeiro
 20.21	NAO	-	Sem clube de benefícios
@@ -42,7 +42,7 @@
 21.19	OP	src/app/(app)/dashboard/page.tsx	Ticket médio com comparativo plataforma.painel
 21.20	OP	src/domain/finance-reports.ts:113	DRE com CMV financeiro.relatorios
 21.21	NAO	-	Sem sazonalidade
-21.22	PARC	src/app/(app)/clientes/page.tsx:75	Indicadores básicos de clientes cadastros.clientes
+21.22	PARC	src/app/(app)/clientes/page.tsx:75	Indicadores básicos de clientes clientes.fidelidade
 21.23	PARC	src/domain/replenishment.ts:21	Consumo médio, sem previsão compras.reposicao
 21.24	PARC	src/domain/goals.ts:198	Projeção de fim de mês das metas gestao.metas
 21.25	NAO	-	Cartões fixos

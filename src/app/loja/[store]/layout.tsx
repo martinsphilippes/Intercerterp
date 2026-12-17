@@ -5,6 +5,7 @@ import { ShoppingCart, Store as StoreIcon, MessageCircle, Eye, PauseCircle } fro
 import { getCart } from "@/domain/ecommerce/cart";
 import { contactOf, legalOf, PAGE_LABEL, PAGE_SLUG, themeOf } from "@/domain/ecommerce/store";
 import { formatPhone } from "@/lib/core/text";
+import { whatsappDigits } from "@/domain/ecommerce/catalog-mode";
 import { loadStore } from "./_lib";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +49,9 @@ export default async function StoreLayout({ children, params }: { children: Reac
   const theme = themeOf(st);
   const legal = legalOf(st);
   const contact = contactOf(st);
-  const cart = s.cartToken ? await getCart(s.store, st, s.cartToken) : null;
+  const cart = s.mode === "store" && s.cartToken ? await getCart(s.store, st, s.cartToken) : null;
+  const orderWa = whatsappDigits(contact.whatsapp);
+  const orderUrl = orderWa ? `https://wa.me/${orderWa}?text=${encodeURIComponent(`Olá, ${st.name}! Vi o catálogo e quero fazer um pedido.`)}` : null;
   const count = cart && cart.status === "open" ? (cart.itemsCount ?? 0) : 0;
   const company = await s.store.get("companies", st.companyId);
   const home = basePath || "/";
@@ -56,7 +59,7 @@ export default async function StoreLayout({ children, params }: { children: Reac
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800" style={{ ["--store-accent" as any]: s.accent, ["--store-on-accent" as any]: s.onAccent }}>
       {s.access === "preview" && (
         <div className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">
-          <Eye className="mr-1 inline size-4 align-text-bottom" aria-hidden /> Prévia da loja — ainda não publicada. Só quem abriu pelo ERP vê esta página; o checkout fica disponível depois da publicação.
+          <Eye className="mr-1 inline size-4 align-text-bottom" aria-hidden /> {s.mode === "catalog" ? "Prévia do catálogo — ainda não publicado. Só quem abriu pelo ERP vê esta página." : "Prévia da loja — ainda não publicada. Só quem abriu pelo ERP vê esta página; o checkout fica disponível depois da publicação."}
         </div>
       )}
       <header className="border-b border-slate-200 bg-white">
@@ -73,9 +76,17 @@ export default async function StoreLayout({ children, params }: { children: Reac
           </Link>
           <nav aria-label="Navegação da loja" className="flex items-center gap-2 sm:gap-4">
             <Link href={home} className="hidden text-sm font-semibold text-[var(--store-accent)] hover:underline sm:inline">Início</Link>
-            <Link href={`${basePath}/carrinho`} className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50" aria-label={`Carrinho com ${count} item(ns)`}>
-              <ShoppingCart className="size-4" aria-hidden /> Carrinho ({count})
-            </Link>
+            {s.mode === "catalog" ? (
+              orderUrl && (
+                <a href={orderUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50">
+                  <MessageCircle className="size-4" aria-hidden /> Pedir pelo WhatsApp
+                </a>
+              )
+            ) : (
+              <Link href={`${basePath}/carrinho`} className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50" aria-label={`Carrinho com ${count} item(ns)`}>
+                <ShoppingCart className="size-4" aria-hidden /> Carrinho ({count})
+              </Link>
+            )}
           </nav>
         </div>
       </header>

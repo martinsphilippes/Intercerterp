@@ -1,7 +1,7 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.7.4-proposta",
-  "status": "Propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
+  "catalogVersion": "2.8.0-proposta",
+  "status": "Proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
     "name": "ERP Intercert",
@@ -37,11 +37,11 @@
     "modules": 53,
     "submodules": 1020,
     "resources": 0,
-    "operational": 331,
-    "partial": 210,
+    "operational": 334,
+    "partial": 207,
     "external": 40,
     "future": 439,
-    "commercialUnits": 72,
+    "commercialUnits": 73,
     "aliases": 37,
     "audited": 1020
   },
@@ -65,6 +65,7 @@
       "contabil.entregas": "51.04",
       "ecommerce.banco": "36.17",
       "ecommerce.canais": "35.18",
+      "ecommerce.catalogo": "11.01",
       "ecommerce.loja": "12.01",
       "ecommerce.promocoes": "12.09",
       "estoque.gestao": "10.01",
@@ -235,6 +236,7 @@
           "retail"
         ],
         "units": [
+          "11.01",
           "12.01",
           "12.09",
           "35.18",
@@ -286,6 +288,7 @@
       "contabil.entregas": "51.04",
       "ecommerce.banco": "36.17",
       "ecommerce.canais": "35.18",
+      "ecommerce.catalogo": "11.01",
       "ecommerce.loja": "12.01",
       "ecommerce.promocoes": "12.09",
       "estoque.gestao": "10.01",
@@ -805,6 +808,7 @@
       "label": "Configurar a loja virtual (modelo, identidade, domínio, publicação, canais, pagamentos e frete)",
       "classification": "PERMISSAO",
       "units": [
+        "11.01",
         "12.01"
       ]
     },
@@ -813,6 +817,7 @@
       "label": "Editar o catálogo digital (produtos na vitrine, fotos, descrições e preço on-line)",
       "classification": "PERMISSAO",
       "units": [
+        "11.01",
         "12.01"
       ]
     },
@@ -11371,6 +11376,7 @@
       "aliases": [],
       "reuses": null,
       "v1Keys": [
+        "ecommerce.catalogo",
         "ecommerce.loja"
       ],
       "commercialUnit": null,
@@ -11408,28 +11414,41 @@
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "ecommerce.loja"
+        "ecommerce.catalogo"
       ],
-      "commercialUnit": null,
-      "includedIn": "12.01",
+      "commercialUnit": "11.01",
+      "includedIn": null,
       "dependencies": {
-        "required": [],
+        "required": [
+          "01.04"
+        ],
         "requiredAnyOf": [],
-        "optional": []
+        "optional": [
+          "10.01"
+        ]
       },
       "routes": [
         "/loja/[store]"
       ],
       "apis": [],
-      "permissions": [],
+      "permissions": [
+        "ecommerce.manage",
+        "ecommerce.catalog"
+      ],
       "evidence": [
         "src/app/loja/[store]/page.tsx:13",
-        "src/domain/ecommerce/catalog.ts:376"
+        "src/domain/ecommerce/catalog-mode.ts:20",
+        "src/app/loja/[store]/_lib.ts:46"
       ],
-      "notes": "Mesma vitrine da loja",
+      "notes": "Vitrine pública; sem a Loja virtual funciona só como catálogo (sem carrinho), com pedido pelo WhatsApp",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
-      "updatedAt": "2026-11-26"
+      "updatedAt": "2026-11-26",
+      "sellable": true,
+      "includedInParent": true,
+      "companyKinds": [
+        "retail"
+      ]
     },
     {
       "id": "c9ac06e2-c990-5c1e-a541-089935cb24a0",
@@ -11487,10 +11506,10 @@
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "ecommerce.loja"
+        "ecommerce.catalogo"
       ],
       "commercialUnit": null,
-      "includedIn": "12.01",
+      "includedIn": "11.01",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -11527,10 +11546,10 @@
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "ecommerce.loja"
+        "ecommerce.catalogo"
       ],
       "commercialUnit": null,
-      "includedIn": "12.01",
+      "includedIn": "11.01",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -11569,10 +11588,10 @@
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "ecommerce.loja"
+        "ecommerce.catalogo"
       ],
       "commercialUnit": null,
-      "includedIn": "12.01",
+      "includedIn": "11.01",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -11611,10 +11630,10 @@
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "ecommerce.loja"
+        "ecommerce.catalogo"
       ],
       "commercialUnit": null,
-      "includedIn": "12.01",
+      "includedIn": "11.01",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -11643,34 +11662,36 @@
       "description": "Compartilhamento por link",
       "parent": "11",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "ecommerce.loja"
+        "ecommerce.catalogo"
       ],
       "commercialUnit": null,
-      "includedIn": "12.01",
+      "includedIn": "11.01",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
         "optional": []
       },
       "routes": [
+        "/loja/[store]/produto/[slug]",
         "/comercio-digital"
       ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/app/(app)/comercio-digital/page.tsx:138",
-        "src/domain/ecommerce/store.ts:569"
+        "src/components/ui/share-links.tsx:11",
+        "src/app/loja/[store]/produto/[slug]/page.tsx:101",
+        "src/app/(app)/comercio-digital/page.tsx:169"
       ],
-      "notes": "Endereço público; sem compartilhar",
+      "notes": "Compartilhar produto e loja (WhatsApp, compartilhamento do aparelho, copiar link)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -11836,19 +11857,19 @@
       "description": "Redirecionamento ao WhatsApp",
       "parent": "11",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "ecommerce.loja"
+        "ecommerce.catalogo"
       ],
       "commercialUnit": null,
-      "includedIn": "12.01",
+      "includedIn": "11.01",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -11858,9 +11879,10 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/app/loja/[store]/layout.tsx:88"
+        "src/app/loja/[store]/_components/whatsapp-order.tsx:21",
+        "src/domain/ecommerce/catalog-mode.ts:59"
       ],
-      "notes": "Só link Fale conosco wa.me",
+      "notes": "Pedido pelo WhatsApp com produto, variação, preço e link",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -12181,7 +12203,6 @@
       "v1Keys": [
         "ecommerce.loja",
         "ecommerce.promocoes",
-        "fiscal.nfe",
         "ecommerce.canais"
       ],
       "commercialUnit": null,
@@ -12226,7 +12247,8 @@
       "dependencies": {
         "required": [
           "01.04",
-          "04.01"
+          "04.01",
+          "11.01"
         ],
         "requiredAnyOf": [],
         "optional": []
@@ -12763,10 +12785,10 @@
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "fiscal.nfe"
+        "ecommerce.loja"
       ],
       "commercialUnit": null,
-      "includedIn": "04.01",
+      "includedIn": "12.01",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -15056,7 +15078,7 @@
         "produtos.kits"
       ],
       "commercialUnit": null,
-      "includedIn": "15.01",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -15068,7 +15090,7 @@
       "evidence": [
         "src/domain/product-components.ts:134"
       ],
-      "notes": "Ingrediente = componente com estoque comum produtos.kits · Ingredientes = matérias-primas",
+      "notes": "Ingrediente = componente com estoque comum produtos.kits · Ingredientes = matérias-primas · Fora de unidade comercial: alimentação (ficha técnica) fica para um adicional próprio; a composição segue no 15.01",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -15379,7 +15401,7 @@
         "produtos.balanca"
       ],
       "commercialUnit": null,
-      "includedIn": "46.01",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -15391,7 +15413,7 @@
       "evidence": [
         "src/domain/scale-barcode.ts:39"
       ],
-      "notes": "Balança etiquetadora genérica produtos.balanca · Buffet por peso usa o código de peso variável",
+      "notes": "Balança etiquetadora genérica produtos.balanca · Buffet por peso usa o código de peso variável · Fora de unidade comercial: balança de buffet fica para um adicional de alimentação; a etiquetadora segue no 46.01",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -15714,7 +15736,7 @@
         "cadastros.produtos"
       ],
       "commercialUnit": null,
-      "includedIn": "01.04",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -15726,7 +15748,7 @@
       "evidence": [
         "src/domain/products.ts:26"
       ],
-      "notes": "Sem tipo matéria-prima; só produto ou serviço cadastros.produtos",
+      "notes": "Sem tipo matéria-prima; só produto ou serviço cadastros.produtos · Fora de unidade comercial: matéria-prima é de indústria; o ERP não tem esse tipo de produto",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -15952,7 +15974,7 @@
         "produtos.kits"
       ],
       "commercialUnit": null,
-      "includedIn": "15.01",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -15964,7 +15986,7 @@
       "evidence": [
         "src/domain/product-components.ts:388"
       ],
-      "notes": "Só via montagem do composto produtos.kits",
+      "notes": "Só via montagem do composto produtos.kits · Fora de unidade comercial: produção (indústria); a montagem do composto segue no 15.01",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -16032,7 +16054,7 @@
         "produtos.kits"
       ],
       "commercialUnit": null,
-      "includedIn": "15.01",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -16044,7 +16066,7 @@
       "evidence": [
         "src/domain/product-components.ts:388"
       ],
-      "notes": "assembly_out na montagem; sem ordem de produção produtos.kits",
+      "notes": "assembly_out na montagem; sem ordem de produção produtos.kits · Fora de unidade comercial: produção (indústria); a montagem do composto segue no 15.01",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -16960,7 +16982,7 @@
         "produtos.kits"
       ],
       "commercialUnit": null,
-      "includedIn": "15.01",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -16972,7 +16994,7 @@
       "evidence": [
         "src/domain/product-components.ts:388"
       ],
-      "notes": "Montagem lança custo somado produtos.kits",
+      "notes": "Montagem lança custo somado produtos.kits · Fora de unidade comercial: produção (indústria); a montagem do composto segue no 15.01",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -16999,7 +17021,7 @@
         "produtos.kits"
       ],
       "commercialUnit": null,
-      "includedIn": "15.01",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -17011,7 +17033,7 @@
       "evidence": [
         "src/domain/product-components.ts:388"
       ],
-      "notes": "assembly_in do composto produtos.kits",
+      "notes": "assembly_in do composto produtos.kits · Fora de unidade comercial: produção (indústria); a montagem do composto segue no 15.01",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -17073,7 +17095,7 @@
         "produtos.kits"
       ],
       "commercialUnit": null,
-      "includedIn": "15.01",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -17085,7 +17107,7 @@
       "evidence": [
         "src/domain/product-components.ts:388"
       ],
-      "notes": "Montagem para estoque produtos.kits",
+      "notes": "Montagem para estoque produtos.kits · Fora de unidade comercial: produção (indústria); a montagem do composto segue no 15.01",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -20152,9 +20174,9 @@
       "description": "Tesouraria",
       "parent": "18",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -20170,13 +20192,17 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/financeiro/tesouraria"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/domain/finance.ts:737"
+        "src/domain/finance.ts:737",
+        "src/domain/finance-plus.ts:514",
+        "src/app/(app)/financeiro/tesouraria/page.tsx:27"
       ],
-      "notes": "Transferências e saldos entre contas financeiro.fluxo_caixa",
+      "notes": "Transferências, saldos entre contas e posição de hoje na tesouraria financeiro.fluxo_caixa",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -21606,11 +21632,11 @@
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "cadastros.clientes",
         "clientes.fidelidade",
         "produtos.promocoes",
         "ecommerce.promocoes",
         "rede.renovacoes",
+        "cadastros.clientes",
         "rede.financeiro",
         "rede.vouchers_cupons"
       ],
@@ -21643,16 +21669,16 @@
       "devStatus": "PARC",
       "devStatusLabel": "Implementado parcialmente",
       "availability": "indisponivel",
-      "commercialClass": "MODULO_COMERCIAL",
-      "technicalClass": "commercial",
+      "commercialClass": "ADD_ON",
+      "technicalClass": "addon",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "cadastros.clientes"
+        "clientes.fidelidade"
       ],
       "commercialUnit": null,
-      "includedIn": "01.02",
+      "includedIn": "20.03",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -21664,7 +21690,7 @@
       "evidence": [
         "src/domain/customers.ts:247"
       ],
-      "notes": "Ficha com compras, títulos, créditos e auditoria; sem registro de contatos cadastros.clientes",
+      "notes": "Ficha com compras, títulos, créditos e auditoria; sem registro de contatos clientes.fidelidade",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -21682,16 +21708,16 @@
       "devStatus": "PARC",
       "devStatusLabel": "Implementado parcialmente",
       "availability": "indisponivel",
-      "commercialClass": "MODULO_COMERCIAL",
-      "technicalClass": "commercial",
+      "commercialClass": "ADD_ON",
+      "technicalClass": "addon",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "cadastros.clientes"
+        "clientes.fidelidade"
       ],
       "commercialUnit": null,
-      "includedIn": "01.02",
+      "includedIn": "20.03",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -21703,7 +21729,7 @@
       "evidence": [
         "src/app/(app)/clientes/queries.ts:9"
       ],
-      "notes": "Só filtros; sem segmentos salvos cadastros.clientes",
+      "notes": "Só filtros; sem segmentos salvos clientes.fidelidade",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -21996,16 +22022,16 @@
       "devStatus": "PARC",
       "devStatusLabel": "Implementado parcialmente",
       "availability": "indisponivel",
-      "commercialClass": "MODULO_COMERCIAL",
-      "technicalClass": "commercial",
+      "commercialClass": "ADD_ON",
+      "technicalClass": "addon",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "cadastros.clientes"
+        "clientes.fidelidade"
       ],
       "commercialUnit": null,
-      "includedIn": "01.02",
+      "includedIn": "20.03",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -22017,7 +22043,7 @@
       "evidence": [
         "src/app/(app)/clientes/queries.ts:21"
       ],
-      "notes": "Nº de compras e última compra cadastros.clientes",
+      "notes": "Nº de compras e última compra clientes.fidelidade",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -22284,16 +22310,16 @@
       "devStatus": "PARC",
       "devStatusLabel": "Implementado parcialmente",
       "availability": "indisponivel",
-      "commercialClass": "MODULO_COMERCIAL",
-      "technicalClass": "commercial",
+      "commercialClass": "ADD_ON",
+      "technicalClass": "addon",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "cadastros.clientes"
+        "clientes.fidelidade"
       ],
       "commercialUnit": null,
-      "includedIn": "01.02",
+      "includedIn": "20.03",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -22305,7 +22331,7 @@
       "evidence": [
         "src/domain/customers.ts:268"
       ],
-      "notes": "Ticket médio e última compra cadastros.clientes",
+      "notes": "Ticket médio e última compra clientes.fidelidade",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -22492,7 +22518,7 @@
         "relatorios.curva_abc",
         "vendas.comissoes",
         "plataforma.administracao",
-        "cadastros.clientes",
+        "clientes.fidelidade",
         "compras.reposicao",
         "gestao.metas"
       ],
@@ -23338,16 +23364,16 @@
       "devStatus": "PARC",
       "devStatusLabel": "Implementado parcialmente",
       "availability": "indisponivel",
-      "commercialClass": "MODULO_COMERCIAL",
-      "technicalClass": "commercial",
+      "commercialClass": "ADD_ON",
+      "technicalClass": "addon",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "cadastros.clientes"
+        "clientes.fidelidade"
       ],
       "commercialUnit": null,
-      "includedIn": "01.02",
+      "includedIn": "20.03",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -23361,7 +23387,7 @@
       "evidence": [
         "src/app/(app)/clientes/page.tsx:75"
       ],
-      "notes": "Indicadores básicos de clientes cadastros.clientes",
+      "notes": "Indicadores básicos de clientes clientes.fidelidade",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -24736,7 +24762,7 @@
         "vendas.pdv"
       ],
       "commercialUnit": null,
-      "includedIn": "07.01",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -24748,7 +24774,7 @@
       "evidence": [
         "src/app/(app)/pdv/pagamento/payment-app.tsx:408"
       ],
-      "notes": "Maquininha avulsa com NSU manual vendas.pdv",
+      "notes": "Maquininha avulsa com NSU manual vendas.pdv · Fora de unidade comercial: smart POS depende de equipamento de terceiro (SDK); a maquininha avulsa com NSU segue no 07.01",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -32967,7 +32993,7 @@
         "vendas.pdv"
       ],
       "commercialUnit": null,
-      "includedIn": "07.01",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -32979,7 +33005,7 @@
       "evidence": [
         "src/app/(app)/pdv/pagamento/payment-app.tsx:408"
       ],
-      "notes": "PDV com NSU manual; cartão da loja simulado vendas.pdv",
+      "notes": "PDV com NSU manual; cartão da loja simulado vendas.pdv · Fora de unidade comercial: TEF depende de integração de terceiro; o cartão com NSU digitado segue no 07.01",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -34938,7 +34964,7 @@
         "compras.recebimento"
       ],
       "commercialUnit": null,
-      "includedIn": "05.06",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -34950,7 +34976,7 @@
       "evidence": [
         "src/domain/receipts.ts:35"
       ],
-      "notes": "conferência quantitativa; sem inspeção de qualidade compras.recebimento",
+      "notes": "conferência quantitativa; sem inspeção de qualidade compras.recebimento · Fora de unidade comercial: inspeção de qualidade é de indústria; a conferência de quantidade segue no 05.06",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -36050,7 +36076,7 @@
         "estoque.gestao"
       ],
       "commercialUnit": null,
-      "includedIn": "10.01",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -36062,7 +36088,7 @@
       "evidence": [
         "src/lib/db/schema.ts:324"
       ],
-      "notes": "depósitos por filial, não WMS estoque.gestao",
+      "notes": "depósitos por filial, não WMS estoque.gestao · Fora de unidade comercial: gestão de armazém completa (WMS) não é varejo; os depósitos da filial seguem no 10.01",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -39140,7 +39166,7 @@
         "produtos.kits"
       ],
       "commercialUnit": null,
-      "includedIn": "15.01",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -39152,7 +39178,7 @@
       "evidence": [
         "src/domain/product-components.ts:312"
       ],
-      "notes": "desmembramento com rateio de custo produtos.kits",
+      "notes": "desmembramento com rateio de custo produtos.kits · Fora de unidade comercial: alimentação (desmembramento) fica para um adicional próprio; a montagem segue no 15.01",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -39218,7 +39244,7 @@
         "estoque.gestao"
       ],
       "commercialUnit": null,
-      "includedIn": "10.01",
+      "includedIn": null,
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -39230,7 +39256,7 @@
       "evidence": [
         "src/domain/stock.ts:51"
       ],
-      "notes": "movimento perda/avaria sem análise estoque.gestao",
+      "notes": "movimento perda/avaria sem análise estoque.gestao · Fora de unidade comercial: alimentação (perdas) fica para um adicional próprio; perda e avaria seguem no 10.01",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"

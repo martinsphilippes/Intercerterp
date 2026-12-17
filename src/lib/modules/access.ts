@@ -20,6 +20,7 @@ export async function loadCompanyModules(store: Store, companyId: string): Promi
 
 const RANK: Record<AccessLevel, number> = { none: 0, read: 1, drain: 2, full: 3 };
 const minLevel = (a: AccessLevel, b: AccessLevel): AccessLevel => (RANK[a] <= RANK[b] ? a : b);
+const maxLevel = (a: AccessLevel, b: AccessLevel): AccessLevel => (RANK[a] >= RANK[b] ? a : b);
 
 /** Módulos efetivamente ligados (habilitado ou com desligamento agendado). */
 export function enabledSet(doc: CompanyModulesDoc | null): Set<string> {
@@ -56,6 +57,12 @@ export function enforcedLevelOf(doc: CompanyModulesDoc | null, key: string, kind
   if (def.parent && !seen.has(def.parent) && e?.state !== "draining") {
     seen.add(key);
     level = minLevel(level, enforcedLevelOf(doc, def.parent, kind, seen));
+  }
+  // incluído num módulo maior (ex.: Catálogo público na Loja virtual): vale o melhor nível entre o próprio e o dos que o incluem
+  for (const k of def.impliedBy ?? []) {
+    if (seen.has(k)) continue;
+    seen.add(key);
+    level = maxLevel(level, enforcedLevelOf(doc, k, kind, seen));
   }
   return level;
 }

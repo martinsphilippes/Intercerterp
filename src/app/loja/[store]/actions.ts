@@ -38,6 +38,7 @@ async function open(ref: string, opts: { checkout?: boolean } = {}) {
   const s = await loadStore(ref);
   if (!s || s.access === "closed") throw new BusinessError("Loja não encontrada.", "not_found");
   if (s.access === "paused") throw new BusinessError("A loja está em pausa no momento.", "store_paused");
+  if (s.mode === "catalog") throw new BusinessError("Esta vitrine é só catálogo: faça o pedido pelo WhatsApp da loja.", "catalog_only");
   if (opts.checkout && s.access !== "open") throw new BusinessError("Prévia da loja: o checkout fica disponível depois da publicação.", "preview");
   return s;
 }

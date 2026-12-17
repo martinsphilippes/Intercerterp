@@ -1398,3 +1398,15 @@ cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/f
   financiamento (grupo Financiamento e principal de empréstimo); juros no operacional; transferências fora.
 - **Tesouraria**: posição de hoje = saldo das contas − vencidos a pagar (é dinheiro que vai sair); a projeção parte
   dela. Vencidos a receber ficam fora da posição e aparecem à parte.
+
+## 62. Catálogo público (11.01) e Loja virtual [Decisão do titular, 17/12/2026]
+
+- A Loja virtual (12.01) inclui o Catálogo público (11.01). No catálogo v2 a 12.01 exige a 11.01; no ERP a chave
+  `ecommerce.loja` implica `ecommerce.catalogo` (campo `impliedBy`): o Catálogo vale como ligado no mesmo nível da Loja,
+  sem registro próprio. Assim nenhuma empresa que já tem a Loja perde a vitrine nem precisa de ação.
+- Modo da vitrine: Loja ligada → loja com carrinho (como sempre); sem a Loja ligada e com o Catálogo ligado → só
+  catálogo; Loja em conclusão ou consulta sem o Catálogo → em pausa (como antes); nenhum dos dois → fora do ar.
+- No modo catálogo o pedido é feito pelo WhatsApp da loja (obrigatório para publicar); não há carrinho, checkout,
+  pagamento, frete nem NF-e. Pedidos antigos da Loja continuam acompanháveis pelo link do pedido.
+- Item "fora de unidade" (sem-unidade.tsv) continua no catálogo com as chaves v1 de origem, mas sem "incluído em":
+  não é licenciado por nenhuma unidade.

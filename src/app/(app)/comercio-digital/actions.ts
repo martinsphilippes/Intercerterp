@@ -42,6 +42,8 @@ import type { DeliveryMode } from "@/domain/ecommerce/common";
 import type { TemplateKey } from "@/domain/ecommerce/templates";
 
 const BASE = "/comercio-digital";
+/** Ações da vitrine (modelo, identidade, páginas, catálogo, publicação): valem com a Loja virtual OU só com o Catálogo público (11.01). */
+const VITRINE = ["ecommerce.loja", "ecommerce.catalogo"];
 const opts = (...paths: string[]) => ({ module: "sales" as const, revalidate: [BASE, ...paths.map((p) => `${BASE}${p}`)] });
 const guard = (s: SessionInfo) => requireFeature(s, "comercioDigital");
 /** A ação exige a mesma operação que a tela que a oferece (inventário multiempresa D3). */
@@ -54,7 +56,7 @@ const percentBps = (v: string | null) => (v ? Math.round(Number(v.replace(",", "
 // ───────────────────────────── Loja (Telas 49–51)
 
 export async function createStoreAction(fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "createStoreAction", ...opts() }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "createStoreAction", ...opts() }, async (s) => {
     await guard(s);
     await createStore(s.ctx, { name: fopt(fd, "name"), fulfillmentBranchId: fopt(fd, "branchId") });
     return { ok: true as const, message: "Loja virtual criada em rascunho. Escolha o modelo e personalize.", redirect: `${BASE}/modelos` };
@@ -62,7 +64,7 @@ export async function createStoreAction(fd: FormData) {
 }
 
 export async function applyTemplateAction(key: TemplateKey, _fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "applyTemplateAction", ...opts("/modelos", "/editor") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "applyTemplateAction", ...opts("/modelos", "/editor") }, async (s) => {
     await guard(s);
     await applyTemplate(s.ctx, key);
     return { ok: true as const, message: "Modelo aplicado ao rascunho. Siga para o editor para personalizar.", redirect: `${BASE}/editor` };
@@ -70,7 +72,7 @@ export async function applyTemplateAction(key: TemplateKey, _fd: FormData) {
 }
 
 export async function saveIdentityAction(fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "saveIdentityAction", ...opts("/editor", "/modelos") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "saveIdentityAction", ...opts("/editor", "/modelos") }, async (s) => {
     await guard(s);
     const accent = fstr(fd, "accentCustom") || fstr(fd, "accentColor");
     await saveIdentity(s.ctx, {
@@ -90,7 +92,7 @@ export async function saveIdentityAction(fd: FormData) {
 }
 
 export async function uploadThemeImageAction(which: "logo" | "hero", fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "uploadThemeImageAction", ...opts("/editor") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "uploadThemeImageAction", ...opts("/editor") }, async (s) => {
     await guard(s);
     const file = fd.get("file");
     if (!(file instanceof File) || !file.size) throw new BusinessError("Escolha a imagem.");
@@ -101,7 +103,7 @@ export async function uploadThemeImageAction(which: "logo" | "hero", fd: FormDat
 }
 
 export async function removeThemeImageAction(which: "logo" | "hero", _fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "removeThemeImageAction", ...opts("/editor") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "removeThemeImageAction", ...opts("/editor") }, async (s) => {
     await guard(s);
     await setThemeImage(s.ctx, which, null);
     return { ok: true as const, message: "Imagem removida da loja." };
@@ -109,7 +111,7 @@ export async function removeThemeImageAction(which: "logo" | "hero", _fd: FormDa
 }
 
 export async function saveLegalContactAction(fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "saveLegalContactAction", ...opts("/editor") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "saveLegalContactAction", ...opts("/editor") }, async (s) => {
     await guard(s);
     await saveLegalContact(
       s.ctx,
@@ -121,7 +123,7 @@ export async function saveLegalContactAction(fd: FormData) {
 }
 
 export async function savePagesAction(fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "savePagesAction", ...opts("/editor") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "savePagesAction", ...opts("/editor") }, async (s) => {
     await guard(s);
     await savePages(s.ctx, { about: fstr(fd, "about"), exchanges: fstr(fd, "exchanges"), shipping: fstr(fd, "shipping"), privacy: fstr(fd, "privacy"), terms: fstr(fd, "terms") });
     return { ok: true as const, message: "Páginas da loja salvas." };
@@ -129,7 +131,7 @@ export async function savePagesAction(fd: FormData) {
 }
 
 export async function restoreDefaultPagesAction(_fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "restoreDefaultPagesAction", ...opts("/editor") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "restoreDefaultPagesAction", ...opts("/editor") }, async (s) => {
     await guard(s);
     const st = await requireStore(s.ctx);
     await savePages(s.ctx, defaultPages(st.name, legalOf(st)));
@@ -178,7 +180,7 @@ export async function removeDomainAction(id: string, fd: FormData) {
 }
 
 export async function publishStoreAction(_fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "publishStoreAction", ...opts("/editor") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "publishStoreAction", ...opts("/editor") }, async (s) => {
     await guard(s);
     await publishStore(s.ctx);
     return { ok: true as const, message: "Loja publicada: a vitrine já recebe pedidos." };
@@ -186,7 +188,7 @@ export async function publishStoreAction(_fd: FormData) {
 }
 
 export async function pauseStoreAction(fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "pauseStoreAction", ...opts("/editor") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "pauseStoreAction", ...opts("/editor") }, async (s) => {
     await guard(s);
     await pauseStore(s.ctx, fstr(fd, "reason"));
     return { ok: true as const, message: "Loja pausada: a vitrine mostra o aviso de pausa; pedidos em andamento continuam." };
@@ -196,7 +198,7 @@ export async function pauseStoreAction(fd: FormData) {
 // ───────────────────────────── Catálogo (Tela 52)
 
 export async function addToCatalogAction(fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "addToCatalogAction", ...opts("/catalogo") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "addToCatalogAction", ...opts("/catalogo") }, async (s) => {
     await guard(s);
     const n = await addToCatalog(s.ctx, ids(fd));
     return { ok: true as const, message: n ? `${n} produto(s) incluído(s) no catálogo digital (fora da vitrine até publicar).` : "Os produtos selecionados já estavam no catálogo." };
@@ -204,7 +206,7 @@ export async function addToCatalogAction(fd: FormData) {
 }
 
 export async function setPresenceAction(published: boolean, fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "setPresenceAction", ...opts("/catalogo") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "setPresenceAction", ...opts("/catalogo") }, async (s) => {
     await guard(s);
     const list = ids(fd);
     if (!list.length) throw new BusinessError("Selecione ao menos um produto.");
@@ -214,7 +216,7 @@ export async function setPresenceAction(published: boolean, fd: FormData) {
 }
 
 export async function validateSelectionAction(fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "validateSelectionAction", ...opts("/catalogo", "/monitor") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "validateSelectionAction", ...opts("/catalogo", "/monitor") }, async (s) => {
     await guard(s);
     const list = ids(fd);
     if (!list.length) throw new BusinessError("Selecione os produtos a validar.");
@@ -226,7 +228,7 @@ export async function validateSelectionAction(fd: FormData) {
 }
 
 export async function saveListingAction(productId: string, fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "saveListingAction", ...opts("/catalogo") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "saveListingAction", ...opts("/catalogo") }, async (s) => {
     await guard(s);
     const num = (k: string) => (fopt(fd, k) ? Math.round(Number(fstr(fd, k).replace(",", "."))) : null);
     await saveListing(s.ctx, productId, {
@@ -251,7 +253,7 @@ export async function saveListingAction(productId: string, fd: FormData) {
 }
 
 export async function uploadListingImageAction(productId: string, fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "uploadListingImageAction", ...opts("/catalogo") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "uploadListingImageAction", ...opts("/catalogo") }, async (s) => {
     await guard(s);
     const st = await requireStore(s.ctx);
     const l = await listingOf(s.ctx.store, st.id, productId);
@@ -267,7 +269,7 @@ export async function uploadListingImageAction(productId: string, fd: FormData) 
 }
 
 export async function removeListingImageAction(productId: string, fileId: string, _fd: FormData) {
-  return runAction({ entitlement: "ecommerce.loja", action: "removeListingImageAction", ...opts("/catalogo") }, async (s) => {
+  return runAction({ entitlement: VITRINE, action: "removeListingImageAction", ...opts("/catalogo") }, async (s) => {
     await guard(s);
     const st = await requireStore(s.ctx);
     const l = await listingOf(s.ctx.store, st.id, productId);

@@ -169,7 +169,7 @@
 18.33	NAO	-	Inexistente
 18.34	NAO	-	Cheque só como ocorrência no CNAB
 18.35	NAO	-	Inexistente
-18.36	PARC	src/domain/finance.ts:737	Transferências e saldos entre contas financeiro.fluxo_caixa
+18.36	OP	src/domain/finance.ts:737; src/domain/finance-plus.ts:514; src/app/(app)/financeiro/tesouraria/page.tsx:27	Transferências, saldos entre contas e posição de hoje na tesouraria financeiro.fluxo_caixa
 18.37	OP	src/domain/finance-reports.ts:73	Fluxo realizado e visão competência financeiro.relatorios
 18.38	PARC	(app)/relatorios/financeiros/page.tsx:86	DRE por filial; sem unidade de negócio financeiro.relatorios
 18.39	NAO	-	Inexistente

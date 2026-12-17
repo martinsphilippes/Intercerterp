@@ -28,7 +28,7 @@ export function validateCatalog(mods: ModuleDef[]): GraphIssue[] {
     byKey.set(m.key, m);
   }
   for (const m of mods) {
-    for (const r of [...directEdges(m), ...(m.optionalIntegrations ?? []).map((i) => i.module)]) {
+    for (const r of [...directEdges(m), ...(m.optionalIntegrations ?? []).map((i) => i.module), ...(m.impliedBy ?? [])]) {
       if (!byKey.has(r)) issues.push({ module: m.key, kind: "unknown_ref", detail: `Referência a módulo inexistente: ${r}` });
     }
     for (const c of m.components ?? []) {

@@ -589,3 +589,23 @@ produto, 11/12, "Arquivos no banco exigem o armazenamento Postgres" — investig
   financiamento, sem alterar dado.
 - Tesouraria: vencidos a pagar entram na posição de hoje; vencidos a receber à parte.
 - Testes: `tests/etapa4-correcoes.test.ts`. Catálogo: sem mudança (versão e conteúdo iguais).
+
+## Etapa 5 — catálogo 2.8.0-proposta (17/12/2026)
+
+- **11.01 Catálogo público** vira unidade própria, vendável e de varejo (chave v1 nova `ecommerce.catalogo`), exige o
+  01.04 (opcional 10.01), entra na área `comercio_digital` (menu do ERP e `translations.provisioningModules`).
+- Vitrine **só catálogo** (11.01 sem a 12.01): sem carrinho nem checkout (as rotas respondem "não encontrado" e as
+  ações recusam com `catalog_only`); botão **Pedir pelo WhatsApp** (11.12, OP) com produto, variação, código,
+  quantidade, preço e link; **Compartilhar** (11.07, OP) no produto e na Central (WhatsApp, compartilhamento do
+  aparelho, copiar link). Publicar exige WhatsApp, mas não recebimentos, entrega nem NF-e.
+- **12.01 exige 11.01** no catálogo v2. No ERP a Loja **inclui** o Catálogo (`impliedBy`): quem já tem a 12.01 continua
+  com a vitrine no modo loja, sem registro novo, sem ação manual e sem recusa de retrato que traga só a 12.01.
+- Telas da vitrine (Central, modelos, editor, catálogo, ver loja, `/loja`) ganharam o segundo dono; pedidos,
+  pagamentos, frete, expedição e monitor continuam só da Loja. Nenhuma tela perdeu dono.
+- Reorganização aprovada na etapa 4: 12.14 → 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 → 20.03; 14 itens fora de
+  unidade (`docs/MODULE_CATALOG/sem-unidade.tsv`, com as chaves v1 mantidas só como rastreabilidade); 18.36 → OP;
+  rotas e permissões do 18.03 e 18.18 oficiais.
+- Catálogo: 72 → 73 unidades, 62 → 63 vendáveis; 0 itens novos, 33 alterados, 0 removidos.
+- Pendente (fora desta etapa): o perfil precisa da área Vendas para abrir as telas do comércio digital; empresa com
+  contrato só de comércio digital depende do administrador até essa regra mudar.
+- Testes: `tests/etapa5-catalogo.test.ts`.

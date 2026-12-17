@@ -49,7 +49,7 @@ export const CONTRACT_MODULE_V1_KEYS: Record<string, string[]> = {
   ],
   fiscal: ["fiscal.nfce", "fiscal.nfe", "fiscal.nfse", "fiscal.livro_entradas", "fiscal.sped", "fiscal.sintegra", "fiscal.tributacao_avancada", "fiscal.reforma_tributaria", "fiscal.mdfe"],
   relatorios: ["relatorios.gerenciais", "relatorios.curva_abc", "gestao.metas"],
-  comercio_digital: ["ecommerce.loja", "ecommerce.promocoes", "ecommerce.banco", "ecommerce.canais", "ecommerce.marketplaces"],
+  comercio_digital: ["ecommerce.catalogo", "ecommerce.loja", "ecommerce.promocoes", "ecommerce.banco", "ecommerce.canais", "ecommerce.marketplaces"],
   gestao_contabil: ["contabil.carteira", "contabil.entregas", "contabil.certificados"],
   rede_certificacao: ["rede.parceiro", "rede.vendas", "rede.vouchers_cupons", "rede.renovacoes", "rede.financeiro"],
 };

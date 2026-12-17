@@ -4,7 +4,7 @@ import { cartView } from "@/domain/ecommerce/cart";
 import { ProductArt } from "../_components/art";
 import { CouponBox, DeliveryChoice, QtyStepper, ZipBox } from "../_components/cart-controls";
 import { applyCouponAction, removeCouponAction, selectDeliveryAction, setQtyAction, setZipAction } from "../actions";
-import { money, requireStore } from "../_lib";
+import { money, requireCheckoutStore } from "../_lib";
 
 export const metadata = { title: "Carrinho", robots: { index: false } };
 
@@ -12,7 +12,7 @@ export const metadata = { title: "Carrinho", robots: { index: false } };
 export default async function CartPage({ params }: { params: Promise<{ store: string }> }) {
   const { store: raw } = await params;
   const ref = decodeURIComponent(raw);
-  const s = await requireStore(ref);
+  const s = await requireCheckoutStore(ref);
   const { st, basePath } = s;
   const view = s.cartToken ? await cartView(s.store, st, s.cartToken) : null;
   const lines = view?.cart.status === "open" ? view.lines : [];
