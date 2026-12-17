@@ -587,6 +587,7 @@
           "produtos.kits",
           "vendas.pdv",
           "vendas.documentos",
+          "ecommerce.catalogo",
           "ecommerce.loja",
           "estoque.gestao",
           "compras.reposicao",
@@ -1475,6 +1476,73 @@
         "afterOff": "read_history",
         "obligations": [
           "Fechamentos de comissão já feitos ficam em consulta."
+        ]
+      },
+      "notes": null
+    },
+    {
+      "key": "ecommerce.catalogo",
+      "name": "Catálogo público (vitrine sem carrinho)",
+      "description": "Vitrine pública dos produtos do ERP (modelos, identidade, categorias, preço de/por e disponibilidade) sem carrinho nem checkout: o cliente compartilha o produto e faz o pedido pelo WhatsApp da loja.",
+      "family": "comercio_digital",
+      "version": "1.0.0",
+      "classification": "commercial",
+      "availability": "available",
+      "existing": "exists",
+      "companyKinds": [
+        "retail"
+      ],
+      "parent": null,
+      "dependencies": {
+        "required": [
+          "cadastros.produtos"
+        ],
+        "requiredAnyOf": [],
+        "transitive": [
+          "cadastros.produtos"
+        ],
+        "technicalComponents": [
+          "tec.estoque",
+          "tec.precos"
+        ],
+        "dependents": []
+      },
+      "optionalIntegrations": [
+        {
+          "module": "estoque.gestao",
+          "effect": "Disponibilidade na vitrine pelo saldo do estoque"
+        }
+      ],
+      "configurationPrerequisites": [
+        {
+          "key": "store.published",
+          "description": "Vitrine criada, com dados legais, WhatsApp para pedidos e publicada"
+        }
+      ],
+      "surfaces": {
+        "routes": [
+          "/comercio-digital",
+          "/comercio-digital/modelos",
+          "/comercio-digital/editor",
+          "/comercio-digital/catalogo",
+          "/comercio-digital/ver-loja"
+        ],
+        "publicRoutes": [
+          "/loja"
+        ],
+        "features": [
+          "comercioDigital"
+        ],
+        "permissions": [
+          "ecommerce.manage",
+          "ecommerce.catalog"
+        ]
+      },
+      "deactivation": {
+        "mode": "immediate",
+        "afterOff": "read_history",
+        "obligations": [
+          "A vitrine sai do ar na hora (a menos que a empresa tenha a Loja virtual, que já inclui o catálogo). Produtos, fotos e textos da vitrine ficam preservados."
         ]
       },
       "notes": null
@@ -4953,6 +5021,7 @@
       "label": "Configurar a loja virtual (modelo, identidade, domínio, publicação, canais, pagamentos e frete)",
       "classification": "permission",
       "governedBy": [
+        "ecommerce.catalogo",
         "ecommerce.loja"
       ]
     },
@@ -4961,6 +5030,7 @@
       "label": "Editar o catálogo digital (produtos na vitrine, fotos, descrições e preço on-line)",
       "classification": "permission",
       "governedBy": [
+        "ecommerce.catalogo",
         "ecommerce.loja"
       ]
     },

@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/money";
 import { formatDoc, onlyDigits } from "@/lib/core/text";
 import { randomToken, slugify, storeOfCompany, type DeliveryMode, type PayMethod, type StoreStatus } from "./common";
 import { TEMPLATES, safeAccent, templateOf, type TemplateKey } from "./templates";
+import { storefrontMode, whatsappDigits, type StorefrontMode } from "./catalog-mode";
 
 /**
  * Loja virtual da empresa (Telas 49–51): uma por empresa. Configuração guardada em blocos (identidade, seções,
@@ -515,8 +516,22 @@ export interface ReadinessItem {
   href: string;
 }
 
+/**
+ * Modo da vitrine da empresa (unidade 11.01): "store" com a Loja virtual (como sempre foi), "catalog" com só o Catálogo
+ * público, null sem nenhum dos dois. Empresa sem controle de módulos (modo legado) continua no modo loja.
+ */
+export async function storeModeOf(store: Store, companyId: string): Promise<{ mode: StorefrontMode; level: "none" | "read" | "drain" | "full" } | null> {
+  const { decide, loadCompanyModules } = await import("@/lib/modules/access");
+  const company = await unscoped(store).get("companies", companyId);
+  const kind = (company?.kind ?? "retail") as "retail";
+  const doc = await loadCompanyModules(store, companyId);
+  return storefrontMode(decide(doc, "ecommerce.loja", kind).level, decide(doc, "ecommerce.catalogo", kind).level);
+}
+
 /** O que falta para publicar (Tela 49 "Preparar para vender" e Tela 51 "requisitos de publicação"). */
 export async function readiness(ctx: Ctx, st: Doc): Promise<ReadinessItem[]> {
+  // só catálogo (11.01 sem a Loja virtual): sem recebimentos, entrega nem NF-e — o pedido vai pelo WhatsApp da loja
+  if ((await storeModeOf(ctx.store, ctx.companyId))?.mode === "catalog") return catalogReadiness(ctx, st);
   const theme = themeOf(st);
   const legal = legalOf(st);
   const pages = pagesOf(st);
@@ -540,6 +555,23 @@ export async function readiness(ctx: Ctx, st: Doc): Promise<ReadinessItem[]> {
     { key: "pages", label: "Termos, privacidade e trocas", ok: [pages.terms, pages.privacy, pages.exchanges].every((p) => p.trim().length >= 40), blocking: true, detail: "páginas obrigatórias para vender pela internet", href: "/comercio-digital/editor?aba=paginas" },
     { key: "fiscal", label: "Nota fiscal da venda on-line (NF-e)", ok: Boolean(fiscal), blocking: false, detail: fiscal ? "configuração fiscal da filial encontrada" : "sem configuração fiscal da filial: os pedidos não poderão ser faturados", href: "/fiscal/configuracoes" },
     { key: "domain", label: "Domínio próprio", ok: Boolean(activeDomain), blocking: false, detail: activeDomain ? activeDomain.domain : "opcional — a loja já funciona no endereço do ERP (/loja/" + st.slug + ")", href: "/comercio-digital/editor?aba=dominio" },
+  ];
+}
+
+async function catalogReadiness(ctx: Ctx, st: Doc): Promise<ReadinessItem[]> {
+  const theme = themeOf(st);
+  const legal = legalOf(st);
+  const pages = pagesOf(st);
+  const contact = contactOf(st);
+  const listings = await listAll(ctx.store, "store_products", { filters: [["eq", "storeId", st.id]] });
+  const published = listings.filter((l) => l.published);
+  const visible = published.filter((l) => !(l.issues ?? []).some((i: { blocking?: boolean }) => i.blocking));
+  return [
+    { key: "identity", label: "Escolher e personalizar a vitrine", ok: Boolean(theme.title && st.template), blocking: true, detail: `Modelo ${templateOf(st.template).name} · ${theme.title}`, href: "/comercio-digital/editor" },
+    { key: "catalog", label: "Selecionar produtos para a vitrine", ok: visible.length > 0, blocking: true, detail: `${visible.length} produto(s) na vitrine de ${published.length} publicado(s)`, href: "/comercio-digital/catalogo" },
+    { key: "whatsapp", label: "WhatsApp para receber os pedidos", ok: Boolean(whatsappDigits(contact.whatsapp)), blocking: true, detail: contact.whatsapp ? `Pedidos pelo WhatsApp ${contact.whatsapp}` : "informe o WhatsApp da loja: é por ele que o cliente faz o pedido", href: "/comercio-digital/editor?aba=dados" },
+    { key: "legal", label: "Dados do fornecedor no rodapé", ok: Boolean(legal.companyName && legal.cnpj && legal.address && (legal.email || legal.phone)), blocking: true, detail: legal.cnpj ? `${legal.companyName} · ${legal.cnpj}` : "razão social, CNPJ, endereço e contato", href: "/comercio-digital/editor?aba=dados" },
+    { key: "pages", label: "Termos, privacidade e trocas", ok: [pages.terms, pages.privacy, pages.exchanges].every((p) => p.trim().length >= 40), blocking: true, detail: "páginas da vitrine", href: "/comercio-digital/editor?aba=paginas" },
   ];
 }
 

@@ -1,10 +1,10 @@
-# Catálogo de módulos v2 (2.7.4-proposta)
+# Catálogo de módulos v2 (2.8.0-proposta)
 
-> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
+> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
 
 | Módulos | Submódulos | Recursos | Operacionais | Parciais | Dependentes de integração | Futuros | Unidades comerciais | Aliases |
 |---|---|---|---|---|---|---|---|---|
-| 53 | 1020 | 0 | 331 | 210 | 40 | 439 | 72 | 37 |
+| 53 | 1020 | 0 | 334 | 207 | 40 | 439 | 73 | 37 |
 
 Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (integração) · COMP (compartilhado) · PERM (permissão) · FUT (futuro). Unidade: **U** = vendida por si; → código = incluída em; ≡ código = alias de.
 
@@ -300,18 +300,18 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 
 | Código | Submódulo / recurso | Slug | Status | Classe | Unidade | Dependências | Chave v1 | Evidência / observação |
 |---|---|---|---|---|---|---|---|---|
-| 11.01 | Catálogo público | `catalogo.catalogo_publico` | OP | MOD | → 12.01 |  | `ecommerce.loja` | `src/app/loja/[store]/page.tsx:13` `src/domain/ecommerce/catalog.ts:376` — Mesma vitrine da loja |
+| 11.01 | Catálogo público | `catalogo.catalogo_publico` | OP | MOD | **U** | 01.04 | `ecommerce.catalogo` | `src/app/loja/[store]/page.tsx:13` `src/domain/ecommerce/catalog-mode.ts:20` — Vitrine pública; sem a Loja virtual funciona só como catálogo (sem carrinho), com pedido pelo WhatsApp |
 | 11.02 | Catálogo privado | `catalogo.catalogo_privado` | NAO | FUT |  |  |  | `src/domain/ecommerce/storefront.ts:35` — Só prévia interna por token |
-| 11.03 | Personalização visual | `catalogo.personalizacao_visual` | OP | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/templates.ts:22` `src/domain/ecommerce/store.ts:370` — Modelos, cor, logo, hero |
-| 11.04 | Exibição de preços | `catalogo.exibicao_precos` | OP | MOD | → 12.01 |  | `ecommerce.loja` | `src/app/loja/[store]/page.tsx:152` `src/domain/ecommerce/catalog.ts:89` — Preço de/por |
-| 11.05 | Exibição de disponibilidade | `catalogo.exibicao_disponibilidade` | OP | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/catalog.ts:102` `src/app/loja/[store]/page.tsx:155` — Indisponível pelo saldo |
-| 11.06 | Categorias de produtos | `catalogo.categorias_produtos` | OP | MOD | → 12.01 |  | `ecommerce.loja` | `src/app/loja/[store]/page.tsx:94` — Navegação por categoria |
-| 11.07 | Compartilhamento por link | `catalogo.compartilhamento_link` | PARC | MOD | → 12.01 |  | `ecommerce.loja` | `src/app/(app)/comercio-digital/page.tsx:138` `src/domain/ecommerce/store.ts:569` — Endereço público; sem compartilhar |
+| 11.03 | Personalização visual | `catalogo.personalizacao_visual` | OP | MOD | → 11.01 |  | `ecommerce.catalogo` | `src/domain/ecommerce/templates.ts:22` `src/domain/ecommerce/store.ts:370` — Modelos, cor, logo, hero |
+| 11.04 | Exibição de preços | `catalogo.exibicao_precos` | OP | MOD | → 11.01 |  | `ecommerce.catalogo` | `src/app/loja/[store]/page.tsx:152` `src/domain/ecommerce/catalog.ts:89` — Preço de/por |
+| 11.05 | Exibição de disponibilidade | `catalogo.exibicao_disponibilidade` | OP | MOD | → 11.01 |  | `ecommerce.catalogo` | `src/domain/ecommerce/catalog.ts:102` `src/app/loja/[store]/page.tsx:155` — Indisponível pelo saldo |
+| 11.06 | Categorias de produtos | `catalogo.categorias_produtos` | OP | MOD | → 11.01 |  | `ecommerce.catalogo` | `src/app/loja/[store]/page.tsx:94` — Navegação por categoria |
+| 11.07 | Compartilhamento por link | `catalogo.compartilhamento_link` | OP | MOD | → 11.01 |  | `ecommerce.catalogo` | `src/components/ui/share-links.tsx:11` `src/app/loja/[store]/produto/[slug]/page.tsx:101` — Compartilhar produto e loja (WhatsApp, compartilhamento do aparelho, copiar link) |
 | 11.08 | Compartilhamento por QR Code | `catalogo.compartilhamento_qr_code` | NAO | FUT |  |  |  | Sem QR do catálogo |
 | 11.09 | Sacola de compras | `catalogo.sacola_compras` | OP | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/cart.ts:56` `src/app/loja/[store]/carrinho/page.tsx` — Carrinho |
 | 11.10 | Solicitação de orçamento | `catalogo.solicitacao_orcamento` | NAO | FUT |  |  |  | Sem pedido de orçamento na vitrine |
 | 11.11 | Realização de pedidos | `catalogo.realizacao_pedidos` | OP | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/checkout.ts:137` — Pedido on-line com reserva |
-| 11.12 | Redirecionamento ao WhatsApp | `catalogo.redirecionamento_whatsapp` | PARC | MOD | → 12.01 |  | `ecommerce.loja` | `src/app/loja/[store]/layout.tsx:88` — Só link Fale conosco wa.me |
+| 11.12 | Redirecionamento ao WhatsApp | `catalogo.redirecionamento_whatsapp` | OP | MOD | → 11.01 |  | `ecommerce.catalogo` | `src/app/loja/[store]/_components/whatsapp-order.tsx:21` `src/domain/ecommerce/catalog-mode.ts:59` — Pedido pelo WhatsApp com produto, variação, preço e link |
 | 11.13 | Catálogo B2B | `catalogo.catalogo_b2b` | NAO | FUT |  |  |  | `src/domain/ecommerce/fiscal.ts:37` — Sem catálogo B2B |
 | 11.14 | Preços personalizados | `catalogo.precos_personalizados` | NAO | FUT |  |  |  | `src/domain/ecommerce/catalog.ts:89` — Preço único da loja |
 | 11.15 | Múltiplos catálogos | `catalogo.multiplos_catalogos` | NAO | FUT |  |  |  | `src/lib/db/schema.ts:1277` — Uma loja por empresa |
@@ -325,7 +325,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 
 | Código | Submódulo / recurso | Slug | Status | Classe | Unidade | Dependências | Chave v1 | Evidência / observação |
 |---|---|---|---|---|---|---|---|---|
-| 12.01 | Loja virtual | `ecommerce.loja_virtual` | OP | MOD | **U** | 01.04, 04.01 | `ecommerce.loja` | `src/app/loja/[store]/page.tsx` `src/domain/ecommerce/store.ts:271` — Vitrine publicada/pausada |
+| 12.01 | Loja virtual | `ecommerce.loja_virtual` | OP | MOD | **U** | 01.04, 04.01, 11.01 | `ecommerce.loja` | `src/app/loja/[store]/page.tsx` `src/domain/ecommerce/store.ts:271` — Vitrine publicada/pausada |
 | 12.02 | Personalização da loja | `ecommerce.personalizacao_loja` | OP | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/store.ts:346` `src/app/(app)/comercio-digital/editor/page.tsx` — Modelos, identidade, páginas |
 | 12.03 | Cadastro online de clientes | `ecommerce.cadastro_online_clientes` | PARC | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/checkout.ts:102` — Cliente criado no checkout; sem login |
 | 12.04 | Carrinho de compras | `ecommerce.carrinho_compras` | OP | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/cart.ts:18` — Carrinho com cupom e frete |
@@ -338,7 +338,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 12.11 | Gestão de pedidos online | `ecommerce.gestao_pedidos_online` | OP | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/orders.ts:304` `src/app/(app)/comercio-digital/pedidos/[id]/page.tsx` — Cancelar, separar, despachar, devolver |
 | 12.12 | Sincronização de estoque | `ecommerce.sincronizacao_estoque` | OP | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/catalog.ts:102` — Saldo do ERP em tempo real |
 | 12.13 | Sincronização de preços | `ecommerce.sincronizacao_precos` | OP | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/catalog.ts:89` — Preço da tabela ou override |
-| 12.14 | Faturamento de pedidos online | `ecommerce.faturamento_pedidos_online` | EXT | MOD | → 04.01 |  | `fiscal.nfe` | `src/domain/ecommerce/fiscal.ts:12` — NF-e do pedido pelo motor fiscal (Focus ou simulação) |
+| 12.14 | Faturamento de pedidos online | `ecommerce.faturamento_pedidos_online` | EXT | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/fiscal.ts:12` — NF-e do pedido pelo motor fiscal (Focus ou simulação) |
 | 12.15 | Retirada na loja | `ecommerce.retirada_loja` | OP | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/shipping.ts:88` `src/domain/ecommerce/orders.ts:439` — Retirada por filial com código |
 | 12.16 | Entrega em domicílio | `ecommerce.entrega_domicilio` | PARC | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/store.ts:94` `src/domain/ecommerce/providers.ts:290` — Entrega própria; transportadora simulada |
 | 12.17 | Agendamento de entrega | `ecommerce.agendamento_entrega` | NAO | FUT |  |  |  | Sem agendamento de entrega |
@@ -407,7 +407,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 14.17 | Taxa de serviço | `food.taxa_servico` | NAO | FUT |  |  |  | Inexistente |
 | 14.18 | Fechamento de mesa | `food.fechamento_mesa` | NAO | FUT |  |  |  | Inexistente |
 | 14.19 | Ficha técnica de alimentos | `food.ficha_tecnica_alimentos` | PARC | ADD | ≡ 15.03 |  | `produtos.kits` | `src/domain/product-components.ts:245` — Composição genérica sem rendimento produtos.kits · Ficha técnica de alimentos = ficha técnica (composição) |
-| 14.20 | Controle de ingredientes | `food.controle_ingredientes` | PARC | ADD | → 15.01 |  | `produtos.kits` | `src/domain/product-components.ts:134` — Ingrediente = componente com estoque comum produtos.kits · Ingredientes = matérias-primas |
+| 14.20 | Controle de ingredientes | `food.controle_ingredientes` | PARC | ADD |  |  | `produtos.kits` | `src/domain/product-components.ts:134` — Ingrediente = componente com estoque comum produtos.kits · Ingredientes = matérias-primas · Fora de unidade comercial: alimentação (ficha técnica) fica para um adicional próprio; a composição segue no 15.01 |
 | 14.21 | Baixa automática de ingredientes | `food.baixa_automatica_ingredientes` | PARC | ADD | ≡ 15.09 |  | `produtos.kits` | `src/domain/sales.ts:827` — Venda de kit baixa componentes produtos.kits · Baixa automática de ingredientes = baixa de componentes na venda |
 | 14.22 | Integração com plataformas de delivery | `food.integracao_plataformas_delivery` | NAO | FUT |  |  |  | Sem iFood ou similares |
 | 14.23 | Painel de retirada | `food.painel_retirada` | NAO | FUT |  |  |  | Só status ready_for_pickup, sem painel |
@@ -416,7 +416,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 14.26 | Reservas de mesas | `food.reservas_mesas` | NAO | FUT |  |  |  | Inexistente |
 | 14.27 | Fila de espera | `food.fila_espera` | NAO | FUT |  |  |  | Inexistente |
 | 14.28 | Rodízio | `food.rodizio` | NAO | FUT |  |  |  | Inexistente |
-| 14.29 | Buffet por peso | `food.buffet_peso` | PARC | ADD | → 46.01 |  | `produtos.balanca` | `src/domain/scale-barcode.ts:39` — Balança etiquetadora genérica produtos.balanca · Buffet por peso usa o código de peso variável |
+| 14.29 | Buffet por peso | `food.buffet_peso` | PARC | ADD |  |  | `produtos.balanca` | `src/domain/scale-barcode.ts:39` — Balança etiquetadora genérica produtos.balanca · Buffet por peso usa o código de peso variável · Fora de unidade comercial: balança de buffet fica para um adicional de alimentação; a etiquetadora segue no 46.01 |
 | 14.30 | Buffet por pessoa | `food.buffet_pessoa` | NAO | FUT |  |  |  | Inexistente |
 | 14.31 | Autoatendimento por totem | `food.autoatendimento_totem` | NAO | FUT |  |  |  | Inexistente |
 | 14.32 | Controle de disponibilidade do cardápio | `food.controle_disponibilidade_cardapio` | NAO | FUT |  |  |  | Inexistente |
@@ -429,15 +429,15 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | Código | Submódulo / recurso | Slug | Status | Classe | Unidade | Dependências | Chave v1 | Evidência / observação |
 |---|---|---|---|---|---|---|---|---|
 | 15.01 | Composição de produtos | `composicao.composicao_produtos` | OP | ADD | **U** | 01.04 | `produtos.kits` | `src/domain/product-components.ts:217` — Kit e composto, até 20 componentes produtos.kits |
-| 15.02 | Cadastro de matérias-primas | `composicao.cadastro_materias_primas` | PARC | MOD | → 01.04 |  | `cadastros.produtos` | `src/domain/products.ts:26` — Sem tipo matéria-prima; só produto ou serviço cadastros.produtos |
+| 15.02 | Cadastro de matérias-primas | `composicao.cadastro_materias_primas` | PARC | MOD |  |  | `cadastros.produtos` | `src/domain/products.ts:26` — Sem tipo matéria-prima; só produto ou serviço cadastros.produtos · Fora de unidade comercial: matéria-prima é de indústria; o ERP não tem esse tipo de produto |
 | 15.03 | Ficha técnica | `composicao.ficha_tecnica` | PARC | ADD | → 15.01 |  | `produtos.kits` | `src/lib/db/schema.ts:241` — product_components: qtd e notas, sem processo produtos.kits |
 | 15.04 | Composição multinível | `composicao.composicao_multinivel` | PARC | ADD | → 15.01 |  | `produtos.kits` | `src/domain/product-components.ts:265` — Composto pode conter composto; kit não produtos.kits |
 | 15.05 | Custo da composição | `composicao.custo_composicao` | OP | ADD | → 15.01 |  | `produtos.kits` | `src/app/(app)/produtos/[id]/page.tsx:468` — Custo somado dos componentes produtos.kits |
 | 15.06 | Montagem de kits | `composicao.montagem_kits` | OP | ADD | → 15.01 |  | `produtos.kits` | `src/domain/product-components.ts:388` — runAssembly, /estoque/montagem produtos.kits |
 | 15.07 | Desmontagem de kits | `composicao.desmontagem_kits` | OP | ADD | → 15.01 |  | `produtos.kits` | `src/domain/product-components.ts:313` — Desmembramento rateia o custo produtos.kits |
-| 15.08 | Transformação de matérias-primas | `composicao.transformacao_materias_primas` | PARC | ADD | → 15.01 |  | `produtos.kits` | `src/domain/product-components.ts:388` — Só via montagem do composto produtos.kits |
+| 15.08 | Transformação de matérias-primas | `composicao.transformacao_materias_primas` | PARC | ADD |  |  | `produtos.kits` | `src/domain/product-components.ts:388` — Só via montagem do composto produtos.kits · Fora de unidade comercial: produção (indústria); a montagem do composto segue no 15.01 |
 | 15.09 | Baixa de componentes na venda | `composicao.baixa_componentes_venda` | OP | ADD | → 15.01 |  | `produtos.kits` | `src/domain/sales.ts:827` — Kit baixa componentes; cancelamento estorna produtos.kits |
-| 15.10 | Baixa de componentes na produção | `composicao.baixa_componentes_producao` | PARC | ADD | → 15.01 |  | `produtos.kits` | `src/domain/product-components.ts:388` — assembly_out na montagem; sem ordem de produção produtos.kits |
+| 15.10 | Baixa de componentes na produção | `composicao.baixa_componentes_producao` | PARC | ADD |  |  | `produtos.kits` | `src/domain/product-components.ts:388` — assembly_out na montagem; sem ordem de produção produtos.kits · Fora de unidade comercial: produção (indústria); a montagem do composto segue no 15.01 |
 | 15.11 | Controle de rendimento | `composicao.controle_rendimento` | NAO | FUT |  |  |  | Inexistente |
 | 15.12 | Controle de desperdício | `composicao.controle_desperdicio` | NAO | FUT |  |  |  | Inexistente |
 | 15.13 | Conversão de unidades | `composicao.conversao_unidades` | PARC | MOD | → 01.04 |  | `cadastros.produtos` | `src/domain/products.ts:936` — unit_conversions só no produto/compra cadastros.produtos |
@@ -467,10 +467,10 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 16.12 | Perdas produtivas | `pcp.perdas_produtivas` | NAO | FUT |  |  |  | Inexistente (sem ordem de produção, MRP ou apontamento) |
 | 16.13 | Controle de qualidade | `pcp.controle_qualidade` | NAO | FUT |  |  |  | Inexistente (sem ordem de produção, MRP ou apontamento) |
 | 16.14 | Rastreabilidade produtiva | `pcp.rastreabilidade_produtiva` | NAO | FUT |  |  |  | Só lotes de estoque, não produção · Rastreabilidade produtiva usa a rastreabilidade de estoque |
-| 16.15 | Custo de produção | `pcp.custo_producao` | PARC | ADD | → 15.01 |  | `produtos.kits` | `src/domain/product-components.ts:388` — Montagem lança custo somado produtos.kits |
-| 16.16 | Entrada de produto acabado | `pcp.entrada_produto_acabado` | PARC | ADD | → 15.01 |  | `produtos.kits` | `src/domain/product-components.ts:388` — assembly_in do composto produtos.kits |
+| 16.15 | Custo de produção | `pcp.custo_producao` | PARC | ADD |  |  | `produtos.kits` | `src/domain/product-components.ts:388` — Montagem lança custo somado produtos.kits · Fora de unidade comercial: produção (indústria); a montagem do composto segue no 15.01 |
+| 16.16 | Entrada de produto acabado | `pcp.entrada_produto_acabado` | PARC | ADD |  |  | `produtos.kits` | `src/domain/product-components.ts:388` — assembly_in do composto produtos.kits · Fora de unidade comercial: produção (indústria); a montagem do composto segue no 15.01 |
 | 16.17 | Produção sob encomenda | `pcp.producao_sob_encomenda` | NAO | FUT |  |  |  | Inexistente (sem ordem de produção, MRP ou apontamento) |
-| 16.18 | Produção para estoque | `pcp.producao_estoque` | PARC | ADD | → 15.01 |  | `produtos.kits` | `src/domain/product-components.ts:388` — Montagem para estoque produtos.kits |
+| 16.18 | Produção para estoque | `pcp.producao_estoque` | PARC | ADD |  |  | `produtos.kits` | `src/domain/product-components.ts:388` — Montagem para estoque produtos.kits · Fora de unidade comercial: produção (indústria); a montagem do composto segue no 15.01 |
 | 16.19 | Indicadores de produtividade | `pcp.indicadores_produtividade` | NAO | FUT |  |  |  | Inexistente (sem ordem de produção, MRP ou apontamento) |
 | 16.20 | Centros de trabalho | `pcp.centros_trabalho` | NAO | FUT |  |  |  | Inexistente (sem ordem de produção, MRP ou apontamento) |
 | 16.21 | Roteiro de fabricação | `pcp.roteiro_fabricacao` | NAO | FUT |  |  |  | Inexistente (sem ordem de produção, MRP ou apontamento) |
@@ -558,7 +558,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 18.33 | Antecipação de recebíveis | `financeiro.antecipacao_recebiveis` | NAO | FUT |  |  |  | Inexistente |
 | 18.34 | Controle de cheques | `financeiro.controle_cheques` | NAO | FUT |  |  |  | Cheque só como ocorrência no CNAB |
 | 18.35 | Gestão de cartões corporativos | `financeiro.gestao_cartoes_corporativos` | NAO | FUT |  |  |  | Inexistente |
-| 18.36 | Tesouraria | `financeiro.tesouraria` | PARC | MOD | → 18.03 |  | `financeiro.fluxo_caixa` | `src/domain/finance.ts:737` — Transferências e saldos entre contas financeiro.fluxo_caixa |
+| 18.36 | Tesouraria | `financeiro.tesouraria` | OP | MOD | → 18.03 |  | `financeiro.fluxo_caixa` | `src/domain/finance.ts:737` `src/domain/finance-plus.ts:514` — Transferências, saldos entre contas e posição de hoje na tesouraria financeiro.fluxo_caixa |
 | 18.37 | Regime de caixa e competência | `financeiro.regime_caixa_competencia` | OP | MOD | → 18.18 |  | `financeiro.relatorios` | `src/domain/finance-reports.ts:73` — Fluxo realizado e visão competência financeiro.relatorios |
 | 18.38 | Resultado por unidade de negócio | `financeiro.resultado_unidade_negocio` | PARC | MOD | → 18.18 |  | `financeiro.relatorios` | `src/app/(app)/relatorios/financeiros/page.tsx:86` — DRE por filial; sem unidade de negócio financeiro.relatorios |
 | 18.39 | Gestão de moedas e câmbio | `financeiro.gestao_moedas_cambio` | NAO | FUT |  |  |  | Inexistente |
@@ -604,8 +604,8 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 
 | Código | Submódulo / recurso | Slug | Status | Classe | Unidade | Dependências | Chave v1 | Evidência / observação |
 |---|---|---|---|---|---|---|---|---|
-| 20.01 | Histórico de relacionamento | `crm.historico_relacionamento` | PARC | MOD | → 01.02 |  | `cadastros.clientes` | `src/domain/customers.ts:247` — Ficha com compras, títulos, créditos e auditoria; sem registro de contatos cadastros.clientes |
-| 20.02 | Segmentação de clientes | `crm.segmentacao_clientes` | PARC | MOD | → 01.02 |  | `cadastros.clientes` | `src/app/(app)/clientes/queries.ts:9` — Só filtros; sem segmentos salvos cadastros.clientes |
+| 20.01 | Histórico de relacionamento | `crm.historico_relacionamento` | PARC | ADD | → 20.03 |  | `clientes.fidelidade` | `src/domain/customers.ts:247` — Ficha com compras, títulos, créditos e auditoria; sem registro de contatos clientes.fidelidade |
+| 20.02 | Segmentação de clientes | `crm.segmentacao_clientes` | PARC | ADD | → 20.03 |  | `clientes.fidelidade` | `src/app/(app)/clientes/queries.ts:9` — Só filtros; sem segmentos salvos clientes.fidelidade |
 | 20.03 | Programa de fidelidade | `crm.programa_fidelidade` | OP | ADD | **U** | 01.02, 07.01 | `clientes.fidelidade` | `src/domain/loyalty.ts:10` — Pontos por venda, resgate no PDV, validade, estorno clientes.fidelidade |
 | 20.04 | Pontuação | `crm.pontuacao` | OP | ADD | → 20.03 |  | `clientes.fidelidade` | `src/domain/loyalty.ts:59` — Pontos por R$ e extrato clientes.fidelidade |
 | 20.05 | Cashback | `crm.cashback` | NAO | FUT |  |  |  | Sem cashback |
@@ -613,7 +613,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 20.07 | Campanhas promocionais | `crm.campanhas_promocionais` | PARC | ADD | → 25.01 |  | `produtos.promocoes` | `src/domain/promotions.ts:78` — Promoções de PDV e cupons; sem campanha de CRM produtos.promocoes |
 | 20.08 | Recuperação de clientes inativos | `crm.recuperacao_clientes_inativos` | NAO | FUT |  |  |  | `src/app/(app)/clientes/queries.ts:48` — Só filtro comprou em 90 dias |
 | 20.09 | Recuperação de carrinhos abandonados | `crm.recuperacao_carrinhos_abandonados` | PARC | ADD | ≡ 12.23 |  | `ecommerce.promocoes` | `src/domain/ecommerce/promotions.ts:123` — Carrinhos parados; mensagem só rascunho ecommerce.promocoes · Recuperação de carrinho é uma só |
-| 20.10 | Frequência de compras | `crm.frequencia_compras` | PARC | MOD | → 01.02 |  | `cadastros.clientes` | `src/app/(app)/clientes/queries.ts:21` — Nº de compras e última compra cadastros.clientes |
+| 20.10 | Frequência de compras | `crm.frequencia_compras` | PARC | ADD | → 20.03 |  | `clientes.fidelidade` | `src/app/(app)/clientes/queries.ts:21` — Nº de compras e última compra clientes.fidelidade |
 | 20.11 | Funil comercial | `crm.funil_comercial` | NAO | FUT |  |  |  | Sem funil comercial |
 | 20.12 | Gestão de oportunidades | `crm.gestao_oportunidades` | NAO | FUT |  |  |  | Sem oportunidades |
 | 20.13 | Cadastro de leads | `crm.cadastro_leads` | NAO | FUT |  |  |  | Sem leads |
@@ -621,7 +621,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 20.15 | Follow-up | `crm.follow_up` | PARC | ADD | → 52.06 |  | `rede.renovacoes` | `src/domain/network/renewals.ts:108` — Só contatos de renovação da rede rede.renovacoes |
 | 20.16 | Pesquisa de satisfação | `crm.pesquisa_satisfacao` | NAO | FUT |  |  |  | Sem pesquisa de satisfação |
 | 20.17 | Gestão de reclamações | `crm.gestao_reclamacoes` | NAO | FUT |  |  |  | Sem reclamações de cliente |
-| 20.18 | Perfil de consumo | `crm.perfil_consumo` | PARC | MOD | → 01.02 |  | `cadastros.clientes` | `src/domain/customers.ts:268` — Ticket médio e última compra cadastros.clientes |
+| 20.18 | Perfil de consumo | `crm.perfil_consumo` | PARC | ADD | → 20.03 |  | `clientes.fidelidade` | `src/domain/customers.ts:268` — Ticket médio e última compra clientes.fidelidade |
 | 20.19 | Aniversariantes | `crm.aniversariantes` | OP | MOD | → 01.02 |  | `cadastros.clientes` | `src/app/(app)/clientes/queries.ts:79` — Aniversariantes dos próximos 7 dias cadastros.clientes |
 | 20.20 | Indicação de clientes | `crm.indicacao_clientes` | PARC | ADD | → 52.07 |  | `rede.financeiro` | `src/domain/network/billing-plan.ts:48` — Só indicação de contador na rede rede.financeiro |
 | 20.21 | Clube de benefícios | `crm.clube_beneficios` | NAO | FUT |  |  |  | Sem clube de benefícios |
@@ -652,7 +652,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 21.19 | Análise de ticket médio | `bi.analise_ticket_medio` | OP | CORE |  |  | `plataforma.painel` | `src/app/(app)/dashboard/page.tsx` — Ticket médio com comparativo plataforma.painel |
 | 21.20 | Análise de rentabilidade | `bi.analise_rentabilidade` | OP | MOD | → 18.18 |  | `financeiro.relatorios` | `src/domain/finance-reports.ts:113` — DRE com CMV financeiro.relatorios |
 | 21.21 | Análise de sazonalidade | `bi.analise_sazonalidade` | NAO | FUT |  |  |  | Sem sazonalidade |
-| 21.22 | Análise de clientes | `bi.analise_clientes` | PARC | MOD | → 01.02 |  | `cadastros.clientes` | `src/app/(app)/clientes/page.tsx:75` — Indicadores básicos de clientes cadastros.clientes |
+| 21.22 | Análise de clientes | `bi.analise_clientes` | PARC | ADD | → 20.03 |  | `clientes.fidelidade` | `src/app/(app)/clientes/page.tsx:75` — Indicadores básicos de clientes clientes.fidelidade |
 | 21.23 | Projeção de demanda | `bi.projecao_demanda` | PARC | MOD | → 05.08 |  | `compras.reposicao` | `src/domain/replenishment.ts:21` — Consumo médio, sem previsão compras.reposicao |
 | 21.24 | Projeção de vendas | `bi.projecao_vendas` | PARC | MOD | → 06.13 |  | `gestao.metas` | `src/domain/goals.ts:198` — Projeção de fim de mês das metas gestao.metas |
 | 21.25 | Dashboards personalizados | `bi.dashboards_personalizados` | NAO | FUT |  |  |  | Cartões fixos |
@@ -695,7 +695,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 23.04 | Balança eletrônica | `equipamentos.balanca_eletronica` | OP | ADD | ≡ 46.01 |  | `produtos.balanca` | `src/domain/scale.ts:277` — EAN 2 e carga Toledo/Filizola produtos.balanca · Balança eletrônica (dispositivo) = integração com balança |
 | 23.05 | Gaveta de dinheiro | `equipamentos.gaveta_dinheiro` | DEV | FUT |  |  |  | `src/app/(app)/administracao/terminais/terminal-form.tsx:70` — drawerOnCash salvo mas nunca usado |
 | 23.06 | Pin Pad | `equipamentos.pin_pad` | DEV | FUT |  |  |  | `src/domain/terminals.ts:30` — TEF por conector: só contrato e teste |
-| 23.07 | Smart POS | `equipamentos.smart_pos` | PARC | MOD | → 07.01 |  | `vendas.pdv` | `src/app/(app)/pdv/pagamento/payment-app.tsx:408` — Maquininha avulsa com NSU manual vendas.pdv |
+| 23.07 | Smart POS | `equipamentos.smart_pos` | PARC | MOD |  |  | `vendas.pdv` | `src/app/(app)/pdv/pagamento/payment-app.tsx:408` — Maquininha avulsa com NSU manual vendas.pdv · Fora de unidade comercial: smart POS depende de equipamento de terceiro (SDK); a maquininha avulsa com NSU segue no 07.01 |
 | 23.08 | Terminal de autoatendimento | `equipamentos.terminal_autoatendimento` | NAO | FUT |  |  |  | Sem totem |
 | 23.09 | Coletor de dados | `equipamentos.coletor_dados` | PARC | ADD | → 10.09 |  | `estoque.inventario` | `src/domain/count-scan.ts:33` — Bipagem na contagem estoque.inventario |
 | 23.10 | Display de atendimento | `equipamentos.display_atendimento` | NAO | FUT |  |  |  | Sem display |
@@ -967,7 +967,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 |---|---|---|---|---|---|---|---|---|
 | 36.01 | Gateway de pagamento | `pagamentos.gateway_pagamento` | EXT | INT | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/providers.ts:134` — Gateway Intercert não conectado; simulação ecommerce.loja · Gateway Intercert |
 | 36.02 | Link de pagamento | `pagamentos.link_pagamento` | PARC | ADD | → 48.06 |  | `contabil.certificados` | `src/domain/accounting/certificates.ts:80` — Só URL fixa da certificação e {link_pix} contabil.certificados |
-| 36.03 | Pagamento por cartão | `pagamentos.pagamento_cartao` | PARC | MOD | → 07.01 |  | `vendas.pdv` | `src/app/(app)/pdv/pagamento/payment-app.tsx:408` — PDV com NSU manual; cartão da loja simulado vendas.pdv |
+| 36.03 | Pagamento por cartão | `pagamentos.pagamento_cartao` | PARC | MOD |  |  | `vendas.pdv` | `src/app/(app)/pdv/pagamento/payment-app.tsx:408` — PDV com NSU manual; cartão da loja simulado vendas.pdv · Fora de unidade comercial: TEF depende de integração de terceiro; o cartão com NSU digitado segue no 07.01 |
 | 36.04 | Pagamento por PIX | `pagamentos.pagamento_pix` | EXT | INT |  |  | `tec.pagamentos` | `src/domain/payments/providers.ts:76` `src/lib/pix.ts` — Pix dinâmico Mercado Pago (sem credencial: simulação) e estático tec.pagamentos · Pix (Mercado Pago) |
 | 36.05 | Pagamento por boleto | `pagamentos.pagamento_boleto` | EXT | INT |  |  |  | `src/domain/ecommerce/providers.ts:90` — Boleto só simulado na loja |
 | 36.06 | Pagamento recorrente | `pagamentos.pagamento_recorrente` | NAO | FUT |  |  |  | Sem cobrança recorrente |
@@ -1031,7 +1031,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 
 | Código | Submódulo / recurso | Slug | Status | Classe | Unidade | Dependências | Chave v1 | Evidência / observação |
 |---|---|---|---|---|---|---|---|---|
-| 39.01 | Inspeção de recebimento | `qualidade.inspecao_recebimento` | PARC | MOD | → 05.06 |  | `compras.recebimento` | `src/domain/receipts.ts:35` — conferência quantitativa; sem inspeção de qualidade compras.recebimento |
+| 39.01 | Inspeção de recebimento | `qualidade.inspecao_recebimento` | PARC | MOD |  |  | `compras.recebimento` | `src/domain/receipts.ts:35` — conferência quantitativa; sem inspeção de qualidade compras.recebimento · Fora de unidade comercial: inspeção de qualidade é de indústria; a conferência de quantidade segue no 05.06 |
 | 39.02 | Inspeção de produção | `qualidade.inspecao_producao` | NAO | FUT |  |  |  | Inexistente (grep sem ocorrência) |
 | 39.03 | Inspeção de produto acabado | `qualidade.inspecao_produto_acabado` | NAO | FUT |  |  |  | Inexistente (grep sem ocorrência) |
 | 39.04 | Controle de não conformidades | `qualidade.controle_nao_conformidades` | NAO | FUT |  |  |  | Inexistente (grep sem ocorrência) |
@@ -1070,7 +1070,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 
 | Código | Submódulo / recurso | Slug | Status | Classe | Unidade | Dependências | Chave v1 | Evidência / observação |
 |---|---|---|---|---|---|---|---|---|
-| 41.01 | Gestão de armazéns | `wms.gestao_armazens` | PARC | MOD | → 10.01 |  | `estoque.gestao` | `src/lib/db/schema.ts:324` — depósitos por filial, não WMS estoque.gestao |
+| 41.01 | Gestão de armazéns | `wms.gestao_armazens` | PARC | MOD |  |  | `estoque.gestao` | `src/lib/db/schema.ts:324` — depósitos por filial, não WMS estoque.gestao · Fora de unidade comercial: gestão de armazém completa (WMS) não é varejo; os depósitos da filial seguem no 10.01 |
 | 41.02 | Mapeamento de endereços | `wms.mapeamento_enderecos` | PARC | MOD | → 10.01 |  | `estoque.gestao` | `src/lib/db/schema.ts:340` — campo texto location no saldo estoque.gestao |
 | 41.03 | Recebimento por doca | `wms.recebimento_doca` | NAO | FUT |  |  |  | Inexistente (grep sem ocorrência) |
 | 41.04 | Agendamento de docas | `wms.agendamento_docas` | NAO | FUT |  |  |  | Inexistente (grep sem ocorrência) |
@@ -1175,9 +1175,9 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 46.04 | Controle de hortifrúti | `supermercado.controle_hortifruti` | NAO | FUT |  |  |  | sem controle específico |
 | 46.05 | Controle de açougue | `supermercado.controle_acougue` | NAO | FUT |  |  |  | sem controle de açougue |
 | 46.06 | Controle de padaria | `supermercado.controle_padaria` | NAO | FUT |  |  |  | sem controle de padaria |
-| 46.07 | Transformação e desossa | `supermercado.transformacao_desossa` | PARC | ADD | → 15.01 |  | `produtos.kits` | `src/domain/product-components.ts:312` — desmembramento com rateio de custo produtos.kits |
+| 46.07 | Transformação e desossa | `supermercado.transformacao_desossa` | PARC | ADD |  |  | `produtos.kits` | `src/domain/product-components.ts:312` — desmembramento com rateio de custo produtos.kits · Fora de unidade comercial: alimentação (desmembramento) fica para um adicional próprio; a montagem segue no 15.01 |
 | 46.08 | Fracionamento de produtos | `supermercado.fracionamento_produtos` | PARC | MOD | → 01.04 |  | `cadastros.produtos` | `src/lib/db/schema.ts:262` — conversões e desmembramento cadastros.produtos |
-| 46.09 | Controle de perdas alimentares | `supermercado.controle_perdas_alimentares` | PARC | MOD | → 10.01 |  | `estoque.gestao` | `src/domain/stock.ts:51` — movimento perda/avaria sem análise estoque.gestao |
+| 46.09 | Controle de perdas alimentares | `supermercado.controle_perdas_alimentares` | PARC | MOD |  |  | `estoque.gestao` | `src/domain/stock.ts:51` — movimento perda/avaria sem análise estoque.gestao · Fora de unidade comercial: alimentação (perdas) fica para um adicional próprio; perda e avaria seguem no 10.01 |
 | 46.10 | Etiquetas de gôndola | `supermercado.etiquetas_gondola` | OP | ADD | ≡ 09.13 |  | `produtos.etiquetas` | `src/domain/labels.ts:18` — gôndola/adesiva/A4 produtos.etiquetas · Etiquetas de gôndola = etiquetas de produtos |
 | 46.11 | Consulta de preços em loja | `supermercado.consulta_precos_loja` | EXT | ADD | **U** | 01.04 | `vendas.consulta_precos` | `src/domain/price-check.ts` `src/app/consulta-precos/page.tsx` — Terminal de consulta pareado por código de uso único, mesmo preço do PDV; EXT até o teste num aparelho real (15/12/2026) |
 | 46.12 | Promoções de encarte | `supermercado.promocoes_encarte` | PARC | ADD | → 25.01 |  | `produtos.promocoes` | `src/lib/db/schema.ts:286` — promoções com vigência; sem encarte produtos.promocoes |

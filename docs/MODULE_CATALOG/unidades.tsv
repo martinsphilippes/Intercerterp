@@ -16,6 +16,7 @@ pdv.recebimento_crediario	07.27
 pdv.reserva_prevenda	06.09
 vendas.documentos	06.01
 vendas.comissoes	06.12
+ecommerce.catalogo	11.01
 ecommerce.loja	12.01
 ecommerce.promocoes	12.09
 ecommerce.banco	36.17

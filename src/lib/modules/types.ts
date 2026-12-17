@@ -93,6 +93,12 @@ export interface ModuleDef {
   requiresAny?: string[][];
   /** componentes técnicos compartilhados usados (não contratáveis) */
   components?: string[];
+  /**
+   * módulos que JÁ INCLUEM este (ex.: a Loja virtual inclui o Catálogo público): com qualquer um deles ligado, este vale
+   * como ligado no mesmo nível, sem registro próprio — quem já tinha o módulo maior não perde nada nem precisa de ação.
+   * No catálogo v2 vira dependência obrigatória do módulo maior (a unidade maior exige esta).
+   */
+  impliedBy?: string[];
   /** integrações opcionais: funcionam quando o outro módulo também está habilitado */
   optionalIntegrations?: { module: string; effect: string }[];
   /** pré-requisitos de configuração (o módulo fica "habilitado — configuração pendente" sem eles) */

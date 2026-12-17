@@ -53,18 +53,18 @@
 10.28	OP	src/domain/replenishment.ts:115	Sugestão e rascunho de pedido [compras.reposicao]
 10.29	OP	src/domain/lot-calc.ts:43; src/domain/stock.ts; tests/stock-analysis.test.ts	FEFO (padrão) ou FIFO por empresa, auditado [estoque.lotes]
 10.30	OP	src/domain/stock-analysis.ts; src/app/(app)/estoque/giro/page.tsx; src/domain/replenishment.ts:85	Disponível futuro por item (disponível + pedidos confirmados a receber), próxima chegada e data em que acaba [compras.reposicao]
-11.01	OP	src/app/loja/[store]/page.tsx:13; src/domain/ecommerce/catalog.ts:376	Mesma vitrine da loja [ecommerce.loja]
+11.01	OP	src/app/loja/[store]/page.tsx:13; src/domain/ecommerce/catalog-mode.ts:20; src/app/loja/[store]/_lib.ts:46	Vitrine pública; sem a Loja virtual funciona só como catálogo (sem carrinho), com pedido pelo WhatsApp [ecommerce.catalogo]
 11.02	NAO	src/domain/ecommerce/storefront.ts:35	Só prévia interna por token
-11.03	OP	src/domain/ecommerce/templates.ts:22; src/domain/ecommerce/store.ts:370	Modelos, cor, logo, hero [ecommerce.loja]
-11.04	OP	src/app/loja/[store]/page.tsx:152; src/domain/ecommerce/catalog.ts:89	Preço de/por [ecommerce.loja]
-11.05	OP	src/domain/ecommerce/catalog.ts:102; src/app/loja/[store]/page.tsx:155	Indisponível pelo saldo [ecommerce.loja]
-11.06	OP	src/app/loja/[store]/page.tsx:94	Navegação por categoria [ecommerce.loja]
-11.07	PARC	src/app/(app)/comercio-digital/page.tsx:138; src/domain/ecommerce/store.ts:569	Endereço público; sem compartilhar [ecommerce.loja]
+11.03	OP	src/domain/ecommerce/templates.ts:22; src/domain/ecommerce/store.ts:370	Modelos, cor, logo, hero [ecommerce.catalogo]
+11.04	OP	src/app/loja/[store]/page.tsx:152; src/domain/ecommerce/catalog.ts:89	Preço de/por [ecommerce.catalogo]
+11.05	OP	src/domain/ecommerce/catalog.ts:102; src/app/loja/[store]/page.tsx:155	Indisponível pelo saldo [ecommerce.catalogo]
+11.06	OP	src/app/loja/[store]/page.tsx:94	Navegação por categoria [ecommerce.catalogo]
+11.07	OP	src/components/ui/share-links.tsx:11; src/app/loja/[store]/produto/[slug]/page.tsx:101; src/app/(app)/comercio-digital/page.tsx:169	Compartilhar produto e loja (WhatsApp, compartilhamento do aparelho, copiar link) [ecommerce.catalogo]
 11.08	NAO	-	Sem QR do catálogo
 11.09	OP	src/domain/ecommerce/cart.ts:56; src/app/loja/[store]/carrinho/page.tsx	Carrinho [ecommerce.loja]
 11.10	NAO	-	Sem pedido de orçamento na vitrine
 11.11	OP	src/domain/ecommerce/checkout.ts:137	Pedido on-line com reserva [ecommerce.loja]
-11.12	PARC	src/app/loja/[store]/layout.tsx:88	Só link Fale conosco wa.me [ecommerce.loja]
+11.12	OP	src/app/loja/[store]/_components/whatsapp-order.tsx:21; src/domain/ecommerce/catalog-mode.ts:59	Pedido pelo WhatsApp com produto, variação, preço e link [ecommerce.catalogo]
 11.13	NAO	src/domain/ecommerce/fiscal.ts:37	Sem catálogo B2B
 11.14	NAO	src/domain/ecommerce/catalog.ts:89	Preço único da loja
 11.15	NAO	src/lib/db/schema.ts:1277	Uma loja por empresa
@@ -86,7 +86,7 @@
 12.11	OP	src/domain/ecommerce/orders.ts:304; src/app/(app)/comercio-digital/pedidos/[id]/page.tsx	Cancelar, separar, despachar, devolver [ecommerce.loja]
 12.12	OP	src/domain/ecommerce/catalog.ts:102	Saldo do ERP em tempo real [ecommerce.loja]
 12.13	OP	src/domain/ecommerce/catalog.ts:89	Preço da tabela ou override [ecommerce.loja]
-12.14	EXT	src/domain/ecommerce/fiscal.ts:12	NF-e do pedido pelo motor fiscal (Focus ou simulação) [fiscal.nfe]
+12.14	EXT	src/domain/ecommerce/fiscal.ts:12	NF-e do pedido pelo motor fiscal (Focus ou simulação) [ecommerce.loja]
 12.15	OP	src/domain/ecommerce/shipping.ts:88; src/domain/ecommerce/orders.ts:439	Retirada por filial com código [ecommerce.loja]
 12.16	PARC	src/domain/ecommerce/store.ts:94; src/domain/ecommerce/providers.ts:290	Entrega própria; transportadora simulada [ecommerce.loja]
 12.17	NAO	-	Sem agendamento de entrega

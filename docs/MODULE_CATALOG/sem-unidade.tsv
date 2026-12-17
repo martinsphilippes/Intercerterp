@@ -1,0 +1,16 @@
+# Itens fora de unidade comercial (decisão do titular, etapa 4 de 17/12/2026): continuam no catálogo, sem "incluído em".
+# As chaves v1 da nota ficam só como rastreabilidade. código	motivo
+15.02	matéria-prima é de indústria; o ERP não tem esse tipo de produto
+39.01	inspeção de qualidade é de indústria; a conferência de quantidade segue no 05.06
+23.07	smart POS depende de equipamento de terceiro (SDK); a maquininha avulsa com NSU segue no 07.01
+36.03	TEF depende de integração de terceiro; o cartão com NSU digitado segue no 07.01
+41.01	gestão de armazém completa (WMS) não é varejo; os depósitos da filial seguem no 10.01
+15.08	produção (indústria); a montagem do composto segue no 15.01
+15.10	produção (indústria); a montagem do composto segue no 15.01
+16.15	produção (indústria); a montagem do composto segue no 15.01
+16.16	produção (indústria); a montagem do composto segue no 15.01
+16.18	produção (indústria); a montagem do composto segue no 15.01
+14.29	balança de buffet fica para um adicional de alimentação; a etiquetadora segue no 46.01
+46.07	alimentação (desmembramento) fica para um adicional próprio; a montagem segue no 15.01
+46.09	alimentação (perdas) fica para um adicional próprio; perda e avaria seguem no 10.01
+14.20	alimentação (ficha técnica) fica para um adicional próprio; a composição segue no 15.01

@@ -10,12 +10,15 @@ import { cartCookieName, previewCookieName, resolveStore, storeAccess, type Stor
 import { themeOf } from "@/domain/ecommerce/store";
 import { onAccent } from "@/domain/ecommerce/templates";
 import { decide, loadCompanyModules } from "@/lib/modules/access";
+import { storefrontMode, type StorefrontMode } from "@/domain/ecommerce/catalog-mode";
 
 export interface StoreRequest {
   store: Store;
   st: Doc;
   basePath: string;
   viaDomain: boolean;
+  /** "store": loja com carrinho e checkout; "catalog": só catálogo, pedido pelo WhatsApp (11.01 sem a 12.01) */
+  mode: StorefrontMode;
   access: StoreAccess;
   cartToken: string | null;
   accent: string;
@@ -37,20 +40,31 @@ export const loadStore = cache(async (ref: string): Promise<StoreRequest | null>
   // nenhum carrinho ou pedido novo, mas o cliente continua acompanhando o pedido já feito
   const { applyDueTransitions } = await import("@/domain/licensing/due");
   await applyDueTransitions(store, r.st.companyId);
-  const level = decide(await loadCompanyModules(store, r.st.companyId), "ecommerce.loja", company.kind ?? "retail").level;
-  if (level === "none") return null;
+  // Catálogo público (11.01): sem a Loja virtual, a vitrine funciona só como catálogo (sem carrinho, pedido pelo
+  // WhatsApp). Com a Loja virtual, tudo como sempre foi — a Loja já inclui o catálogo.
+  const doc = await loadCompanyModules(store, r.st.companyId);
+  const sm = storefrontMode(decide(doc, "ecommerce.loja", company.kind ?? "retail").level, decide(doc, "ecommerce.catalogo", company.kind ?? "retail").level);
+  if (!sm) return null;
+  const { mode, level } = sm;
   const jar = await cookies();
   const baseAccess = storeAccess(r.st, jar.get(previewCookieName(r.st.id))?.value);
   const access: StoreAccess = level === "full" || baseAccess === "closed" ? baseAccess : "paused";
   const raw = jar.get(cartCookieName(r.st.id))?.value ?? null;
   const theme = themeOf(r.st);
-  return { store, st: r.st, basePath: r.basePath, viaDomain: r.viaDomain, access, cartToken: raw && /^[0-9a-f]{32}$/.test(raw) ? raw : null, accent: theme.accentColor, onAccent: onAccent(theme.accentColor) };
+  return { store, st: r.st, basePath: r.basePath, viaDomain: r.viaDomain, mode, access, cartToken: raw && /^[0-9a-f]{32}$/.test(raw) ? raw : null, accent: theme.accentColor, onAccent: onAccent(theme.accentColor) };
 });
 
 /** Exige loja visível (publicada, ou em prévia pelo ERP). Pausada só mostra o aviso da pausa (no layout). */
 export async function requireStore(ref: string): Promise<StoreRequest> {
   const s = await loadStore(ref);
   if (!s || s.access === "closed") notFound();
+  return s;
+}
+
+/** Carrinho e checkout só existem no modo loja: no modo catálogo o pedido vai pelo WhatsApp. */
+export async function requireCheckoutStore(ref: string): Promise<StoreRequest> {
+  const s = await requireStore(ref);
+  if (s.mode === "catalog") notFound();
   return s;
 }
 

@@ -12,7 +12,8 @@ import { Notice } from "@/components/ui/empty";
 import { canDo } from "@/lib/permissions";
 import { formatMoney } from "@/lib/money";
 import { STORE_STATUS_LABEL, type StoreStatus } from "@/domain/ecommerce/common";
-import { primaryDomainOf, readiness, themeOf } from "@/domain/ecommerce/store";
+import { primaryDomainOf, readiness, storeModeOf, storeUrl, themeOf } from "@/domain/ecommerce/store";
+import { ShareLinks } from "@/components/ui/share-links";
 import { templateOf } from "@/domain/ecommerce/templates";
 import { hasBlocking } from "@/domain/ecommerce/catalog";
 import { expirePendingOrders } from "@/domain/ecommerce/orders";
@@ -28,6 +29,13 @@ const STEPS: Array<{ n: number; title: string; hint: string; keys: string[]; hre
   { n: 2, title: "Habilitar os recebimentos", hint: "Gateway e Banco Intercert", keys: ["payments"], href: "/comercio-digital/pagamentos" },
   { n: 3, title: "Configurar entrega e retirada", hint: "Frete, etiquetas e rastreamento", keys: ["shipping"], href: "/comercio-digital/frete" },
   { n: 4, title: "Revisar o catálogo e publicar", hint: "Catálogo, preços e disponibilidade", keys: ["catalog"], href: "/comercio-digital/catalogo" },
+];
+
+/** Só catálogo (11.01 sem a Loja virtual): sem recebimentos nem entrega — o pedido vai pelo WhatsApp da loja. */
+const CATALOG_STEPS: typeof STEPS = [
+  { n: 1, title: "Escolher e personalizar a vitrine", hint: "Modelos, identidade, dados do fornecedor e páginas", keys: ["identity", "legal", "pages"], href: "/comercio-digital/modelos" },
+  { n: 2, title: "Informar o WhatsApp dos pedidos", hint: "O cliente faz o pedido pela conversa com a loja", keys: ["whatsapp"], href: "/comercio-digital/editor?aba=dados" },
+  { n: 3, title: "Revisar o catálogo e publicar", hint: "Produtos, preços e disponibilidade", keys: ["catalog"], href: "/comercio-digital/catalogo" },
 ];
 
 const STATUS_TONE: Record<StoreStatus, "warn" | "good" | "neutral"> = { draft: "warn", published: "good", paused: "neutral" };
@@ -73,14 +81,18 @@ export default async function Page() {
 
   await expirePendingOrders(s.ctx.store, s.ctx.companyId).catch(() => 0);
   const base = unscoped(s.ctx.store);
-  const [checks, listings, products, orders, domain, preview] = await Promise.all([
+  const [checks, listings, products, orders, domain, preview, sm] = await Promise.all([
     readiness(s.ctx, st),
     listAll(base, "store_products", { filters: [["eq", "storeId", st.id]] }),
     listAll(s.ctx.store, "products", { filters: [["eq", "companyId", s.ctx.companyId]] }),
     listAll(base, "online_orders", { filters: [["eq", "storeId", st.id]] }, 5000),
     primaryDomainOf(s.ctx.store, st.id),
     storePreviewProps(s.ctx.store, st),
+    storeModeOf(s.ctx.store, s.ctx.companyId),
   ]);
+  const catalogOnly = sm?.mode === "catalog";
+  const steps = catalogOnly ? CATALOG_STEPS : STEPS;
+  const publicHref = domain ? storeUrl(st, { primaryDomain: domain }) : `/loja/${st.slug}`;
   const integrations = await Promise.all((["store_gateway", "store_bank", "store_logistics", "store_domains"] as IntegrationKind[]).map(async (k) => ({ kind: k, integ: await getIntegration(s.ctx.store, s.ctx.companyId, null, k) })));
   const theme = themeOf(st);
   const tpl = templateOf(st.template);
@@ -107,13 +119,20 @@ export default async function Page() {
         }
       />
       <nav aria-label="Áreas do comércio digital" className="mb-4 flex flex-wrap gap-1 border-b border-slate-200 text-sm">
-        {[
-          ["/comercio-digital", "Visão geral"],
-          ["/comercio-digital/editor", "Minha loja"],
-          ["/comercio-digital/canais", "Canais de venda"],
-          ["/comercio-digital/pagamentos", "Banco e pagamentos"],
-          ["/comercio-digital/frete", "Logística"],
-        ].map(([href, label], i) => (
+        {(catalogOnly
+          ? [
+              ["/comercio-digital", "Visão geral"],
+              ["/comercio-digital/editor", "Minha vitrine"],
+              ["/comercio-digital/catalogo", "Catálogo"],
+            ]
+          : [
+              ["/comercio-digital", "Visão geral"],
+              ["/comercio-digital/editor", "Minha loja"],
+              ["/comercio-digital/canais", "Canais de venda"],
+              ["/comercio-digital/pagamentos", "Banco e pagamentos"],
+              ["/comercio-digital/frete", "Logística"],
+            ]
+        ).map(([href, label], i) => (
           <Link key={href} href={href} className={`-mb-px border-b-2 px-3 py-2 ${i === 0 ? "border-accent-500 font-semibold text-brand-800" : "border-transparent text-slate-600 hover:text-ink"}`} aria-current={i === 0 ? "page" : undefined}>
             {label}
           </Link>
@@ -123,9 +142,13 @@ export default async function Page() {
         <Stat label="Produtos no ERP" value={erpProducts} href="/produtos" />
         <Stat label="Itens na vitrine" value={sellable} href="/comercio-digital/catalogo" tone={sellable ? "good" : "warn"} />
         <Stat label="Filiais de estoque" value={activeBranches} />
-        <Stat label="Pedidos hoje" value={todayOrders.length} hint={formatMoney(todayOrders.reduce((a, o) => a + (o.total ?? 0), 0))} href="/comercio-digital/pedidos" />
-        <Stat label="A faturar" value={byStatus("paid").length} href="/comercio-digital/pedidos?status=paid" tone={byStatus("paid").length ? "warn" : "default"} />
-        <Stat label="A expedir / retirar" value={byStatus("invoiced").length + byStatus("ready_for_pickup").length} href="/comercio-digital/expedicao" />
+        {!catalogOnly && (
+          <>
+            <Stat label="Pedidos hoje" value={todayOrders.length} hint={formatMoney(todayOrders.reduce((a, o) => a + (o.total ?? 0), 0))} href="/comercio-digital/pedidos" />
+            <Stat label="A faturar" value={byStatus("paid").length} href="/comercio-digital/pedidos?status=paid" tone={byStatus("paid").length ? "warn" : "default"} />
+            <Stat label="A expedir / retirar" value={byStatus("invoiced").length + byStatus("ready_for_pickup").length} href="/comercio-digital/expedicao" />
+          </>
+        )}
       </section>
       <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <Card title="Sua loja própria" actions={<Badge tone={STATUS_TONE[status]}>{STORE_STATUS_LABEL[status]}</Badge>}>
@@ -140,7 +163,12 @@ export default async function Page() {
             </div>
             <StorePreview template={st.template} accent={theme.accentColor} storeName={st.name} title={theme.title} tagline={theme.tagline} compact {...preview} />
           </div>
-          <p className="mt-3 text-sm text-slate-600">Use os produtos e o estoque que você já administra no ERP. Personalize a vitrine para começar a vender on-line.</p>
+          <p className="mt-3 text-sm text-slate-600">{catalogOnly ? "Catálogo público com os produtos e o estoque do ERP, sem carrinho: o cliente compartilha o produto e faz o pedido pelo WhatsApp da loja." : "Use os produtos e o estoque que você já administra no ERP. Personalize a vitrine para começar a vender on-line."}</p>
+          {status === "published" && (
+            <div className="mt-3">
+              <ShareLinks href={publicHref} text={st.name} label="Compartilhar a loja" buttonClass={buttonClass("secondary", "sm")} />
+            </div>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
             {manage && (
               <Link href="/comercio-digital/modelos" className={buttonClass("accent")}>
@@ -154,7 +182,7 @@ export default async function Page() {
         </Card>
         <Card title="Preparar para vender">
           <ol className="space-y-3">
-            {STEPS.map((step) => {
+            {steps.map((step) => {
               const done = ok(step.keys);
               const missing = checks.filter((c) => step.keys.includes(c.key) && !c.ok);
               return (
@@ -182,11 +210,12 @@ export default async function Page() {
                 <Link href="/comercio-digital/editor?aba=publicacao" className="font-medium text-ink hover:text-brand-700 hover:underline">
                   Publicar a loja
                 </Link>
-                <p className="text-sm text-slate-500">{status === "published" ? "A vitrine está recebendo pedidos." : "Revise os requisitos e disponibilize a loja aos clientes."}</p>
+                <p className="text-sm text-slate-500">{status === "published" ? (catalogOnly ? "A vitrine está no ar: os pedidos chegam pelo WhatsApp." : "A vitrine está recebendo pedidos.") : "Revise os requisitos e disponibilize a loja aos clientes."}</p>
               </div>
             </li>
           </ol>
         </Card>
+        {!catalogOnly && (
         <Card title="Uma operação conectada" className="xl:col-span-2">
           <ul className="divide-y divide-slate-100">
             {[
@@ -213,6 +242,7 @@ export default async function Page() {
             ))}
           </div>
         </Card>
+        )}
       </div>
       <div className="mt-4">
         <Notice tone="sim" title="Serviços externos em simulação até a homologação">

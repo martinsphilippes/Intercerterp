@@ -244,6 +244,22 @@ export const MODULES_CATALOG: ModuleDef[] = [
 
   // ═══════════════════════════════ COMÉRCIO DIGITAL ═══════════════════════════════
   {
+    key: "ecommerce.catalogo", name: "Catálogo público (vitrine sem carrinho)", family: "comercio_digital", version: V, classification: "commercial", availability: "available", kinds: [...RETAIL],
+    description: "Vitrine pública dos produtos do ERP (modelos, identidade, categorias, preço de/por e disponibilidade) sem carrinho nem checkout: o cliente compartilha o produto e faz o pedido pelo WhatsApp da loja.",
+    requires: ["cadastros.produtos"],
+    impliedBy: ["ecommerce.loja"],
+    components: ["tec.estoque", "tec.precos"],
+    optionalIntegrations: [{ module: "estoque.gestao", effect: "Disponibilidade na vitrine pelo saldo do estoque" }],
+    configPrereqs: [{ key: "store.published", description: "Vitrine criada, com dados legais, WhatsApp para pedidos e publicada" }],
+    surfaces: {
+      routes: ["/comercio-digital", "/comercio-digital/modelos", "/comercio-digital/editor", "/comercio-digital/catalogo", "/comercio-digital/ver-loja"],
+      publicRoutes: ["/loja"], features: ["comercioDigital"],
+      permissions: ["ecommerce.manage", "ecommerce.catalog"],
+    },
+    deactivation: immediate({ obligations: ["A vitrine sai do ar na hora (a menos que a empresa tenha a Loja virtual, que já inclui o catálogo). Produtos, fotos e textos da vitrine ficam preservados."] }),
+    existing: "exists",
+  },
+  {
     key: "ecommerce.loja", name: "Loja virtual", family: "comercio_digital", version: V, classification: "commercial", availability: "available", kinds: [...RETAIL],
     description: "Loja própria: modelos, identidade, domínio, catálogo digital, vitrine pública, carrinho, checkout com gateway, pedidos on-line, frete, expedição, retirada e monitor de integrações.",
     requires: ["cadastros.produtos", "fiscal.nfe"],
