@@ -390,6 +390,8 @@ export interface CompetenceItem {
   titleKind: "receivable" | "payable" | null;
   branchId: string | null;
   costCenterId: string | null;
+  /** título de origem (rateio por centro de custo — 18.28); ausente em lançamento avulso */
+  titleId?: string | null;
 }
 
 /**
@@ -425,7 +427,7 @@ export async function competenceItems(ctx: Ctx, f: { from: string; to: string; b
     if (f.costCenterId && t.costCenterId !== f.costCenterId) continue;
     items.push({
       categoryId: c, type: t.kind === "receivable" ? "revenue" : "expense", date: t.competenceDate, amount: t.kind === "receivable" ? t.total : -t.total,
-      from: "title", originType: t.originType ?? null, entryKind: null, fee: false, titleKind: t.kind, branchId: t.branchId ?? null, costCenterId: t.costCenterId ?? null,
+      from: "title", originType: t.originType ?? null, entryKind: null, fee: false, titleKind: t.kind, branchId: t.branchId ?? null, costCenterId: t.costCenterId ?? null, titleId: t.id,
     });
   }
   for (const e of entries) {
@@ -435,7 +437,7 @@ export async function competenceItems(ctx: Ctx, f: { from: string; to: string; b
     if (f.costCenterId && e.costCenterId !== f.costCenterId) continue;
     items.push({
       categoryId: c, type: entrySide(e) === "in" ? "revenue" : "expense", date: e.date, amount: e.amount,
-      from: "entry", originType: e.originType ?? null, entryKind: e.kind ?? null, fee: e.kind === "fee" || isSettlementFeeReversal(e), titleKind: title?.kind ?? null, branchId: e.branchId ?? null, costCenterId: e.costCenterId ?? null,
+      from: "entry", originType: e.originType ?? null, entryKind: e.kind ?? null, fee: e.kind === "fee" || isSettlementFeeReversal(e), titleKind: title?.kind ?? null, branchId: e.branchId ?? null, costCenterId: e.costCenterId ?? null, titleId: e.titleId ?? null,
     });
   }
   for (const s of abatements) {
@@ -446,7 +448,7 @@ export async function competenceItems(ctx: Ctx, f: { from: string; to: string; b
     const c = resolveCategory({ categoryId: t.categoryId, kind: "", originType: t.originType }, t, defaults);
     if (catFilter !== undefined && c !== catFilter) continue;
     if (f.costCenterId && t.costCenterId !== f.costCenterId) continue;
-    const base = { categoryId: c, source: "abatement" as const, date: s.date as string, from: "abatement" as const, originType: t.originType ?? null, entryKind: null, fee: false, titleKind: t.kind, branchId: t.branchId ?? null, costCenterId: t.costCenterId ?? null };
+    const base = { categoryId: c, source: "abatement" as const, date: s.date as string, from: "abatement" as const, originType: t.originType ?? null, entryKind: null, fee: false, titleKind: t.kind, branchId: t.branchId ?? null, costCenterId: t.costCenterId ?? null, titleId: t.id };
     if (t.kind === "payable") items.push({ ...base, type: "expense", amount: s.principal ?? 0 });
     else items.push({ ...base, type: "revenue", amount: -(s.principal ?? 0) });
   }

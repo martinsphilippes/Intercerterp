@@ -504,6 +504,46 @@
       ]
     },
     {
+      "key": "finance.recurring",
+      "label": "Cobranças recorrentes (criar, encerrar e gerar o mês)",
+      "classification": "PERMISSAO",
+      "units": [
+        "18.03"
+      ]
+    },
+    {
+      "key": "finance.loans",
+      "label": "Registrar empréstimos e financiamentos",
+      "classification": "PERMISSAO",
+      "units": [
+        "18.03"
+      ]
+    },
+    {
+      "key": "finance.budget",
+      "label": "Orçamento financeiro e resultado por centro de custo",
+      "classification": "PERMISSAO",
+      "units": [
+        "18.18"
+      ]
+    },
+    {
+      "key": "finance.treasury",
+      "label": "Tesouraria (posição de caixa)",
+      "classification": "PERMISSAO",
+      "units": [
+        "18.03"
+      ]
+    },
+    {
+      "key": "finance.allocation",
+      "label": "Ratear títulos entre centros de custo",
+      "classification": "PERMISSAO",
+      "units": [
+        "18.18"
+      ]
+    },
+    {
       "key": "purchase.approve",
       "label": "Aprovar compras",
       "classification": "PERMISSAO",
@@ -18800,10 +18840,17 @@
         "optional": []
       },
       "routes": [
-        "/financeiro/fluxo-caixa"
+        "/financeiro/fluxo-caixa",
+        "/financeiro/tesouraria",
+        "/financeiro/recorrentes",
+        "/financeiro/emprestimos"
       ],
       "apis": [],
-      "permissions": [],
+      "permissions": [
+        "finance.treasury",
+        "finance.recurring",
+        "finance.loans"
+      ],
       "evidence": [
         "src/domain/cashflow.ts:188"
       ],
@@ -19416,10 +19463,16 @@
         "optional": []
       },
       "routes": [
-        "/relatorios/financeiros"
+        "/relatorios/financeiros",
+        "/financeiro/orcamento",
+        "/financeiro/resultado-centros",
+        "/financeiro/rateio"
       ],
       "apis": [],
-      "permissions": [],
+      "permissions": [
+        "finance.budget",
+        "finance.allocation"
+      ],
       "evidence": [
         "src/domain/finance-reports.ts:113"
       ],

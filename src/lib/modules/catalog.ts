@@ -430,7 +430,7 @@ export const MODULES_CATALOG: ModuleDef[] = [
     key: "financeiro.fluxo_caixa", name: "Fluxo de caixa", family: "financeiro", version: V, classification: "commercial", availability: "available", kinds: [...ALL],
     description: "Fluxo realizado e previsto, lançamentos avulsos e transferências entre contas.",
     components: ["tec.financeiro"],
-    surfaces: { routes: ["/financeiro/fluxo-caixa"], exports: ["fin-cashflow"] }, deactivation: immediate(), existing: "exists",
+    surfaces: { routes: ["/financeiro/fluxo-caixa", "/financeiro/tesouraria", "/financeiro/recorrentes", "/financeiro/emprestimos"], exports: ["fin-cashflow"], permissions: ["finance.treasury", "finance.recurring", "finance.loans"] }, deactivation: immediate(), existing: "exists",
   },
   {
     key: "financeiro.conciliacao", name: "Conciliação bancária", family: "financeiro", version: V, classification: "commercial", availability: "available", kinds: [...ALL],
@@ -460,7 +460,7 @@ export const MODULES_CATALOG: ModuleDef[] = [
     key: "financeiro.relatorios", name: "DRE gerencial e aging", family: "financeiro", version: V, classification: "commercial", availability: "available", kinds: [...ALL],
     description: "DRE por competência, aging de receber e pagar e plano de contas.",
     components: ["tec.financeiro"],
-    surfaces: { routes: ["/relatorios/financeiros"], features: ["dre"], exports: ["fin-dre", "fin-aging", "fin-chart-of-accounts"] }, deactivation: immediate(), existing: "exists",
+    surfaces: { routes: ["/relatorios/financeiros", "/financeiro/orcamento", "/financeiro/resultado-centros", "/financeiro/rateio"], features: ["dre"], exports: ["fin-dre", "fin-aging", "fin-chart-of-accounts"], permissions: ["finance.budget", "finance.allocation"] }, deactivation: immediate(), existing: "exists",
   },
   {
     key: "financeiro.fechamento_periodo", name: "Fechamento de período", family: "financeiro", version: V, classification: "optional_function", availability: "available", kinds: [...ALL], parent: "financeiro.fluxo_caixa",

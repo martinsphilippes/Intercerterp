@@ -20,6 +20,8 @@ import { nowIso } from "../dates";
  * administrador quem as retirou).
  */
 export const ACTIONS_ADDED_TO_TEMPLATES: string[] = [
+  // Financeiro parte 1 (18.07, 18.28, 18.30, 18.32, 18.36, 18.38): recorrentes, empréstimos, orçamento, tesouraria e rateio
+  "finance.recurring", "finance.loans", "finance.budget", "finance.treasury", "finance.allocation",
   "customer.credit_limit",
   // evolução por fases (Fases 3 a 5): compras/precificação, crediário no PDV, inadimplência, comissões e documento comercial
   "purchase.pricing", "products.bulk_edit", "pdv.receive_installments", "pdv.reverse_receipt", "sale.overdue_override", "sales.commissions",

@@ -1362,3 +1362,15 @@ cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/f
 - Quarentena: depósito de tipo `blocked`; saldo físico existe, mas fica fora do disponível (como avarias).
 - FIFO: a ordem de chegada de cada lote é a do primeiro movimento de entrada dele naquele saldo; lotes sem entrada
   conhecida vão para o fim, em FEFO. O padrão da empresa continua FEFO.
+
+## 60. Financeiro — recorrentes, empréstimos, orçamento, tesouraria e rateio [Regra assumida, 17/12/2026]
+
+- Recorrente: vencimento no dia escolhido (1 a 28, existe em todo mês); competência = 1º dia do mês; conta a pagar
+  gerada entra como "pendente de autorização", como qualquer outra. Modelo é da filial em que foi criado.
+- Empréstimo: juros do mês = saldo devedor × taxa (arredondado no centavo); Price com parcela constante e a última
+  parcela acerta o saldo; SAC com amortização igual. Cada parcela vira dois títulos a pagar (amortização e juros) com
+  competência no vencimento; o principal usa categoria do grupo Investimentos (fora do resultado).
+- Orçamento: valor sem sinal; despesa acima de 110% = fora do orçado (100–110% atenção); receita abaixo de 90% = fora.
+- Rateio: 2 a 20 centros de custo, somando 100%; sem rateio vale o centro de custo do título. O resultado por centro de
+  custo usa a mesma base e os mesmos grupos do DRE (compras de mercadoria, investimentos e adiantamentos ficam fora).
+- Tesouraria: posição = saldo atual das contas + a receber − a pagar em aberto por faixa; vencidos aparecem à parte.

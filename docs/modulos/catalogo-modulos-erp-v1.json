@@ -2819,10 +2819,18 @@
       "configurationPrerequisites": [],
       "surfaces": {
         "routes": [
-          "/financeiro/fluxo-caixa"
+          "/financeiro/fluxo-caixa",
+          "/financeiro/tesouraria",
+          "/financeiro/recorrentes",
+          "/financeiro/emprestimos"
         ],
         "exports": [
           "fin-cashflow"
+        ],
+        "permissions": [
+          "finance.treasury",
+          "finance.recurring",
+          "finance.loans"
         ]
       },
       "deactivation": {
@@ -3003,7 +3011,10 @@
       "configurationPrerequisites": [],
       "surfaces": {
         "routes": [
-          "/relatorios/financeiros"
+          "/relatorios/financeiros",
+          "/financeiro/orcamento",
+          "/financeiro/resultado-centros",
+          "/financeiro/rateio"
         ],
         "features": [
           "dre"
@@ -3012,6 +3023,10 @@
           "fin-dre",
           "fin-aging",
           "fin-chart-of-accounts"
+        ],
+        "permissions": [
+          "finance.budget",
+          "finance.allocation"
         ]
       },
       "deactivation": {
@@ -4616,6 +4631,46 @@
       "classification": "permission",
       "governedBy": [
         "financeiro.fechamento_periodo"
+      ]
+    },
+    {
+      "key": "finance.recurring",
+      "label": "Cobranças recorrentes (criar, encerrar e gerar o mês)",
+      "classification": "permission",
+      "governedBy": [
+        "financeiro.fluxo_caixa"
+      ]
+    },
+    {
+      "key": "finance.loans",
+      "label": "Registrar empréstimos e financiamentos",
+      "classification": "permission",
+      "governedBy": [
+        "financeiro.fluxo_caixa"
+      ]
+    },
+    {
+      "key": "finance.budget",
+      "label": "Orçamento financeiro e resultado por centro de custo",
+      "classification": "permission",
+      "governedBy": [
+        "financeiro.relatorios"
+      ]
+    },
+    {
+      "key": "finance.treasury",
+      "label": "Tesouraria (posição de caixa)",
+      "classification": "permission",
+      "governedBy": [
+        "financeiro.fluxo_caixa"
+      ]
+    },
+    {
+      "key": "finance.allocation",
+      "label": "Ratear títulos entre centros de custo",
+      "classification": "permission",
+      "governedBy": [
+        "financeiro.relatorios"
       ]
     },
     {

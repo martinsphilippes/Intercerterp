@@ -161,3 +161,6 @@ mdfe_events	04.23	fiscal.mdfe_carga_propria	eventos do MDF-e: encerramento, canc
 cte_documents	04.04	fiscal.cte_emissao	conhecimentos de transporte CT-e emitidos (rascunho, autorizado, cancelado)
 cte_events	04.04	fiscal.cte_emissao	eventos do CT-e emitido: cancelamento
 ciot_operations	04.27	fiscal.ciot	operações de transporte declaradas na ANTT (CIOT): rascunho, declarada, encerrada, cancelada
+recurring_titles	18.07	financeiro.fluxo_caixa	modelos de cobrança recorrente (um título por mês, sem duplicar)
+loans	18.32	financeiro.fluxo_caixa	empréstimos e financiamentos (tabela Price/SAC, títulos de amortização e juros)
+finance_budgets	18.30	financeiro.relatorios	orçamento anual por categoria (12 meses)

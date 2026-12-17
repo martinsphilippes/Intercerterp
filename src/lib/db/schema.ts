@@ -704,8 +704,37 @@ export const COLLECTIONS: CollectionDef[] = [
       // §40 — conta a pagar de entrada com nota a confirmar: provisional = valor provisório até a nota; forecast = entrada
       // ainda PREVISTA (data futura): entra no fluxo de caixa previsto e não pode ser baixada
       provisional: bool, forecast: bool,
+      // 18.28 — rateio entre centros de custo ([{ costCenterId, bps }], soma 100%); ausente = centro de custo do título
+      allocations: json,
     },
     indexes: [u("u_idem", "idemKey"), k("i_kind", "companyId", "kind"), k("i_origin", "originType", "originId"), k("i_party", "partyId")],
+  },
+  // 18.07 — modelo de cobrança recorrente (gera um título por mês, id determinístico: nunca duplica)
+  {
+    id: "recurring_titles",
+    label: "Cobranças recorrentes",
+    fields: {
+      ...ctx, kind: s(20, true), partyType: s(20), partyId: id(), partyName: s(200), description: s(300), amount: money, dueDay: int,
+      startMonth: s(7), endMonth: s(7), categoryId: id(), costCenterId: id(), methodKind: s(30), active: bool, lastMonth: s(7), generatedCount: int,
+    },
+    indexes: [k("i_company", "companyId")],
+  },
+  // 18.32 — empréstimos e financiamentos (tabela Price/SAC; títulos de amortização e de juros)
+  {
+    id: "loans",
+    label: "Empréstimos e financiamentos",
+    fields: {
+      ...ctx, lender: s(200), description: s(300), principal: money, monthlyRateBps: int, months: int, system: s(10), firstDue: date, contractDate: date,
+      schedule: json, interestTotal: money, titleIds: json, accountId: id(), entryId: id(), status: s(20), idemKey: s(160),
+    },
+    indexes: [k("i_company", "companyId"), u("u_idem", "idemKey")],
+  },
+  // 18.30 — orçamento anual por categoria (12 valores mensais)
+  {
+    id: "finance_budgets",
+    label: "Orçamento financeiro",
+    fields: { ...ctx, year: int, categoryId: id(true), months: json, total: money, updatedBy: id() },
+    indexes: [k("i_company_year", "companyId", "year")],
   },
   {
     id: "installments",
