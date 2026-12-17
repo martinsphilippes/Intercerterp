@@ -530,6 +530,30 @@ produto, 11/12, "Arquivos no banco exigem o armazenamento Postgres" — investig
 - Fica para serviço externo: 07.12 TEF e 07.13 Pix. Sugerido adiar: 07.23 autoatendimento.
 - Catálogo 2.7.2-proposta.
 
+### Área Financeiro (18) — parte 1 — 17/12/2026
+
+- **18.07 cobranças recorrentes**: `/financeiro/recorrentes` — modelo mensal (a receber ou a pagar, dia 1 a 28,
+  vigência); botão "Gerar títulos" do mês. Id do título = modelo + mês: gerar de novo nunca duplica. Encerrar exige motivo.
+- **18.32 empréstimos**: `/financeiro/emprestimos` — tabela Price ou SAC (até 120 parcelas); por parcela, um título a
+  pagar de amortização e outro de juros, com competência no vencimento (DRE mostra os juros mês a mês). Principal em
+  categoria do grupo Investimentos (fora do resultado), obrigatória. Nasce autorizado só para quem tem
+  `finance.approve_payable`; senão, pendente. Entrada do valor na conta escolhida.
+- **18.30 orçamento**: `/financeiro/orcamento` — 12 valores por categoria e ano × realizado (competência, base do DRE).
+- **18.36 tesouraria**: `/financeiro/tesouraria` — saldo por conta e posição projetada (7/30/60/90 dias).
+- **18.28 rateio** e **18.38 resultado por unidade de negócio**: `/financeiro/rateio/[id]` (link no título, campo
+  Centro de custo) e `/financeiro/resultado-centros` (centro de custo = unidade de negócio; sem CMV, que fica no DRE).
+- Permissões novas: `finance.recurring`, `finance.loans`, `finance.budget`, `finance.treasury`, `finance.allocation`
+  (perfil Financeiro e perfis com fechamento de período; também em `ACTIONS_ADDED_TO_TEMPLATES`, para perfis já
+  gravados). Tabelas novas: `recurring_titles`, `loans`, `finance_budgets`; campo novo `titles.allocations`; item da
+  competência ganhou `titleId` (só leitura).
+- Código: `src/domain/finance-plus-calc.ts` (regras puras) e `finance-plus.ts`; testes em `tests/finance-plus.test.ts`.
+- **Catálogo**: status (devStatus/vendável) e versão NÃO mudaram nesta entrega, por decisão do titular — entram na
+  reorganização do catálogo (próxima etapa). Só as listas técnicas de rotas e permissões do catálogo foram regeneradas
+  (exigido pelos testes de consistência).
+- Achado para a próxima etapa: `cash.consolidated` (PDV), `stock.analysis` e `stock.locations` (Estoque) não estão em
+  `ACTIONS_ADDED_TO_TEMPLATES` — perfis antigos não recebem essas permissões sozinhos.
+- Falta (parte 2): 18.09, 18.22, 18.26, 18.27, 18.33, 18.34, 18.35.
+
 ### Área Estoque (10) — parte 1 — 17/12/2026
 
 - **10.18 giro (OP)** e **10.30 disponibilidade futura (OP)**: tela `/estoque/giro` (menu Produtos e estoque). Giro =

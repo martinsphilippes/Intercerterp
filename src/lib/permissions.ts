@@ -48,6 +48,11 @@ export const SPECIAL_ACTIONS = [
   { key: "finance.reconcile", label: "Conciliar extratos" },
   { key: "finance.approve_payable", label: "Autorizar contas a pagar" },
   { key: "finance.close_period", label: "Fechar e reabrir período financeiro" },
+  { key: "finance.recurring", label: "Cobranças recorrentes (criar, encerrar e gerar o mês)" },
+  { key: "finance.loans", label: "Registrar empréstimos e financiamentos" },
+  { key: "finance.budget", label: "Orçamento financeiro e resultado por centro de custo" },
+  { key: "finance.treasury", label: "Tesouraria (posição de caixa)" },
+  { key: "finance.allocation", label: "Ratear títulos entre centros de custo" },
   { key: "purchase.approve", label: "Aprovar compras" },
   { key: "purchase.receive", label: "Receber mercadorias" },
   { key: "purchase.receive_pending_invoice", label: "Lançar entrada com nota a confirmar" },
@@ -193,7 +198,7 @@ export const DEFAULT_ROLES: RoleTemplate[] = [
     name: "Financeiro",
     description: "Contas a receber e pagar, fluxo de caixa e conciliação.",
     permissions: { dashboard: ro(), finance: all(), customers: ro(), suppliers: ro(), sales: ro(), purchases: ro(), reports: ro(), support: rw() },
-    actions: ["finance.settle", "finance.reverse", "finance.reconcile", "finance.approve_payable", "finance.close_period", "data.export", "ecommerce.finance"],
+    actions: ["finance.settle", "finance.reverse", "finance.reconcile", "finance.approve_payable", "finance.close_period", "finance.recurring", "finance.loans", "finance.budget", "finance.treasury", "finance.allocation", "data.export", "ecommerce.finance"],
     discountLimitBps: 0,
   },
   {
@@ -216,7 +221,7 @@ export const FIRM_ROLES: RoleTemplate[] = [
     name: "Sócio / Administrador do escritório",
     description: "Acesso integral: carteira, equipe, financeiro do escritório, fiscal de serviços e administração.",
     permissions: Object.fromEntries(FIRM_MODULES.map((m) => [m.key, all()])),
-    actions: ["accounting.all_clients", "accounting.link", "accounting.manage_team", "accounting.certificates", "finance.settle", "finance.reverse", "finance.reconcile", "finance.approve_payable", "finance.close_period", "fiscal.issue", "fiscal.cancel", "fiscal.configure", "fiscal.files", "data.export", "admin.users", "admin.integrations", "admin.backup", "support.manage"],
+    actions: ["accounting.all_clients", "accounting.link", "accounting.manage_team", "accounting.certificates", "finance.settle", "finance.reverse", "finance.reconcile", "finance.approve_payable", "finance.close_period", "finance.recurring", "finance.loans", "finance.budget", "finance.treasury", "finance.allocation", "fiscal.issue", "fiscal.cancel", "fiscal.configure", "fiscal.files", "data.export", "admin.users", "admin.integrations", "admin.backup", "support.manage"],
     discountLimitBps: 10000,
   },
   {
@@ -240,7 +245,7 @@ export const FIRM_ROLES: RoleTemplate[] = [
     name: "Financeiro do escritório",
     description: "Contas a pagar e a receber do escritório, conciliação e NFS-e; carteira em consulta.",
     permissions: { dashboard: ro(), accounting: ro(), finance: all(), fiscal: rw(), support: rw() },
-    actions: ["accounting.all_clients", "finance.settle", "finance.reverse", "finance.reconcile", "finance.approve_payable", "finance.close_period", "fiscal.issue", "data.export"],
+    actions: ["accounting.all_clients", "finance.settle", "finance.reverse", "finance.reconcile", "finance.approve_payable", "finance.close_period", "finance.recurring", "finance.loans", "finance.budget", "finance.treasury", "finance.allocation", "fiscal.issue", "data.export"],
     discountLimitBps: 0,
   },
 ];
@@ -259,7 +264,7 @@ export const PARTNER_ROLES: RoleTemplate[] = [
     name: "Administrador do parceiro",
     description: "Acesso integral ao parceiro: rede abaixo, preços dos filhos, financeiro, usuários e administração.",
     permissions: Object.fromEntries(PARTNER_MODULES.map((m) => [m.key, all()])),
-    actions: ["network.children", "network.prices", "network.sell", "network.sales_all", "network.vouchers", "network.coupons", "network.renewals", "network.billing", "network.finance_view", "finance.settle", "finance.reverse", "finance.reconcile", "finance.approve_payable", "finance.close_period", "fiscal.issue", "fiscal.cancel", "fiscal.configure", "data.export", "admin.users", "admin.integrations", "admin.backup"],
+    actions: ["network.children", "network.prices", "network.sell", "network.sales_all", "network.vouchers", "network.coupons", "network.renewals", "network.billing", "network.finance_view", "finance.settle", "finance.reverse", "finance.reconcile", "finance.approve_payable", "finance.close_period", "finance.recurring", "finance.loans", "finance.budget", "finance.treasury", "finance.allocation", "fiscal.issue", "fiscal.cancel", "fiscal.configure", "data.export", "admin.users", "admin.integrations", "admin.backup"],
     discountLimitBps: 10000,
   },
   {
@@ -283,7 +288,7 @@ export const PARTNER_ROLES: RoleTemplate[] = [
     name: "Financeiro",
     description: "Contas a pagar e a receber do parceiro, conciliação, fluxo de caixa e DRE.",
     permissions: { dashboard: ro(), finance: all(), fiscal: rw(), support: rw() },
-    actions: ["network.sales_all", "network.billing", "network.finance_view", "finance.settle", "finance.reverse", "finance.reconcile", "finance.approve_payable", "finance.close_period", "fiscal.issue", "data.export"],
+    actions: ["network.sales_all", "network.billing", "network.finance_view", "finance.settle", "finance.reverse", "finance.reconcile", "finance.approve_payable", "finance.close_period", "finance.recurring", "finance.loans", "finance.budget", "finance.treasury", "finance.allocation", "fiscal.issue", "data.export"],
     discountLimitBps: 0,
   },
 ];

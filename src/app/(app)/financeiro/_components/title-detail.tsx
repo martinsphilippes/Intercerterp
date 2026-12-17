@@ -491,7 +491,7 @@ export async function TitleDetail({ s, kind, id, tab }: { s: SessionInfo; kind: 
               { label: "Emissão", value: formatDate(t.issueDate) },
               { label: "Competência", value: formatDate(t.competenceDate) },
               { label: "Categoria", value: t.categoryId ? d.cats.get(t.categoryId) : "—" },
-              { label: "Centro de custo", value: t.costCenterId ? d.ccs.get(t.costCenterId) : "—" },
+              { label: "Centro de custo", value: <>{Array.isArray(t.allocations) && t.allocations.length ? `Rateado em ${t.allocations.length} centros` : t.costCenterId ? d.ccs.get(t.costCenterId) : "—"}{canDo(s.user, "finance.allocation") && <> · <Link className="text-brand-700 hover:underline" href={`/financeiro/rateio/${t.id}`}>{Array.isArray(t.allocations) && t.allocations.length ? "ver rateio" : "ratear"}</Link></>}</> },
               { label: "Filial", value: t.branchId ? d.branches.get(t.branchId) : "—" },
               { label: "Origem", value: originLink ? <Link className="text-brand-700 hover:underline" href={originLink}>{ORIGIN_LABEL[t.originType] ?? t.originType}</Link> : (ORIGIN_LABEL[t.originType] ?? t.originType) },
               !rec && { label: "Autorização", value: t.approvalStatus === "approved" ? `Autorizada por ${d.users.get(t.approvedBy) ?? "—"} em ${formatDateTime(t.approvedAt)}` : "Pendente" },
