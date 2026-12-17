@@ -2,7 +2,7 @@ import { findOne } from "../db";
 import type { Doc, Store } from "../db/types";
 import type { CtxUser } from "../core/ctx";
 import { ScopedStore, unscoped } from "../db/scoped-store";
-import { syncRoleTemplate, templateSyncPlan } from "./role-sync";
+import { roleSyncNeeded, syncRoleTemplate } from "./role-sync";
 import { PLATFORM_ACTIONS } from "../permissions";
 import { maskPermissionsByContract } from "../../domain/tenancy/contract";
 
@@ -52,7 +52,7 @@ export async function toCtxUser(store: Store, u: Doc, companyId?: string | null)
   const cid = companyId ?? (store instanceof ScopedStore ? store.companyId : null);
   let role = cid ? await userRoleIn(store, u, cid) : u.roleId ? await store.get("roles", u.roleId) : null;
   // perfil de sistema com operações novas no modelo padrão: aplica (idempotente, auditado); falha não bloqueia o acesso
-  if (role && templateSyncPlan(role)) role = await syncRoleTemplate(store, role).catch(() => role);
+  if (role && roleSyncNeeded(role)) role = await syncRoleTemplate(store, role).catch(() => role);
   // multiempresa (ponto central para menu, telas, ações e APIs): operações da plataforma só valem na empresa da
   // plataforma; módulos não contratados ficam sem nenhuma operação
   const company = cid ? await unscoped(store).get("companies", cid) : null;

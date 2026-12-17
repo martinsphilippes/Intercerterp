@@ -1,3 +1,4 @@
+import { EQUIVALENCE_DONE } from "@/lib/auth/role-sync";
 import { detId, isConflict } from "@/lib/db";
 import type { Doc, Store } from "@/lib/db/types";
 import { roleTemplatesFor } from "@/lib/permissions";
@@ -53,7 +54,7 @@ export async function createCompanyWithDefaults(
     status: "active", fiscalStatus: "pending", defaultWarehouseId: whId, timezone: DEFAULT_TZ,
   });
   const roles: Record<string, Doc> = {};
-  for (const r of roleTemplatesFor(kind)) roles[r.key] = await put("roles", r.key, { ...base, key: r.key, name: r.name, description: r.description, permissions: r.permissions, actions: r.actions, templateActions: r.actions, discountLimitBps: r.discountLimitBps, system: true, active: true });
+  for (const r of roleTemplatesFor(kind)) roles[r.key] = await put("roles", r.key, { ...base, key: r.key, name: r.name, description: r.description, permissions: r.permissions, actions: r.actions, templateActions: r.actions, equivalenceApplied: EQUIVALENCE_DONE, discountLimitBps: r.discountLimitBps, system: true, active: true });
   const cash = await put("financial_accounts", "caixa", { ...base, branchId: branch.id, name: "Caixa — Matriz", kind: "cash", initialBalance: 0, initialBalanceDate: today(), balance: 0, seq: 0, active: true });
   const bank = await put("financial_accounts", "banco", { ...base, name: "Conta bancária principal", kind: "bank", initialBalance: 0, initialBalanceDate: today(), balance: 0, seq: 0, active: true });
   if (firm || partner) {

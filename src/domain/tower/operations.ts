@@ -257,7 +257,7 @@ export async function financeBlock(t: TowerRequest<any>) {
 }
 
 /** Grupos do DRE fora do resultado (chaves internas) → valores do contrato. */
-const DRE_OUTSIDE_PT: Record<string, string> = { __purchases: "compras_mercadorias", __investments: "investimentos", __advances: "adiantamentos_rede" };
+const DRE_OUTSIDE_PT: Record<string, string> = { __purchases: "compras_mercadorias", __investments: "investimentos", __advances: "adiantamentos_rede", __financing: "financiamentos" };
 
 export async function financeDetail(t: TowerRequest<any>) {
   const ref = today();

@@ -576,3 +576,16 @@ produto, 11/12, "Arquivos no banco exigem o armazenamento Postgres" — investig
   escolhido; lote informado na mão continua valendo.
 - Falta: 10.12 número de série, 10.22 estoque de terceiros, 10.23 consignado (maiores; ficam para depois).
 - Catálogo 2.7.4-proposta.
+
+## Etapa 4 — correções que afetam as empresas reais (17/12/2026)
+
+- Testes de banco no modo `deferred`: a causa era a referência da comparação com o Postgres virar a simulação do
+  Appwrite (desligado). Agora o modo vale só para o armazenamento global; os 3 testes passam sem mudança neles.
+- Permissões novas chegam aos perfis já gravados só por equivalência (§61): consolidado do caixa ← reabrir caixa;
+  análises e endereço de estoque ← ajustar estoque; as 5 do Financeiro ← autorizar contas a pagar. Perfil de caixa não
+  passa a ver empréstimos.
+- Empréstimo: grupo "Financiamento" (fora do resultado); valor recebido e amortização como financiamento, juros como
+  despesa financeira; cartão "Por atividade" no fluxo de caixa. Empréstimos antigos (Investimentos) aparecem como
+  financiamento, sem alterar dado.
+- Tesouraria: vencidos a pagar entram na posição de hoje; vencidos a receber à parte.
+- Testes: `tests/etapa4-correcoes.test.ts`. Catálogo: sem mudança (versão e conteúdo iguais).

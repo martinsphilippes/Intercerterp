@@ -34,6 +34,8 @@ export const DRE_OUTSIDE = [
   { key: "__purchases", label: "Compras de mercadorias (grupo CMV — entram no estoque)" },
   { key: "__investments", label: "Investimentos" },
   { key: "__advances", label: "Adiantamentos — créditos pré-pagos da rede (o custo entra a cada venda debitada)" },
+  // empréstimos e financiamentos: valor recebido (entrada) e amortização (saída); os juros ficam em Despesas financeiras
+  { key: "__financing", label: "Financiamentos — empréstimo recebido e amortização (os juros estão em Despesas financeiras)" },
 ] as const;
 
 const SALE_ORIGINS = ["sale", "sale_card", "sale_payment", "sale_cancel"];
@@ -78,7 +80,7 @@ export interface DreReport {
 /**
  * Grupo do DRE de um item da competência:
  *  - devolução de venda (abatimento do título a receber ou devolução paga em conta) → Deduções;
- *  - grupo da categoria (ou do ancestral mais próximo) — "CMV" e "Investimentos" ficam fora do resultado;
+ *  - grupo da categoria (ou do ancestral mais próximo) — "CMV", "Investimentos" e "Financiamento" ficam fora do resultado;
  *  - sem grupo: receita de venda → Receita bruta; outra receita → Outras receitas; tarifa → Despesas financeiras;
  *    compra de mercadoria → fora do resultado; demais despesas → Outras despesas.
  */
@@ -86,11 +88,16 @@ export function dreGroupOf(it: CompetenceItem, cats: Map<string, Doc>): { group:
   if ((it.from === "abatement" && it.titleKind === "receivable") || (it.from === "entry" && it.originType === "return")) return { group: "Deduções", line: RETURNS_LINE };
   const g = effectiveDreGroup(it.categoryId, cats as Map<string, any>);
   if (g === "CMV") return { group: "__purchases", line: null };
+  if (g === "Financiamento") return { group: "__financing", line: null };
+  // empréstimo registrado antes do grupo Financiamento (principal na categoria de Investimentos): é financiamento
+  if (g === "Investimentos" && it.originType === "loan") return { group: "__financing", line: null };
   if (g === "Investimentos") return { group: "__investments", line: null };
   if (g === "Adiantamentos") return { group: "__advances", line: null };
   if (g && DRE_SECTIONS.some((s) => s.key === g)) return { group: g, line: null };
   if (it.type === "revenue") return { group: SALE_ORIGINS.includes(it.originType ?? "") ? "Receita bruta" : "Outras receitas", line: null };
   if (it.fee) return { group: "Despesas financeiras", line: null };
+  // juros de empréstimo sem categoria escolhida: despesa financeira (o principal sempre tem categoria de Financiamento)
+  if (it.originType === "loan" && it.type === "expense") return { group: "Despesas financeiras", line: null };
   if (PURCHASE_ORIGINS.includes(it.originType ?? "")) return { group: "__purchases", line: null };
   return { group: "Outras despesas", line: null };
 }

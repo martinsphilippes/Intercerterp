@@ -5,6 +5,7 @@ import { roundDiv } from "@/lib/money";
 import type { Ctx } from "@/lib/core/ctx";
 import { getSetting } from "@/lib/core/settings";
 import { cardFeeByInstallment } from "./finance";
+import { effectiveDreGroup } from "./chart-of-accounts";
 
 /**
  * Fluxo de caixa (Tela 24).
@@ -147,6 +148,34 @@ export interface CategoryRow {
   forecastOut: number;
 }
 
+/** Atividade do fluxo de caixa (DFC): operacional, investimento ou financiamento. */
+export type CashActivity = "operating" | "investing" | "financing";
+export const CASH_ACTIVITY_LABEL: Record<CashActivity, string> = {
+  operating: "Operacional",
+  investing: "Investimento",
+  financing: "Financiamento — empréstimo recebido e amortização",
+};
+
+/**
+ * Atividade pelo grupo do DRE efetivo da categoria: "Financiamento" → financiamento; "Investimentos" → investimento —
+ * exceto o principal de empréstimo registrado antes do grupo Financiamento (origem "loan"), que é financiamento;
+ * demais → operacional (os juros do empréstimo, despesa financeira, ficam no operacional).
+ */
+export function cashActivityOf(group: string | null, originType: string | null | undefined): CashActivity {
+  if (group === "Financiamento") return "financing";
+  if (group === "Investimentos") return originType === "loan" ? "financing" : "investing";
+  return "operating";
+}
+
+export interface ActivityRow {
+  key: CashActivity;
+  label: string;
+  realizedIn: number;
+  realizedOut: number;
+  forecastIn: number;
+  forecastOut: number;
+}
+
 export interface CashflowResult {
   filter: CashflowFilter;
   today: string;
@@ -171,6 +200,8 @@ export interface CashflowResult {
     forecastItems: number;
   };
   byCategory: CategoryRow[];
+  /** realizado e previsto por atividade (operacional, investimento, financiamento) — sem transferências */
+  byActivity: ActivityRow[];
   accounts: Array<{ id: string; name: string; kind: string; branchId: string | null; active: boolean; opening: number; inflow: number; outflow: number; transfers: number; closing: number; current: number; forecast: number }>;
   /** previsto sem conta definida (meio de pagamento sem conta de destino, contas a pagar sem conta) */
   forecastUnassigned: number;
@@ -232,6 +263,9 @@ export async function computeCashflow(ctx: Ctx, f: CashflowFilter): Promise<Cash
     return cats.get(k)!;
   };
   const totals = { realizedIn: 0, realizedOut: 0, net: 0, transfersIn: 0, transfersOut: 0, forecastIn: 0, forecastOut: 0, overdueIn: 0, overdueOut: 0, closing: 0, entries: 0, forecastItems: 0 };
+  const finCats = new Map((await listAll(store, "fin_categories", { filters: [["eq", "companyId", ctx.companyId]] })).map((c) => [c.id, c]));
+  const activities = new Map<CashActivity, ActivityRow>((["operating", "investing", "financing"] as CashActivity[]).map((k) => [k, { key: k, label: CASH_ACTIVITY_LABEL[k], realizedIn: 0, realizedOut: 0, forecastIn: 0, forecastOut: 0 }]));
+  const activity = (categoryId: string | null, originType: string | null | undefined) => activities.get(cashActivityOf(effectiveDreGroup(categoryId, finCats as Map<string, any>), originType))!;
 
   for (const e of inPeriod) {
     const side = entrySide(e);
@@ -259,7 +293,11 @@ export async function computeCashflow(ctx: Ctx, f: CashflowFilter): Promise<Cash
     }
     if (!passCat(e, title)) continue;
     totals.entries++;
-    const c = cat(resolveCategory(e, title, defaults));
+    const catId = resolveCategory(e, title, defaults);
+    const c = cat(catId);
+    const act = activity(catId, title?.originType ?? e.originType);
+    if (side === "in") act.realizedIn += e.amount;
+    else act.realizedOut += e.amount;
     if (side === "in") {
       totals.realizedIn += e.amount;
       c.realizedIn += e.amount;
@@ -308,7 +346,11 @@ export async function computeCashflow(ctx: Ctx, f: CashflowFilter): Promise<Cash
       const accRow = i.kind === "receivable" && i.methodKind ? accountRows.get(mAcc.get(i.methodKind) ?? "") : undefined;
       if (accRow) accRow.forecast += signed;
       else forecastUnassigned += signed;
-      const c = cat(resolveCategory({ categoryId: i.categoryId, kind: "", originType: title.originType }, title, defaults));
+      const fcat = resolveCategory({ categoryId: i.categoryId, kind: "", originType: title.originType }, title, defaults);
+      const c = cat(fcat);
+      const act = activity(fcat, title.originType);
+      if (signed > 0) act.forecastIn += signed;
+      else act.forecastOut += signed;
       if (signed > 0) {
         totals.forecastIn += signed;
         c.forecastIn += signed;
@@ -337,6 +379,7 @@ export async function computeCashflow(ctx: Ctx, f: CashflowFilter): Promise<Cash
     buckets,
     totals,
     byCategory: [...cats.values()].sort((a, b) => Math.abs(b.realizedIn + b.realizedOut) - Math.abs(a.realizedIn + a.realizedOut)),
+    byActivity: [...activities.values()],
     accounts: [...accountRows.values()],
     forecastUnassigned,
   };

@@ -11,7 +11,7 @@ import { can, canDo } from "@/lib/permissions";
 import { formatBps, formatMoney } from "@/lib/money";
 import { addMonths, formatDate, today } from "@/lib/dates";
 import { lookups } from "@/lib/server/lookups";
-import { listLoans } from "@/domain/finance-plus";
+import { FINANCING_GROUP, finCategoriesOfGroup, interestCategoryOptions, listLoans } from "@/domain/finance-plus";
 import { registerLoanAction } from "./actions";
 
 export const metadata = { title: "Empréstimos e financiamentos" };
@@ -23,13 +23,13 @@ export default async function Page() {
   const crumbs = [{ label: "Financeiro" }, { label: "Empréstimos e financiamentos" }];
   const title = "Empréstimos e financiamentos";
   if (!canDo(s.user, "finance.loans")) return <><PageHeader title={title} crumbs={crumbs} /><Notice tone="warn" title="Sem permissão">Peça a permissão “Registrar empréstimos e financiamentos”.</Notice></>;
-  const [loans, accounts, expCats, allCats] = await Promise.all([listLoans(s.ctx), lookups.accounts(s.ctx), lookups.finCategories(s.ctx, "expense"), lookups.finCategories(s.ctx)]);
+  const [loans, accounts, expCats, finCats] = await Promise.all([listLoans(s.ctx), lookups.accounts(s.ctx), interestCategoryOptions(s.ctx), finCategoriesOfGroup(s.ctx, FINANCING_GROUP)]);
   const canEdit = can(s.user, "finance", "edit") && Boolean(s.ctx.branchId);
   const debt = loans.reduce((a, l) => a + l.principalOpen, 0);
   const interest = loans.reduce((a, l) => a + l.interestOpen, 0);
   return (
     <>
-      <PageHeader title={title} crumbs={crumbs} description="Registre o contrato e o sistema calcula a tabela (Price ou SAC). Cada parcela vira dois títulos em contas a pagar — amortização e juros — com competência no vencimento: o DRE mostra só os juros, mês a mês, e o principal fica fora do resultado." />
+      <PageHeader title={title} crumbs={crumbs} description="Registre o contrato e o sistema calcula a tabela (Price ou SAC). Cada parcela vira dois títulos em contas a pagar — amortização e juros — com competência no vencimento: o DRE mostra só os juros (despesa financeira), mês a mês; o valor recebido e a amortização são financiamento — ficam fora do resultado e aparecem como atividade de financiamento no fluxo de caixa." />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Stat label="Contratos" value={loans.length} />
         <Stat label="Saldo devedor (principal)" value={formatMoney(debt)} tone={debt ? "warn" : "good"} />
@@ -44,12 +44,12 @@ export default async function Page() {
               <Field label="Descrição"><Input name="description" maxLength={200} placeholder="Ex.: Capital de giro" /></Field>
               <Field label="Valor emprestado (R$)" required><Input name="principal" inputMode="decimal" required /></Field>
               <Field label="Taxa ao mês (%)" required><Input name="rate" inputMode="decimal" placeholder="1,99" required /></Field>
-              <Field label="Parcelas" required><Input name="months" type="number" min={1} max={420} defaultValue={12} required /></Field>
+              <Field label="Parcelas" required><Input name="months" type="number" min={1} max={120} defaultValue={12} required /></Field>
               <Field label="Sistema" required><Select name="system" options={[{ value: "price", label: "Price (parcela fixa)" }, { value: "sac", label: "SAC (amortização fixa)" }]} defaultValue="price" /></Field>
               <Field label="Data do contrato"><Input name="contractDate" type="date" defaultValue={today()} /></Field>
               <Field label="Primeiro vencimento" required><Input name="firstDue" type="date" defaultValue={addMonths(today(), 1)} required /></Field>
               <Field label="Conta que recebeu o dinheiro" hint="Vazio = não lança a entrada"><Select name="accountId" options={accounts} placeholder="—" /></Field>
-              <Field label="Categoria do principal" hint="Do grupo Investimentos (fora do resultado)" required><Select name="principalCategoryId" options={allCats} placeholder="Escolha" required /></Field>
+              <Field label="Categoria do principal" hint="Grupo Financiamento (fora do resultado). Vazio = “Empréstimos e financiamentos”, criada na 1ª vez"><Select name="principalCategoryId" options={finCats} placeholder="Automática" /></Field>
               <Field label="Categoria dos juros" hint="Ideal: Despesas financeiras"><Select name="interestCategoryId" options={expCats} placeholder="—" /></Field>
             </FormGrid>
             <div className="flex justify-end"><Button type="submit" variant="primary">Registrar</Button></div>

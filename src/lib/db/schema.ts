@@ -131,6 +131,8 @@ export const COLLECTIONS: CollectionDef[] = [
       discountLimitBps: int, system: bool, active: bool, isDemo: bool, createdBy: id(),
       // perfis de sistema: operações do modelo padrão já aplicadas (sincronização de operações novas do modelo)
       templateActions: strings,
+      // operações novas por equivalência já avaliadas neste perfil (ver ACTIONS_BY_EQUIVALENCE em role-sync.ts)
+      equivalenceApplied: strings,
       // §44: usuários do perfil precisam da autenticação em duas etapas
       requireTwoFactor: bool,
     },

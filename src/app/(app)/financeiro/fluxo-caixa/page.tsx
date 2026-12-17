@@ -192,6 +192,32 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
               </table>
             </div>
           </Card>
+          <Card title="Por atividade" description="Operacional, investimento e financiamento (grupo da categoria). Empréstimo recebido e amortização são financiamento; os juros ficam no operacional. Transferências entre contas não entram." bodyClass="p-0">
+            <table className="table-base w-full text-sm">
+              <thead>
+                <tr>
+                  <th>Atividade</th>
+                  <th className="text-right">Entradas realizadas</th>
+                  <th className="text-right">Saídas realizadas</th>
+                  <th className="text-right">Líquido realizado</th>
+                  <th className="text-right">Entradas previstas</th>
+                  <th className="text-right">Saídas previstas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cf.byActivity.map((a) => (
+                  <tr key={a.key}>
+                    <td>{a.label}</td>
+                    <td className="tabular text-right">{a.realizedIn ? formatMoney(a.realizedIn) : "—"}</td>
+                    <td className="tabular text-right">{a.realizedOut ? neg(a.realizedOut) : "—"}</td>
+                    <td className="tabular text-right">{a.realizedIn || a.realizedOut ? money(a.realizedIn + a.realizedOut, true) : "—"}</td>
+                    <td className="tabular text-right">{a.forecastIn ? formatMoney(a.forecastIn) : "—"}</td>
+                    <td className="tabular text-right">{a.forecastOut ? neg(a.forecastOut) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
           <Card title="Por categoria" description="Categoria do lançamento → do título → padrão por origem (vendas, compras, tarifas)" bodyClass="p-0">
             <table className="table-base w-full text-sm">
               <thead>

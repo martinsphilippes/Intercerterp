@@ -1374,3 +1374,27 @@ cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/f
 - Rateio: 2 a 20 centros de custo, somando 100%; sem rateio vale o centro de custo do título. O resultado por centro de
   custo usa a mesma base e os mesmos grupos do DRE (compras de mercadoria, investimentos e adiantamentos ficam fora).
 - Tesouraria: posição = saldo atual das contas + a receber − a pagar em aberto por faixa; vencidos aparecem à parte.
+
+## 61. Correções da Etapa 4 — empresas reais [Decisão do titular, 17/12/2026]
+
+- **Modo de teste `MEMORY_TX_MODE=deferred`**: vale só para o armazenamento global do ERP (o de `getStore`/`setStore`,
+  onde rodam as regras de negócio). Um `MemoryStore` avulso — como a referência com que o PostgresStore é comparado em
+  `tests/postgres-store.test.ts` — segue sempre a semântica do Postgres (banco de produção). Antes, a referência também
+  virava a simulação do Appwrite (desligado em 26/11), que por construção difere do Postgres em três pontos: conflito
+  tratado dentro da transação, leitura das próprias gravações e numeração concorrente dentro de transação.
+- **Permissões novas para perfis já gravados — por equivalência** (`ACTIONS_BY_EQUIVALENCE` em `role-sync.ts`): cada
+  uma vai só para o perfil que já tinha a equivalente, de sistema ou criado pela empresa, nunca para todos:
+  fechamento consolidado do caixa ← reabrir caixa; análises de estoque e endereço ← ajustar estoque; recorrentes,
+  empréstimos, orçamento, tesouraria e rateio ← autorizar contas a pagar. Avaliada uma vez por perfil
+  (`roles.equivalenceApplied`): retirada depois não volta; perfil criado de agora em diante nasce com a regra avaliada
+  (vale o que o administrador marcar). Cada acréscimo é auditado (`role.equivalence_grant`). O modelo padrão deixa de
+  acrescentar essas operações por fora da regra.
+- **Empréstimo = financiamento**: grupo novo "Financiamento" no plano de categorias, fora do resultado (linha
+  "Financiamentos" no DRE). Valor recebido e amortização ficam nele; juros são despesa financeira (sem categoria
+  escolhida, vão para Despesas financeiras). Sem categoria do principal, o sistema usa "Empréstimos e financiamentos"
+  (grupo Financiamento), criada na primeira vez (só acrescenta; auditada). Empréstimo lançado antes, com categoria de
+  Investimentos, continua válido e aparece como financiamento (origem "loan"), sem alterar dado gravado.
+- **Fluxo de caixa por atividade**: cartão novo "Por atividade" — operacional, investimento (grupo Investimentos) e
+  financiamento (grupo Financiamento e principal de empréstimo); juros no operacional; transferências fora.
+- **Tesouraria**: posição de hoje = saldo das contas − vencidos a pagar (é dinheiro que vai sair); a projeção parte
+  dela. Vencidos a receber ficam fora da posição e aparecem à parte.

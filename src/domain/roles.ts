@@ -6,7 +6,7 @@ import { audit } from "@/lib/core/audit";
 import { searchable } from "@/lib/core/text";
 import { unscoped } from "@/lib/db/scoped-store";
 import { resolveRoleId } from "@/lib/auth/users";
-import { syncRoleTemplate, templateSyncPlan } from "@/lib/auth/role-sync";
+import { EQUIVALENCE_DONE, roleSyncNeeded, syncRoleTemplate } from "@/lib/auth/role-sync";
 import { MODULES, PLATFORM_ACTIONS, SPECIAL_ACTIONS, type Crud, type ModuleKey, type PermissionMatrix, type SpecialAction } from "@/lib/permissions";
 import { sha256 } from "@/lib/db";
 import { nowIso } from "@/lib/dates";
@@ -175,7 +175,7 @@ async function guard(ctx: Ctx, op: Crud, summary: string, entityId?: string | nu
 export async function listRoles(store: Store, companyId: string) {
   const roles = await listAll(store, "roles", { filters: [["eq", "companyId", companyId]] });
   // perfis de sistema recebem as operações novas dos modelos padrão (idempotente; nada configurado é removido)
-  for (const [i, r] of roles.entries()) if (templateSyncPlan(r)) roles[i] = await syncRoleTemplate(store, r).catch(() => r);
+  for (const [i, r] of roles.entries()) if (roleSyncNeeded(r)) roles[i] = await syncRoleTemplate(store, r).catch(() => r);
   return roles.sort((a, b) => Number(Boolean(b.system)) - Number(Boolean(a.system)) || String(a.name).localeCompare(String(b.name), "pt-BR"));
 }
 
@@ -254,7 +254,7 @@ export async function createRole(ctx: Ctx, input: RoleInput, opts: { idemKey?: s
       {
         companyId: ctx.companyId, key, name: input.name.trim(), description: input.description?.trim() || null, permissions: normalizeMatrix(input.permissions),
         actions: normalizeActions(input.actions), discountLimitBps: input.discountLimitBps, system: false, active: input.active ?? true, createdBy: ctx.user.id,
-        requireTwoFactor: Boolean(input.requireTwoFactor),
+        requireTwoFactor: Boolean(input.requireTwoFactor), equivalenceApplied: EQUIVALENCE_DONE,
       },
       id,
     );
