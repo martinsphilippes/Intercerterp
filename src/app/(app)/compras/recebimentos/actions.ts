@@ -8,6 +8,7 @@ import { createProductsFromReceipt, type NewProductRow } from "@/domain/receipt-
 import { analyzeInvoice, cancelScheduledEntry, confirmPendingInvoice, createPendingInvoiceEntry, type ConfirmInvoiceInput, type QtyAction } from "@/domain/pending-invoice";
 import { localDateTimeToIso } from "@/domain/stock";
 import { requireFeature } from "@/lib/server/features";
+import { applyNoteFiscalToProduct } from "@/domain/receipt-fiscal-check";
 
 const PATHS = ["/compras/recebimentos", "/compras/pedidos"];
 
@@ -213,5 +214,13 @@ export async function cancelScheduledAction(id: string, fd: FormData) {
   return runAction({ entitlement: "compras.nota_a_confirmar", action: "cancelScheduledAction", module: "purchases", requireBranch: true, revalidate: [`/compras/recebimentos/${id}`, ...PI_PATHS] }, async (s) => {
     await cancelScheduledEntry(s.ctx, id, fstr(fd, "reason"));
     return { ok: true as const, message: "Entrada prevista cancelada (nada foi lançado no estoque; a conta a pagar prevista foi cancelada)." };
+  });
+}
+
+/** 03.15: copia NCM/CEST do item da nota para o cadastro do produto (exige editar produto; auditado). */
+export async function applyNoteFiscalAction(receiptId: string, idx: number, fields: Array<"ncm" | "cest">) {
+  return runAction({ entitlement: "compras.recebimento", action: "applyNoteFiscalAction", module: "products", op: "edit", revalidate: [`/compras/recebimentos/${receiptId}`] }, async (s) => {
+    const patch = await applyNoteFiscalToProduct(s.ctx, receiptId, idx, fields);
+    return { ok: true as const, message: `Produto atualizado: ${Object.entries(patch).map(([k, v]) => `${k.toUpperCase()} ${v}`).join(", ")}.` };
   });
 }

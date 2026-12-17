@@ -1,5 +1,6 @@
 import type { Doc, Store } from "@/lib/db/types";
 import { resolveScaleBarcode, type ScaleResolution } from "./scale";
+import { packagingByBarcode, type PackHit } from "./packaging";
 
 /**
  * Leitura de um código no PDV (leitor ou digitação): código de barras principal, SKU exato, código de barras adicional,
@@ -10,7 +11,7 @@ import { resolveScaleBarcode, type ScaleResolution } from "./scale";
 export async function findSkusByCode(
   store: Store,
   input: { companyId: string; branchId: string; priceTableId: string | null; code: string },
-): Promise<{ hit: Doc[]; scale: ScaleResolution | null }> {
+): Promise<{ hit: Doc[]; scale: ScaleResolution | null; pack?: PackHit | null }> {
   const { companyId: cid, branchId, priceTableId, code } = input;
   const byBarcode = await store.list("skus", { filters: [["eq", "companyId", cid], ["eq", "barcode", code]], limit: 2 });
   let hit = byBarcode.items;
@@ -20,6 +21,11 @@ export async function findSkusByCode(
     // GTIN do produto (produtos sem variação)
     const prods = (await store.list("products", { filters: [["eq", "companyId", cid], ["eq", "gtin", code]], limit: 2 })).items;
     if (prods.length) hit = (await store.list("skus", { filters: [["eq", "productId", prods.map((p) => p.id)]], limit: 2 })).items;
+  }
+  if (!hit.length) {
+    // código de barras da embalagem (09.21/46.08): a caixa lança N unidades do produto; sem embalagem cadastrada, nada muda
+    const pk = await packagingByBarcode(store, cid, code);
+    if (pk) return { hit: [pk.sku], scale: null, pack: pk.pack };
   }
   let scale: ScaleResolution | null = null;
   if (!hit.length) {

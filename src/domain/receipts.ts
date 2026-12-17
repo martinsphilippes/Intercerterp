@@ -20,6 +20,7 @@ import { orderItems, refreshOrderReceipts, remainingQty } from "./purchases";
 import { occupyDecisionSlots } from "./approvals";
 import { createSupplier, findSupplierByDoc, supplierLabel } from "./suppliers";
 import { CFOP_FEATURE, CFOP_PAIRS_KEY, DEFAULT_CFOP_PAIRS, convertCfop, isEntryCfop, normalizePairs } from "./cfop-entry";
+import { packagingByBarcode, xmlUnitFor } from "./packaging";
 
 /**
  * Recebimento de mercadorias (Tela 29).
@@ -124,6 +125,8 @@ export interface ReceiptItem {
   fiscal?: ReceiptItemFiscal | null;
   /** frete de CT-e de entrada rateado no custo do item (COM-10), centavos — somado ao landedValue fora do computeReceipt */
   cteShare?: number;
+  /** aviso de unidade da nota diferente da do produto, ou conversão aplicada (15.13); só aparece na conferência */
+  unitNotice?: string | null;
 }
 
 /** Valores fiscais do item lidos do XML (centavos; alíquotas em pontos-base). Campos ausentes = 0/null. */
@@ -280,6 +283,9 @@ export async function mapXmlItem(store: Store, companyId: string, supplierId: st
   if (it.cEAN) {
     const sku = await findOne(store, "skus", [["eq", "companyId", companyId], ["eq", "barcode", it.cEAN]]);
     if (sku) return { skuId: sku.id, mapping: "barcode" as const, conversionFactor: QTY };
+    // código de barras da embalagem (09.21/15.13): a caixa da nota vira as unidades do produto
+    const pk = await packagingByBarcode(store, companyId, it.cEAN);
+    if (pk) return { skuId: pk.sku.id as string, mapping: "barcode" as const, conversionFactor: pk.pack.factor, unitNotice: `Código da embalagem ${pk.pack.unit} (${it.cEAN}): 1 ${it.uCom || pk.pack.unit} = ${pk.pack.factor / QTY} ${pk.pack.productUnit}.` };
   }
   const byCode = lines.filter((l) => l.supplierCode && l.supplierCode === it.cProd);
   if (byCode.length) return { skuId: byCode[0].skuId as string, mapping: "order" as const, conversionFactor: QTY };
@@ -573,7 +579,13 @@ export async function importNfeXml(ctx: Ctx, input: { xml: string; fileName?: st
   const pairs = await cfopPairsFor(ctx.store, ctx.companyId, branchId);
   const items: ReceiptItem[] = [];
   for (const [i, it] of nfe.items.entries()) {
-    const m = await mapXmlItem(ctx.store, ctx.companyId, supplier.id, it, lines);
+    const m: { skuId: string | null; mapping: ReceiptItem["mapping"]; conversionFactor: number; unitNotice?: string | null } = await mapXmlItem(ctx.store, ctx.companyId, supplier.id, it, lines);
+    // unidade da nota × unidade do produto (15.13): converte quando a empresa ligou na conversão; senão só avisa
+    if (m.skuId && !m.unitNotice) {
+      const u = await xmlUnitFor(ctx.store, m.skuId, it.uCom, m.conversionFactor);
+      m.conversionFactor = u.factor;
+      m.unitNotice = u.notice;
+    }
     const invoicedQty = roundDiv(it.qCom * m.conversionFactor, QTY);
     const net = it.vProd - it.vDesc;
     const sku = m.skuId ? await ctx.store.get("skus", m.skuId) : null;
@@ -581,6 +593,7 @@ export async function importNfeXml(ctx: Ctx, input: { xml: string; fileName?: st
     items.push({
       idx: i + 1, nItem: it.nItem, cProd: it.cProd, cEAN: it.cEAN, xProd: it.xProd, uCom: it.uCom, ncm: it.ncm, cest: it.cest, cfop: it.cfop, entryCfop: convertCfop(it.cfop, pairs), invoicedQtySupplier: it.qCom, conversionFactor: m.conversionFactor,
       invoicedQty, invoicedValue: net, invoiceUnitCost: unit, skuId: m.skuId, sku: sku?.sku ?? null, description: sku?.name ?? it.xProd, unitCode: sku?.unitCode ?? it.uCom, mapping: m.mapping,
+      ...(m.unitNotice ? { unitNotice: m.unitNotice } : {}),
       expectedQty: 0, receivedQty: invoicedQty, unitCost: unit, ignore: false, divergence: null,
       // valores fiscais do item (livro de entradas — FIS-24); não entram no custo
       fiscal: itemFiscalOf(it),
@@ -921,6 +934,12 @@ export async function updateReceipt(ctx: Ctx, id: string, input: ReceiptUpdate) 
       it.description = sku?.name ?? it.xProd ?? it.description;
       it.unitCode = sku?.unitCode ?? it.uCom ?? it.unitCode;
       it.mapping = u.skuId ? "manual" : null;
+      // unidade da nota × do produto (15.13): aviso sempre; conversão só se ligada na conversão do produto e sem fator informado
+      if (it.skuId && it.invoicedQtySupplier != null) {
+        const un = await xmlUnitFor(ctx.store, it.skuId, it.uCom, it.conversionFactor ?? QTY);
+        it.unitNotice = un.notice;
+        if (un.converted && (u.conversionFactor == null || u.conversionFactor === it.conversionFactor)) u.conversionFactor = un.factor;
+      } else it.unitNotice = null;
     }
     if (u.conversionFactor != null && u.conversionFactor !== it.conversionFactor && it.invoicedQtySupplier != null) {
       assert(u.conversionFactor > 0, "Fator de conversão deve ser maior que zero.");
@@ -1037,6 +1056,8 @@ export async function linkReceiptItems(ctx: Ctx, id: string, links: Array<{ idx:
     const sku = await ctx.store.get("skus", l.skuId);
     assert(sku && sku.companyId === ctx.companyId, "Produto inválido.");
     Object.assign(it, { skuId: sku.id, sku: sku.sku ?? null, description: sku.name, unitCode: sku.unitCode ?? it.uCom ?? it.unitCode, mapping: l.mapping });
+    // produto criado a partir do item: só o aviso de unidade (15.13), sem mudar a quantidade
+    if (it.invoicedQtySupplier != null) it.unitNotice = (await xmlUnitFor(ctx.store, sku.id, it.uCom, QTY)).notice;
   }
   const calc = await recompute(ctx, r, { items });
   return ctx.store.update("receipts", id, { items, ...omit(calc, "payable") });

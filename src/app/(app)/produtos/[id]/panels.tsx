@@ -26,6 +26,7 @@ import {
   saveStockParamsAction,
   initialBalanceAction,
   saveProductReformAction,
+  saveProductSheetAction,
 } from "../actions";
 import { IBS_CBS_CST_OPTIONS } from "@/domain/fiscal/reform-codes";
 
@@ -67,7 +68,7 @@ export function ImagePanel({ productId, imageFileId, canEdit }: { productId: str
 
 // ───────────────────────────── Conversões de unidade
 
-export function ConversionsPanel({ productId, unitCode, units, conversions, canEdit }: { productId: string; unitCode: string; units: Opt[]; conversions: Array<{ id: string; fromUnit: string; toUnit: string; factor: number }>; canEdit: boolean }) {
+export function ConversionsPanel({ productId, unitCode, units, conversions, canEdit }: { productId: string; unitCode: string; units: Opt[]; conversions: Array<{ id: string; fromUnit: string; toUnit: string; factor: number; barcode?: string | null; onReceipt?: boolean }>; canEdit: boolean }) {
   return (
     <div className="space-y-3">
       {conversions.length === 0 ? (
@@ -78,6 +79,8 @@ export function ConversionsPanel({ productId, unitCode, units, conversions, canE
             <li key={c.id} className="flex items-center justify-between py-1.5">
               <span className="tabular">
                 1 {c.fromUnit} = {(c.factor / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 3 })} {c.toUnit}
+                {c.barcode && <span className="ml-2 font-mono text-xs text-slate-500">cód. {c.barcode}</span>}
+                {c.onReceipt && <span className="ml-2 text-xs text-slate-500">· usa na entrada de nota</span>}
               </span>
               {canEdit && <ActionButton size="sm" variant="ghost" action={deleteConversionAction.bind(null, productId, c.id)} label="" icon={<Trash2 className="size-4" />} confirm="Remover a conversão?" />}
             </li>
@@ -99,7 +102,14 @@ export function ConversionsPanel({ productId, unitCode, units, conversions, canE
                 <Field label="Unidade" className="col-span-2">
                   <Select name="toUnit" defaultValue={unitCode} options={units} />
                 </Field>
+                <Field label="Código de barras da embalagem (opcional)" className="col-span-2">
+                  <Input name="barcode" inputMode="numeric" placeholder="EAN/DUN da caixa — o PDV lança as unidades" />
+                </Field>
               </div>
+              <input type="hidden" name="onReceiptField" value="1" />
+              <label className="flex items-center gap-2 text-sm text-slate-600">
+                <input type="checkbox" name="onReceipt" /> Usar na entrada de nota (converte a quantidade quando a nota vem nesta unidade)
+              </label>
               <div className="flex justify-end">
                 <SubmitButton pending={pending} size="sm" variant="secondary">
                   <Plus className="size-4" /> Adicionar conversão
@@ -613,5 +623,62 @@ export function ReformProductPanel({ productId, product, group, adhesion, canEdi
         </ActionForm>
       )}
     </div>
+  );
+}
+
+// ───────────────────────────── Ficha complementar (09.19 características, 09.20 dimensões, 09.23 ciclo de vida)
+
+const LIFECYCLE_OPTS = [
+  { value: "launch", label: "Lançamento" },
+  { value: "regular", label: "Linha" },
+  { value: "phase_out", label: "Saindo de linha (não entra em sugestão de compra)" },
+  { value: "discontinued", label: "Fora de linha (não entra em sugestão de compra)" },
+];
+
+export function ProductSheetPanel({ productId, sheet, canEdit }: { productId: string; sheet: { characteristics: Array<{ name: string; value: string }>; heightMm: number | null; widthMm: number | null; lengthMm: number | null; lifecycle: string | null }; canEdit: boolean }) {
+  const [rows, setRows] = useState(sheet.characteristics.length ? sheet.characteristics : [{ name: "", value: "" }]);
+  const dims = [sheet.heightMm, sheet.widthMm, sheet.lengthMm];
+  if (!canEdit) {
+    return (
+      <div className="space-y-2 text-sm">
+        {sheet.characteristics.length === 0 && !dims.some(Boolean) && !sheet.lifecycle ? <p className="text-slate-500">Sem ficha complementar.</p> : null}
+        {sheet.characteristics.map((c) => <p key={c.name}><span className="text-slate-500">{c.name}:</span> {c.value}</p>)}
+        {dims.some(Boolean) && <p><span className="text-slate-500">A × L × C:</span> {dims.map((d) => d ?? "—").join(" × ")} mm</p>}
+        {sheet.lifecycle && <p><span className="text-slate-500">Ciclo:</span> {LIFECYCLE_OPTS.find((o) => o.value === sheet.lifecycle)?.label ?? sheet.lifecycle}</p>}
+      </div>
+    );
+  }
+  const set = (i: number, patch: Partial<{ name: string; value: string }>) => setRows((rs) => rs.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+  return (
+    <ActionForm action={saveProductSheetAction} className="space-y-3">
+      {({ pending }) => (
+        <>
+          <input type="hidden" name="productId" value={productId} />
+          <input type="hidden" name="characteristics" value={JSON.stringify(rows.filter((r) => r.name.trim() && r.value.trim()))} />
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-slate-600">Características (ex.: Cor = Azul, Voltagem = 220 V)</p>
+            {rows.map((r, i) => (
+              <div key={i} className="flex gap-1.5">
+                <Input aria-label="Característica" placeholder="Nome" value={r.name} onChange={(e) => set(i, { name: e.target.value })} className="h-8 text-xs" />
+                <Input aria-label="Valor" placeholder="Valor" value={r.value} onChange={(e) => set(i, { value: e.target.value })} className="h-8 text-xs" />
+                <Button type="button" size="sm" variant="ghost" aria-label="Remover característica" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((_, k) => k !== i) : [{ name: "", value: "" }]))}><X className="size-4" /></Button>
+              </div>
+            ))}
+            <Button type="button" size="sm" variant="ghost" onClick={() => setRows((rs) => [...rs, { name: "", value: "" }])}><Plus className="size-4" /> Característica</Button>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <Field label="Altura (mm)"><Input name="heightMm" inputMode="numeric" defaultValue={sheet.heightMm ?? ""} /></Field>
+            <Field label="Largura (mm)"><Input name="widthMm" inputMode="numeric" defaultValue={sheet.widthMm ?? ""} /></Field>
+            <Field label="Compr. (mm)"><Input name="lengthMm" inputMode="numeric" defaultValue={sheet.lengthMm ?? ""} /></Field>
+          </div>
+          <Field label="Ciclo de vida">
+            <Select name="lifecycle" defaultValue={sheet.lifecycle ?? ""} options={LIFECYCLE_OPTS} placeholder="Não informado" />
+          </Field>
+          <div className="flex justify-end">
+            <SubmitButton pending={pending} size="sm" variant="secondary">Salvar ficha</SubmitButton>
+          </div>
+        </>
+      )}
+    </ActionForm>
   );
 }

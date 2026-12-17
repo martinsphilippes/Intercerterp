@@ -236,7 +236,12 @@ export async function initialBalanceAction(fd: FormData) {
 export async function saveConversionAction(fd: FormData) {
   const productId = fstr(fd, "productId");
   return runAction({ entitlement: "cadastros.produtos", action: "saveConversionAction", module: "products", op: "edit", revalidate: [`/produtos/${productId}`] }, async (s) => {
-    await saveUnitConversion(s.ctx, { productId, fromUnit: fstr(fd, "fromUnit"), toUnit: fstr(fd, "toUnit"), factor: fint(fd, "factor") });
+    await saveUnitConversion(s.ctx, {
+      productId, fromUnit: fstr(fd, "fromUnit"), toUnit: fstr(fd, "toUnit"), factor: fint(fd, "factor"),
+      // embalagem (09.21) e conversão na entrada da nota (15.13): só quando o formulário traz os campos
+      ...(fd.has("barcode") ? { barcode: fopt(fd, "barcode") } : {}),
+      ...(fd.has("onReceiptField") ? { onReceipt: fbool(fd, "onReceipt") } : {}),
+    });
     return { ok: true as const, message: "Conversão salva." };
   });
 }
@@ -266,6 +271,17 @@ export async function saveProductReformAction(fd: FormData) {
     const { saveProductReform } = await import("@/domain/products");
     await saveProductReform(s.ctx, id, { ibsCbsCst: fopt(fd, "ibsCbsCst"), cClassTrib: fopt(fd, "cClassTrib") });
     return { ok: true as const, message: "Classificação da reforma tributária salva." };
+  });
+}
+
+/** Ficha complementar (09.19/09.20/09.23): características, dimensões e ciclo de vida. */
+export async function saveProductSheetAction(fd: FormData) {
+  const id = fstr(fd, "productId");
+  return runAction({ entitlement: "cadastros.produtos", action: "saveProductSheetAction", module: "products", op: "edit", revalidate: [`/produtos/${id}`] }, async (s) => {
+    const { saveProductSheet } = await import("@/domain/products");
+    const mm = (k: string) => { const v = fopt(fd, k); return v ? Number(v.replace(/\D/g, "")) || null : null; };
+    await saveProductSheet(s.ctx, id, { characteristics: fjson(fd, "characteristics", []), heightMm: mm("heightMm"), widthMm: mm("widthMm"), lengthMm: mm("lengthMm"), lifecycle: fopt(fd, "lifecycle") });
+    return { ok: true as const, message: "Ficha complementar salva." };
   });
 }
 

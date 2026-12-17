@@ -23,7 +23,7 @@ import { expiryStatus, sortFefo, unlottedQty, type LotEntry } from "@/domain/lot
 import { productFormOptions } from "../form-options";
 import { ProductEditForm } from "../product-form";
 import { VariantsForm } from "../variants-editor";
-import { ImagePanel, ConversionsPanel, CostDialogButton, PriceDialogButton, DeletePriceButton, StockParamsButton, InitialBalanceForm, ComponentsPanel, ReformProductPanel } from "./panels";
+import { ImagePanel, ConversionsPanel, CostDialogButton, PriceDialogButton, DeletePriceButton, StockParamsButton, InitialBalanceForm, ComponentsPanel, ReformProductPanel, ProductSheetPanel } from "./panels";
 import { getFiscalConfig } from "@/domain/fiscal/service";
 import { reformAdhered } from "@/domain/fiscal/reform";
 import { canSeeBranch } from "../../estoque/queries";
@@ -192,7 +192,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <ImagePanel productId={id} imageFileId={p.imageFileId ?? null} canEdit={canEdit} />
             </Card>
             <Card title="Unidades e conversões" description={`Unidade de estoque e venda: ${p.unitCode}`}>
-              <ConversionsPanel productId={id} unitCode={p.unitCode} units={o.units} conversions={conversions.map((c) => ({ id: c.id, fromUnit: c.fromUnit, toUnit: c.toUnit, factor: c.factor }))} canEdit={canEdit} />
+              <ConversionsPanel productId={id} unitCode={p.unitCode} units={o.units} conversions={conversions.map((c) => ({ id: c.id, fromUnit: c.fromUnit, toUnit: c.toUnit, factor: c.factor, barcode: c.barcode ?? null, onReceipt: c.onReceipt === true }))} canEdit={canEdit} />
+            </Card>
+            <Card title="Ficha complementar" description="Características, dimensões e ciclo de vida (opcional)">
+              <ProductSheetPanel
+                productId={id}
+                canEdit={canEdit}
+                sheet={{ characteristics: Array.isArray(p.characteristics) ? p.characteristics : [], heightMm: p.heightMm ?? null, widthMm: p.widthMm ?? null, lengthMm: p.lengthMm ?? null, lifecycle: p.lifecycle ?? null }}
+              />
             </Card>
             {supplier && (
               <Card title="Fornecedor principal">

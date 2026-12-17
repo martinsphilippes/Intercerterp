@@ -285,6 +285,9 @@ export const COLLECTIONS: CollectionDef[] = [
       lotControl: bool,
       // reforma tributária (FIS-19, opcionais): CST e cClassTrib do IBS/CBS próprios (sobrepõem os do grupo tributário)
       ibsCbsCst: s(5), cClassTrib: s(10),
+      // ficha complementar (opcionais, 09.19/09.20/09.23): características livres [{ name, value }], dimensões da
+      // embalagem de venda em milímetros e etapa do ciclo de vida (ausente = regular, como sempre foi)
+      characteristics: json, heightMm: int, widthMm: int, lengthMm: int, lifecycle: s(20),
     },
     indexes: [k("i_company", "companyId"), u("u_code", "companyId", "code"), k("i_category", "categoryId"), u("u_plu", "companyId", "plu")],
   },
@@ -312,8 +315,10 @@ export const COLLECTIONS: CollectionDef[] = [
   {
     id: "unit_conversions",
     label: "Conversões de unidade",
-    fields: { ...ctx, productId: id(true), fromUnit: s(10, true), toUnit: s(10, true), factor: qty },
-    indexes: [k("i_product", "productId")],
+    // barcode (09.21, opcional): código de barras da EMBALAGEM comercial (ex.: caixa com 12) — o PDV vende a embalagem
+    // pelo código e a entrada da nota converte; só para conversão "1 embalagem = N unidades do produto"
+    fields: { ...ctx, productId: id(true), fromUnit: s(10, true), toUnit: s(10, true), factor: qty, barcode: s(30), onReceipt: bool },
+    indexes: [k("i_product", "productId"), k("i_barcode", "barcode")],
   },
   {
     id: "price_tables",

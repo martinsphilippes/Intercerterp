@@ -1410,3 +1410,18 @@ cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/f
   pagamento, frete nem NF-e. Pedidos antigos da Loja continuam acompanháveis pelo link do pedido.
 - Item "fora de unidade" (sem-unidade.tsv) continua no catálogo com as chaves v1 de origem, mas sem "incluído em":
   não é licenciado por nenhuma unidade.
+
+## 63. Embalagem, unidade da nota, ficha complementar e mapa de endereços [Regra assumida, 17/12/2026]
+
+- Embalagem = conversão "1 <embalagem> = N <unidade do produto>" com código de barras (N > 1). O código vale só para
+  produto sem variação (aponta para um único item) e não pode repetir código de item, código adicional, GTIN ou outra
+  embalagem da empresa. Na leitura, vem depois do código do item, do SKU, dos códigos adicionais e do GTIN, e antes da
+  etiqueta de balança.
+- 09.07 (venda fracionada) é alias do 46.08: a venda acontece sempre na unidade do produto; a caixa é só uma forma de
+  ler N unidades. A validação de casas decimais por unidade não foi ligada, para não mudar vendas atuais.
+- Entrada pela nota: a conversão automática é opcional por conversão ("usar na entrada de nota"); o vínculo do
+  fornecedor com fator próprio (diferente de 1) continua mandando, como antes. Unidades comparadas sem diferença de
+  maiúsculas e com UN = UND = UNID = UNIDADE.
+- Conferência fiscal: diferença de origem só é apontada quando o produto tem origem cadastrada (na revenda de
+  importado a origem pode mudar legitimamente). Copiar da nota altera só NCM e CEST.
+- Ciclo de vida vazio = como antes. Dimensões em milímetros no produto; no frete, arredondadas para cima em cm.

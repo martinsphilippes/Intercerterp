@@ -61,9 +61,11 @@ export async function packageFor(store: Store, st: Doc, lines: CartLine[]): Prom
     const units = Math.max(1, Math.round(l.qty / QTY));
     const w = listing?.weightGrams || product?.weightGrams || ship.package.weightGrams;
     weight += w * units;
-    maxH = Math.max(maxH, listing?.heightCm || ship.package.heightCm);
-    maxW = Math.max(maxW, listing?.widthCm || ship.package.widthCm);
-    sumL += (listing?.lengthCm || ship.package.lengthCm) * Math.min(units, 3);
+    // 09.20: sem medida no anúncio, usa a dimensão da ficha do produto (mm → cm); sem nenhuma, a caixa padrão (como antes)
+    const cm = (mm: unknown) => (typeof mm === "number" && mm > 0 ? Math.max(1, Math.ceil(mm / 10)) : 0);
+    maxH = Math.max(maxH, listing?.heightCm || cm(product?.heightMm) || ship.package.heightCm);
+    maxW = Math.max(maxW, listing?.widthCm || cm(product?.widthMm) || ship.package.widthCm);
+    sumL += (listing?.lengthCm || cm(product?.lengthMm) || ship.package.lengthCm) * Math.min(units, 3);
     value += Math.round((l.unitPrice * l.qty) / QTY);
   }
   return { weightGrams: Math.max(weight, 1), heightCm: Math.max(maxH, 1), widthCm: Math.max(maxW, 1), lengthCm: Math.min(Math.max(sumL, 1), 150), value };

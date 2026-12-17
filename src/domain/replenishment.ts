@@ -1,4 +1,5 @@
 import { detId, listAll, sha256 } from "@/lib/db";
+import { lifecycleBlocksReplenishment } from "./product-lifecycle";
 import type { Doc, Store } from "@/lib/db/types";
 import { BusinessError, assert } from "@/lib/core/errors";
 import { requireBranch, requirePerm, type Ctx } from "@/lib/core/ctx";
@@ -120,6 +121,8 @@ export async function computeBranchReplenishment(store: Store, companyId: string
   const products = new Map((await listAll(store, "products", { filters: [["eq", "companyId", companyId], ["eq", "type", "product"]] })).map((x) => [x.id, x]));
   let skus = await listAll(store, "skus", { filters: [["eq", "companyId", companyId]] });
   skus = skus.filter((s) => s.active !== false && products.has(s.productId) && products.get(s.productId)!.active !== false);
+  // 09.23: produto marcado "saindo de linha" ou "fora de linha" não entra na sugestão (sem ciclo informado, nada muda)
+  skus = skus.filter((s) => !lifecycleBlocksReplenishment(products.get(s.productId)?.lifecycle));
   if (p.skuIds?.length) skus = skus.filter((s) => p.skuIds!.includes(s.id));
   if (p.categoryId) skus = skus.filter((s) => products.get(s.productId)?.categoryId === p.categoryId);
   const skuIds = skus.map((s) => s.id);

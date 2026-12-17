@@ -17,11 +17,11 @@
 09.16	NAO	-	Sem produto equivalente
 09.17	NAO	-	Sem produto substituto
 09.18	OP	src/lib/db/schema.ts:255; src/app/api/pdv/products/route.ts:49	Códigos adicionais no PDV e inventário [cadastros.produtos]
-09.19	PARC	src/lib/db/schema.ts:255; docs/evolucao/04-ausentes.md:42	Só atributos de variação [cadastros.produtos]
-09.20	PARC	src/lib/db/schema.ts:228; src/lib/db/schema.ts:1294	Peso no produto; dimensões só no anúncio [cadastros.produtos]
-09.21	PARC	src/domain/products.ts:927; src/lib/db/schema.ts:305	Conversões sem uso na venda; fator do fornecedor na entrada [cadastros.produtos]
+09.19	OP	src/domain/products.ts:1233; src/app/(app)/produtos/[id]/panels.tsx:1	Características livres na ficha complementar do produto [cadastros.produtos]
+09.20	OP	src/domain/products.ts:1233; src/domain/ecommerce/shipping.ts:66	Altura, largura e comprimento no produto; frete da loja usa quando o anúncio não tem [cadastros.produtos]
+09.21	OP	src/domain/packaging.ts:36; src/domain/sku-lookup.ts:27; src/domain/pdv-offline-calc.ts:112	Código de barras da embalagem na conversão: PDV, sem internet e consulta de preços lançam as unidades [cadastros.produtos]
 09.22	OP	src/domain/product-import.ts:276; src/domain/product-bulk.ts:134	Importação CSV e alteração em massa [produtos.alteracao_massa]
-09.23	PARC	src/domain/products.ts:407	Só rascunho/ativo/inativo [cadastros.produtos]
+09.23	OP	src/domain/products.ts:1233; src/domain/replenishment.ts:125	Ciclo de vida (lançamento, linha, saindo, fora de linha); fora da sugestão de compra [cadastros.produtos]
 09.24	NAO	-	Sem sazonalidade
 10.01	OP	src/lib/db/schema.ts:335; src/app/(app)/estoque/page.tsx	Físico, reservado, trânsito, custo médio [estoque.gestao]
 10.02	OP	src/domain/receipts.ts:1257; src/domain/stock.ts:488	Recebimento e entrada manual [estoque.gestao]

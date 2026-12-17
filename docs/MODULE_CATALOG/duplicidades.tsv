@@ -70,3 +70,4 @@
 41.14	17.19	reuso	Etiquetas logísticas são parte da expedição
 07.19	18.22	reuso	Fechamento consolidado do PDV alimenta o fechamento financeiro (são distintos: físico x financeiro)
 12.33	08.14	alias	Arrependimento/devolução on-line é a devolução de vendas on-line
+09.07	46.08	alias	Vender fracionado o que se compra fechado: mesma embalagem/conversão do 46.08 (uma implementação só)

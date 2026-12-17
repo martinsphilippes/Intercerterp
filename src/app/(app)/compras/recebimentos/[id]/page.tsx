@@ -30,6 +30,7 @@ import { receivesGoods, sortWarehouses, warehouseOptionLabel } from "@/domain/wa
 import { pendingInvoiceSettings, realizeEntry } from "@/domain/pending-invoice";
 import { MOVEMENT_LABEL } from "@/domain/stock";
 import { PendingInvoiceCard } from "./pending-invoice-card";
+import { fiscalDivergences, type FiscalDivergence } from "@/domain/receipt-fiscal-check";
 
 export const metadata = { title: "Recebimento" };
 
@@ -134,11 +135,22 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       listAll(store, "fin_categories", { filters: [["eq", "companyId", s.ctx.companyId], ["eq", "type", "expense"]] }),
       listAll(store, "cost_centers", { filters: [["eq", "companyId", s.ctx.companyId]] }),
     ]);
+    // 03.15: NCM/CEST/origem da nota × cadastro do produto (só informa; copiar exige editar produto)
+    const fiscalByIdx = new Map<number, FiscalDivergence[]>();
+    if (r.xmlFileId) {
+      const skuIds = [...new Set(items.map((i) => i.skuId).filter(Boolean) as string[])];
+      const skuDocs = skuIds.length ? await listAll(store, "skus", { filters: [["eq", "id", skuIds]] }) : [];
+      const prodIds = [...new Set(skuDocs.map((k) => k.productId))];
+      const prodDocs = new Map((prodIds.length ? await listAll(store, "products", { filters: [["eq", "id", prodIds]] }) : []).map((p) => [p.id, p]));
+      const prodOfSku = new Map(skuDocs.map((k) => [k.id, prodDocs.get(k.productId) ?? null]));
+      for (const i of items) if (i.skuId) fiscalByIdx.set(i.idx, fiscalDivergences(i, prodOfSku.get(i.skuId) ?? null));
+    }
     conf = {
+      canEditProducts: can(s.user, "products", "edit"),
       canEditItems: !r.xmlFileId,
       canCreateProducts: can(s.user, "products", "create"),
       receipt: { id, hasXml: Boolean(r.xmlFileId), withoutOrder, chargesAuto: !r.xmlFileId && r.orderCharges ? r.orderCharges.auto !== false : null, chargesLost: !r.xmlFileId ? (r.orderCharges?.lost ?? []).map((l: any) => ({ orderNumber: l.number ?? null, receiptNumber: l.receiptNumber ?? null })) : [], chargesLostAck: Boolean(r.orderCharges?.lostAck), supplierId: r.supplierId, warehouseId: r.warehouseId, orderIds: r.orderIds ?? [], freight: r.freight ?? 0, otherExpenses: r.otherExpenses ?? 0, discount: r.discount ?? 0, invoicedTotal: r.invoicedTotal ?? null, paymentTermId: r.paymentTermId ?? null, paymentMethodId: r.paymentMethodId ?? null, entryCfop: r.entryCfop ?? null, categoryId: r.categoryId ?? null, costCenterId: r.costCenterId ?? null, differenceAction: r.differenceAction ?? "adjust_to_due", notes: r.notes ?? null, effects: eff, hasDuplicatas: (r.emitter?.duplicatas ?? []).length > 0 },
-      items: items.map((i) => ({ idx: i.idx, cProd: i.cProd ?? null, xProd: i.xProd ?? null, uCom: i.uCom ?? null, invoicedQtySupplier: i.invoicedQtySupplier ?? null, conversionFactor: i.conversionFactor ?? 1000, invoicedQty: i.invoicedQty, invoicedValue: i.invoicedValue, invoiceUnitCost: i.invoiceUnitCost, skuId: i.skuId, sku: i.sku ?? null, description: i.description, unitCode: i.unitCode ?? null, mapping: i.mapping ?? null, expectedQty: i.expectedQty ?? 0, orderUnitCost: i.orderUnitCost ?? null, receivedQty: i.receivedQty, unitCost: i.unitCost, ignore: Boolean(i.ignore), divergence: i.divergence ?? null, checked: Boolean(i.checked), lot: i.lot ?? null, expiry: i.expiry ?? null, status: receiptItemStatus(i, divergences), lineValue: i.lineValue ?? null, cfop: i.cfop ?? null, entryCfop: i.entryCfop ?? null, added: Boolean(i.added) })),
+      items: items.map((i) => ({ idx: i.idx, cProd: i.cProd ?? null, xProd: i.xProd ?? null, uCom: i.uCom ?? null, invoicedQtySupplier: i.invoicedQtySupplier ?? null, conversionFactor: i.conversionFactor ?? 1000, invoicedQty: i.invoicedQty, invoicedValue: i.invoicedValue, invoiceUnitCost: i.invoiceUnitCost, skuId: i.skuId, sku: i.sku ?? null, description: i.description, unitCode: i.unitCode ?? null, mapping: i.mapping ?? null, expectedQty: i.expectedQty ?? 0, orderUnitCost: i.orderUnitCost ?? null, receivedQty: i.receivedQty, unitCost: i.unitCost, ignore: Boolean(i.ignore), divergence: i.divergence ?? null, checked: Boolean(i.checked), lot: i.lot ?? null, expiry: i.expiry ?? null, status: receiptItemStatus(i, divergences), lineValue: i.lineValue ?? null, cfop: i.cfop ?? null, entryCfop: i.entryCfop ?? null, added: Boolean(i.added), unitNotice: i.unitNotice ?? null, fiscalDivs: (fiscalByIdx.get(i.idx) ?? []).map((f) => ({ field: f.field, message: f.message })) })),
       orders: orders.map((o) => ({ id: o.id, number: o.number, status: o.status, expectedDate: o.expectedDate ?? null })),
       orderSkus: [...skuOpts.entries()].map(([skuId, label]) => ({ skuId, label })),
       // §39: destino entre os depósitos ativos que recebem mercadoria (o atual aparece mesmo se deixou de valer — a conclusão avisa)
