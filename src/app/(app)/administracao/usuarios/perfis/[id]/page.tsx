@@ -1,3 +1,4 @@
+import { roleSyncNeeded, syncRoleTemplate } from "@/lib/auth/role-sync";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/server/session";
@@ -25,8 +26,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const s = await requireSession("admin");
   const { id } = await params;
   const { tab = "permissoes" } = await searchParams;
-  const role = await s.ctx.store.get("roles", id);
+  let role = await s.ctx.store.get("roles", id);
   if (!role || role.companyId !== s.ctx.companyId) notFound();
+  // aplica antes as operações novas (modelo padrão e equivalência): o formulário não pode mostrar — e gravar — a lista antiga
+  if (roleSyncNeeded(role)) role = await syncRoleTemplate(s.ctx.store, role).catch(() => role!);
   const [users, roles, usersTotal] = await Promise.all([roleUsers(s.ctx.store, id), queryRoles(s.ctx), listedCompanyUsers(s.ctx)]);
   const manage = canDo(s.user, "admin.users");
   const base = `/administracao/usuarios/perfis/${id}`;

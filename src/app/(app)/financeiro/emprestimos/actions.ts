@@ -25,7 +25,7 @@ export async function registerLoanAction(fd: FormData) {
       firstDue: fstr(fd, "firstDue"),
       contractDate: fopt(fd, "contractDate"),
       accountId: fopt(fd, "accountId"),
-      principalCategoryId: fstr(fd, "principalCategoryId"),
+      principalCategoryId: fopt(fd, "principalCategoryId"),
       interestCategoryId: fopt(fd, "interestCategoryId"),
       idemKey: `loan:${fstr(fd, "_idem") || crypto.randomUUID()}`,
     });

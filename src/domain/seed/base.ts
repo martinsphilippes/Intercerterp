@@ -1,3 +1,4 @@
+import { EQUIVALENCE_DONE } from "@/lib/auth/role-sync";
 import { detId, isConflict } from "@/lib/db";
 import type { Doc, Store } from "@/lib/db/types";
 import { DEFAULT_ROLES } from "@/lib/permissions";
@@ -82,7 +83,7 @@ export async function seedBase(store: Store): Promise<DemoRefs> {
   // Perfis
   const roles: Record<string, Doc> = {};
   for (const r of DEFAULT_ROLES) {
-    roles[r.key] = await sd.put("roles", r.key, { ...base, key: r.key, name: r.name, description: r.description, permissions: r.permissions, actions: r.actions, discountLimitBps: r.discountLimitBps, system: true, active: true });
+    roles[r.key] = await sd.put("roles", r.key, { ...base, key: r.key, name: r.name, description: r.description, permissions: r.permissions, actions: r.actions, equivalenceApplied: EQUIVALENCE_DONE, discountLimitBps: r.discountLimitBps, system: true, active: true });
   }
 
   // Filiais, depósitos, terminais

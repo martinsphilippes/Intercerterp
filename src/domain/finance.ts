@@ -1273,7 +1273,9 @@ export async function savePaymentTerm(ctx: Ctx, id: string | null, input: Paymen
 
 // §46: "Custo dos serviços" (custo dos certificados pagos ao nível acima, comissões e custo AC — entra no lucro bruto) e
 // "Adiantamentos" (créditos pré-pagos da rede — fora do resultado: o custo é reconhecido a cada venda debitada)
-export const DRE_GROUPS = ["Receita bruta", "Deduções", "CMV", "Custo dos serviços", "Despesas operacionais", "Despesas com pessoal", "Despesas administrativas", "Despesas financeiras", "Receitas financeiras", "Outras receitas", "Outras despesas", "Investimentos", "Adiantamentos"];
+// 17/12/2026: "Financiamento" (empréstimos e financiamentos — valor recebido e amortização ficam fora do resultado e
+// aparecem como atividade de financiamento no fluxo de caixa; os juros são despesa financeira)
+export const DRE_GROUPS = ["Receita bruta", "Deduções", "CMV", "Custo dos serviços", "Despesas operacionais", "Despesas com pessoal", "Despesas administrativas", "Despesas financeiras", "Receitas financeiras", "Outras receitas", "Outras despesas", "Investimentos", "Adiantamentos", "Financiamento"];
 
 export interface FinCategoryInput {
   name: string;

@@ -753,7 +753,8 @@ Com `granularidade=mes`, cada item tem `mes` (`"2026-10"`), `de` e `ate` (parte 
       "foraDoResultado": [
         { "grupo": "compras_mercadorias", "rotulo": "Compras de mercadorias (grupo CMV — entram no estoque)", "valorCentavos": -610000 },
         { "grupo": "investimentos", "rotulo": "Investimentos", "valorCentavos": 0 },
-        { "grupo": "adiantamentos_rede", "rotulo": "Adiantamentos — créditos pré-pagos da rede (o custo entra a cada venda debitada)", "valorCentavos": 0 }
+        { "grupo": "adiantamentos_rede", "rotulo": "Adiantamentos — créditos pré-pagos da rede (o custo entra a cada venda debitada)", "valorCentavos": 0 },
+        { "grupo": "financiamentos", "rotulo": "Financiamentos — empréstimo recebido e amortização (os juros estão em Despesas financeiras)", "valorCentavos": 0 }
       ],
       "conferenciaDiferencaCentavos": 0, "itensSemClassificacao": 0
     }
@@ -1118,7 +1119,8 @@ empresa).
   valorCentavos C, quantidadeParcelas N } ] } }, contas [ { idConta id, nome S, tipo E (caixa, banco, carteira_digital), compartilhada L,
   saldoCentavos C } ] }`. Valores de `grupo` do DRE: receita_bruta, deducoes, cmv, custo_dos_servicos,
   despesas_operacionais, despesas_com_pessoal, despesas_administrativas, outras_despesas, receitas_financeiras,
-  despesas_financeiras, outras_receitas; fora do resultado: compras_mercadorias, investimentos, adiantamentos_rede.
+  despesas_financeiras, outras_receitas; fora do resultado: compras_mercadorias, investimentos, adiantamentos_rede, financiamentos (acrescentado em 17/12/2026:
+  principal e amortização de empréstimos, inclusive os lançados antes com categoria de Investimentos).
 
 #### `GET .../torre/fiscal`
 

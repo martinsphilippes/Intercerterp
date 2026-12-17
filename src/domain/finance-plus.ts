@@ -198,8 +198,11 @@ export interface LoanInput {
   contractDate?: string | null;
   /** conta que recebeu o dinheiro (lança a entrada); vazio = só as parcelas */
   accountId?: string | null;
-  /** categoria do principal: obrigatória e FORA do resultado (grupo Investimentos) — empréstimo não é receita nem despesa */
-  principalCategoryId: string;
+  /**
+   * categoria do principal: do grupo Financiamento (fora do resultado; atividade de financiamento no fluxo de caixa) —
+   * empréstimo não é receita nem despesa. Vazio = a categoria "Empréstimos e financiamentos" (criada na 1ª vez).
+   */
+  principalCategoryId?: string | null;
   /** categoria dos juros (despesa; sugestão: "Despesas financeiras") */
   interestCategoryId?: string | null;
   idemKey: string;
@@ -226,9 +229,21 @@ export async function registerLoan(ctx: Ctx, input: LoanInput) {
   const contractDate = input.contractDate || today();
   await assertPeriodOpen(ctx.store, ctx.companyId, contractDate, "empréstimo (data do contrato)");
   const cats = new Map((await listAll(ctx.store, "fin_categories", { filters: [["eq", "companyId", ctx.companyId]] })).map((c) => [c.id, c]));
-  assert(cats.has(input.principalCategoryId), "Escolha a categoria do principal.");
-  assert(effectiveDreGroup(input.principalCategoryId, cats as Map<string, any>) === "Investimentos", "A categoria do principal deve ser do grupo Investimentos (fora do resultado): empréstimo não é receita nem despesa.");
-  if (input.interestCategoryId) assert(cats.get(input.interestCategoryId)?.type === "expense", "A categoria dos juros deve ser de despesa.");
+  if (input.principalCategoryId) {
+    assert(cats.has(input.principalCategoryId), "Categoria do principal inválida.");
+    // Investimentos: aceito só pelos planos/registros anteriores ao grupo Financiamento (17/12/2026) — o principal do
+    // empréstimo (origem "loan") aparece como financiamento no DRE e no fluxo de caixa de qualquer forma
+    const g = effectiveDreGroup(input.principalCategoryId, cats as Map<string, any>);
+    assert(cats.get(input.principalCategoryId)?.type === "expense", "A categoria do principal deve ser de despesa (é ela que recebe a amortização).");
+    assert(g === FINANCING_GROUP || g === "Investimentos", "A categoria do principal deve ser do grupo Financiamento (fora do resultado; planos antigos: Investimentos): empréstimo não é receita nem despesa.");
+  }
+  const principalCategoryId = input.principalCategoryId || (await financingCategory(ctx, cats)).id;
+  if (input.interestCategoryId) {
+    assert(cats.get(input.interestCategoryId)?.type === "expense", "A categoria dos juros deve ser de despesa.");
+    // juros são despesa financeira (no resultado): categoria de Financiamento ou Investimentos os tiraria do resultado
+    const ig = effectiveDreGroup(input.interestCategoryId, cats as Map<string, any>);
+    assert(ig !== FINANCING_GROUP && ig !== "Investimentos", "Os juros são despesa financeira: escolha uma categoria de despesa fora dos grupos Financiamento e Investimentos (ideal: Despesas financeiras).");
+  }
   if (input.accountId) {
     const acc = await ctx.store.get("financial_accounts", input.accountId);
     assert(acc && acc.companyId === ctx.companyId && acc.active !== false, "Conta financeira inválida ou inativa.");
@@ -247,7 +262,7 @@ export async function registerLoan(ctx: Ctx, input: LoanInput) {
       kind: "payable", partyType: "other", partyName: lender, originType: "loan", originId: id,
       description: `${desc} — ${kind === "principal" ? "amortização" : "juros"} ${r.number}/${schedule.length}`,
       issueDate: contractDate, competenceDate: r.dueDate,
-      categoryId: kind === "principal" ? input.principalCategoryId : (input.interestCategoryId ?? null), approvalStatus: "pending",
+      categoryId: kind === "principal" ? principalCategoryId : (input.interestCategoryId ?? null), approvalStatus: "pending",
       installments: [{ dueDate: r.dueDate, amount }], idemKey: `loan:${id}:${kind}:${r.number}`, branchId,
     });
     if (canApprove && t.approvalStatus !== "approved") await approvePayable(ctx, t.id, "Empréstimo registrado por quem pode autorizar");
@@ -258,7 +273,7 @@ export async function registerLoan(ctx: Ctx, input: LoanInput) {
   if (input.accountId) {
     const idemKey = `loan:${id}:entry`;
     try {
-      entryId = (await ctx.store.transaction((t: Store) => postEntry(ctx, t, { accountId: input.accountId!, date: contractDate, amount: input.principal, kind: "receipt", description: `${desc} — valor recebido`, categoryId: input.principalCategoryId, originType: "loan", originId: id, idemKey, branchId }))).id;
+      entryId = (await ctx.store.transaction((t: Store) => postEntry(ctx, t, { accountId: input.accountId!, date: contractDate, amount: input.principal, kind: "receipt", description: `${desc} — valor recebido`, categoryId: principalCategoryId, originType: "loan", originId: id, idemKey, branchId }))).id;
     } catch (e) {
       if (!isConflict(e)) throw e;
       entryId = (await listAll(ctx.store, "account_entries", { filters: [["eq", "idemKey", idemKey]] }))[0]?.id ?? null;
@@ -283,6 +298,55 @@ export async function registerLoan(ctx: Ctx, input: LoanInput) {
     after: { principal: input.principal, monthlyRateBps: input.monthlyRateBps, months: input.months, interestTotal },
   });
   return loan;
+}
+
+/** Grupo do plano de categorias para empréstimos e financiamentos (fora do resultado). */
+export const FINANCING_GROUP = "Financiamento";
+export const FINANCING_CATEGORY_NAME = "Empréstimos e financiamentos";
+
+/**
+ * Categoria do principal quando o usuário não escolhe: a ativa do grupo Financiamento (a de nome padrão primeiro) ou,
+ * se o plano não tiver nenhuma, cria "Empréstimos e financiamentos" (id fixo por empresa: dois registros simultâneos
+ * criam uma só). Só acrescenta — nada do plano existente muda.
+ */
+export async function financingCategory(ctx: Ctx, cats: Map<string, Doc>): Promise<Doc> {
+  const inGroup = [...cats.values()].filter((c) => c.active !== false && c.type === "expense" && effectiveDreGroup(c.id, cats as Map<string, any>) === FINANCING_GROUP);
+  const found = inGroup.find((c) => c.name === FINANCING_CATEGORY_NAME) ?? inGroup[0];
+  if (found) return found;
+  const id = detId("fincat-financing", ctx.companyId);
+  try {
+    const c = await ctx.store.create("fin_categories", { companyId: ctx.companyId, name: FINANCING_CATEGORY_NAME, type: "expense", dreGroup: FINANCING_GROUP, active: true, createdBy: ctx.user.id }, id);
+    await audit(ctx, {
+      module: "finance", action: "fin_category.create", entityType: "fin_category", entityId: id,
+      summary: `Categoria "${FINANCING_CATEGORY_NAME}" (grupo Financiamento, fora do resultado) criada para o principal dos empréstimos`,
+      after: { name: FINANCING_CATEGORY_NAME, dreGroup: FINANCING_GROUP },
+    });
+    return c;
+  } catch (e) {
+    if (!isConflict(e)) throw e;
+    const again = await ctx.store.get("fin_categories", id);
+    assert(again && again.companyId === ctx.companyId, "Categoria de financiamento indisponível.");
+    assert(again!.active !== false && again!.dreGroup === FINANCING_GROUP, `A categoria "${FINANCING_CATEGORY_NAME}" foi desativada ou mudou de grupo: reative-a (grupo Financiamento) ou escolha outra do grupo Financiamento.`);
+    return again!;
+  }
+}
+
+/** Opções de categorias ativas cujo grupo efetivo (próprio ou herdado) é `group` — para o formulário do empréstimo. */
+export async function finCategoriesOfGroup(ctx: Ctx, group: string) {
+  const cats = new Map((await listAll(ctx.store, "fin_categories", { filters: [["eq", "companyId", ctx.companyId]] })).map((c) => [c.id, c]));
+  return [...cats.values()]
+    .filter((c) => c.active !== false && c.type === "expense" && effectiveDreGroup(c.id, cats as Map<string, any>) === group)
+    .map((c) => ({ value: c.id as string, label: c.name as string }))
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+}
+
+/** Opções para a categoria dos juros: despesas ativas fora dos grupos Financiamento e Investimentos. */
+export async function interestCategoryOptions(ctx: Ctx) {
+  const cats = new Map((await listAll(ctx.store, "fin_categories", { filters: [["eq", "companyId", ctx.companyId]] })).map((c) => [c.id, c]));
+  return [...cats.values()]
+    .filter((c) => c.active !== false && c.type === "expense" && ![FINANCING_GROUP, "Investimentos"].includes(effectiveDreGroup(c.id, cats as Map<string, any>) ?? ""))
+    .map((c) => ({ value: c.id as string, label: c.name as string }))
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
 }
 
 /** Empréstimos com o saldo devedor de hoje (soma em aberto dos títulos de amortização e de juros). */
@@ -443,7 +507,10 @@ export async function budgetReport(ctx: Ctx, year: number) {
 
 // ───────────────────────────── 18.36 Tesouraria
 
-/** Posição de caixa: saldo de cada conta hoje e o que vence a receber/pagar por faixa (até 90 dias). */
+/**
+ * Posição de caixa: saldo de cada conta hoje, a posição de hoje (saldo − vencidos a pagar) e o que vence a receber/pagar
+ * por faixa (até 90 dias), acumulado a partir da posição de hoje. Vencidos a receber ficam fora da posição, à parte.
+ */
 export async function treasuryPosition(ctx: Ctx) {
   requirePerm(ctx, "finance", "view");
   requireAction(ctx, "finance.treasury");
@@ -466,11 +533,13 @@ export async function treasuryPosition(ctx: Ctx) {
     if (!b) continue;
     buckets[b][i.kind === "receivable" ? "receivable" : "payable"] += i.balance;
   }
-  // posição projetada acumulada (vencidos ficam à parte: não se sabe quando entram/saem)
-  let running = cash;
+  // posição de hoje (17/12/2026): os vencidos A PAGAR já entram — é dinheiro que vai sair; os vencidos A RECEBER ficam
+  // fora (não se sabe se e quando entram) e aparecem à parte
+  const positionToday = cash - buckets.overdue.payable;
+  let running = positionToday;
   const projection = TREASURY_BUCKETS.filter((b) => b.key !== "overdue").map((b) => {
     running += buckets[b.key].receivable - buckets[b.key].payable;
     return { key: b.key, label: b.label, position: running };
   });
-  return { date: t0, accounts, cash, buckets, projection, forecastCount: forecastTitles.size };
+  return { date: t0, accounts, cash, positionToday, buckets, projection, forecastCount: forecastTitles.size };
 }

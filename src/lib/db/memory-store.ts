@@ -254,8 +254,24 @@ export class MemoryStore implements Store {
    * Modo "deferred" (MEMORY_TX_MODE=deferred): transação adiada, mais restrita que a do Postgres — as escritas da
    * transação ficam pendentes e só são aplicadas no commit; leituras feitas fora do `tx` não as enxergam;
    * conflitos de unicidade/limite aparecem no commit (desfazendo tudo). A suíte também roda assim.
+   *
+   * Vale só para o armazenamento GLOBAL do ERP (o de `getStore`/`setStore`, onde rodam as regras de negócio): é ele que
+   * o modo põe sob pressão (limite de 100 escritas, escritas invisíveis até o commit). Um MemoryStore avulso — como a
+   * referência com que o PostgresStore é comparado — segue a semântica do Postgres, o banco de produção, que trata o
+   * conflito dentro da transação e mostra as próprias gravações a quem lê nela.
    */
-  readonly deferredTx = process.env.MEMORY_TX_MODE === "deferred";
+  get deferredTx(): boolean {
+    return process.env.MEMORY_TX_MODE === "deferred" && MemoryStore.globals.has(this);
+  }
+  private static globals = new WeakSet<object>();
+
+  /**
+   * Marca o armazenamento global (chamado por `getStore`/`setStore`). Não chama nada no objeto recebido — que pode ser
+   * um PostgresStore ou um invólucro de teste — só o registra.
+   */
+  static markGlobal(store: object): void {
+    MemoryStore.globals.add(store);
+  }
 
   async transaction<R>(fn: (tx: Store) => Promise<R>): Promise<R> {
     const current = txStorage.getStore();

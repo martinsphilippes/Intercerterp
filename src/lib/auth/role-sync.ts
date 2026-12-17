@@ -20,8 +20,6 @@ import { nowIso } from "../dates";
  * administrador quem as retirou).
  */
 export const ACTIONS_ADDED_TO_TEMPLATES: string[] = [
-  // Financeiro parte 1 (18.07, 18.28, 18.30, 18.32, 18.36, 18.38): recorrentes, empréstimos, orçamento, tesouraria e rateio
-  "finance.recurring", "finance.loans", "finance.budget", "finance.treasury", "finance.allocation",
   "customer.credit_limit",
   // evolução por fases (Fases 3 a 5): compras/precificação, crediário no PDV, inadimplência, comissões e documento comercial
   "purchase.pricing", "products.bulk_edit", "pdv.receive_installments", "pdv.reverse_receipt", "sale.overdue_override", "sales.commissions",
@@ -50,6 +48,46 @@ export const ACTIONS_ADDED_TO_TEMPLATES: string[] = [
   "ecommerce.manage", "ecommerce.catalog", "ecommerce.orders", "ecommerce.cancel", "ecommerce.marketing", "ecommerce.finance",
 ];
 
+/**
+ * Operações novas que chegam aos perfis JÁ EXISTENTES por equivalência (regra do titular, 17/12/2026): cada uma vai só
+ * para o perfil que já tinha a operação equivalente — nunca para todos, nem pelo tipo do perfil. Vale para perfis de
+ * sistema e para os criados pela empresa. A regra é avaliada uma única vez por perfil (`equivalenceApplied`): se o
+ * administrador retirar a operação depois, ela não volta; e quem ganhar a equivalente mais tarde não a recebe sozinho.
+ *
+ * - Fechamento consolidado do caixa ← reabrir caixa (quem já supervisiona os caixas; o operador de caixa não recebe).
+ * - Análises de estoque e endereço de armazenagem ← ajustar estoque.
+ * - Financeiro parte 1 (recorrentes, empréstimos, orçamento, tesouraria, rateio) ← autorizar contas a pagar (um perfil
+ *   de caixa ou de gerente que só baixa títulos não passa a ver empréstimos).
+ */
+export const ACTIONS_BY_EQUIVALENCE: Record<string, string> = {
+  "cash.consolidated": "cash.reopen",
+  "stock.analysis": "stock.adjust",
+  "stock.locations": "stock.adjust",
+  "finance.recurring": "finance.approve_payable",
+  "finance.loans": "finance.approve_payable",
+  "finance.budget": "finance.approve_payable",
+  "finance.treasury": "finance.approve_payable",
+  "finance.allocation": "finance.approve_payable",
+};
+const EQUIVALENT = Object.keys(ACTIONS_BY_EQUIVALENCE);
+/** Para perfis criados de agora em diante: a regra vale só para os que já existiam (o perfil novo nasce com ela avaliada). */
+export const EQUIVALENCE_DONE: string[] = [...EQUIVALENT];
+
+/** Operações por equivalência ainda não avaliadas no perfil (null = nada a fazer). */
+export function equivalencePlan(role: Record<string, any> | null | undefined): { missing: string[]; equivalenceApplied: string[] } | null {
+  if (!role?.id) return null;
+  const done = new Set<string>(Array.isArray(role.equivalenceApplied) ? role.equivalenceApplied : []);
+  const pending = EQUIVALENT.filter((a) => !done.has(a));
+  if (!pending.length) return null;
+  const have = new Set<string>(role.actions ?? []);
+  return { missing: pending.filter((a) => !have.has(a) && have.has(ACTIONS_BY_EQUIVALENCE[a])), equivalenceApplied: [...done, ...pending] };
+}
+
+/** Há algo a aplicar ao perfil (modelo padrão ou equivalência)? */
+export function roleSyncNeeded(role: Record<string, any> | null | undefined): boolean {
+  return Boolean(templateSyncPlan(role) || equivalencePlan(role));
+}
+
 const ORDER = SPECIAL_ACTIONS.map((a) => a.key as string);
 const rank = (a: string) => (ORDER.indexOf(a) === -1 ? ORDER.length : ORDER.indexOf(a));
 
@@ -62,13 +100,15 @@ export function templateSyncPlan(role: Record<string, any> | null | undefined): 
   // sem registro (campo ausente, nulo ou lista vazia — colunas de lista podem voltar vazias): perfil anterior à sincronização
   const applied: string[] | null = Array.isArray(role.templateActions) && role.templateActions.length ? role.templateActions : null;
   if (applied && applied.length === tplActions.length && tplActions.every((a) => applied.includes(a))) return null;
-  const candidates = applied ? tplActions.filter((a) => !applied.includes(a)) : tplActions.filter((a) => ACTIONS_ADDED_TO_TEMPLATES.includes(a));
+  // operações por equivalência não vêm pelo modelo: seguem a regra própria (equivalencePlan)
+  const candidates = (applied ? tplActions.filter((a) => !applied.includes(a)) : tplActions.filter((a) => ACTIONS_ADDED_TO_TEMPLATES.includes(a))).filter((a) => !EQUIVALENT.includes(a));
   const have = new Set<string>(role.actions ?? []);
   return { missing: candidates.filter((a) => !have.has(a)), templateActions: tplActions };
 }
 
 /** Aplica ao perfil as operações novas do modelo (se houver) e registra o modelo aplicado. */
 export async function syncRoleTemplate(store: Store, role: Doc): Promise<Doc> {
+  role = await applyEquivalence(store, role);
   const plan = templateSyncPlan(role);
   if (!plan) return role;
   const base = unscoped(store);
@@ -99,16 +139,48 @@ export async function syncRoleTemplate(store: Store, role: Doc): Promise<Doc> {
   return after;
 }
 
-/** Sincroniza todos os perfis de sistema (de uma empresa ou da instalação). Devolve quantos perfis ganharam operações. */
+/** Aplica a regra de equivalência ao perfil (uma vez por operação), auditando o que foi acrescentado. */
+async function applyEquivalence(store: Store, role: Doc): Promise<Doc> {
+  const plan = equivalencePlan(role);
+  if (!plan) return role;
+  const base = unscoped(store);
+  const actions = [...new Set<string>([...(role.actions ?? []), ...plan.missing])].sort((a, b) => rank(a) - rank(b));
+  const after = await base.update("roles", role.id, plan.missing.length ? { actions, equivalenceApplied: plan.equivalenceApplied } : { equivalenceApplied: plan.equivalenceApplied });
+  if (plan.missing.length) {
+    const labels = plan.missing.map((a) => SPECIAL_ACTIONS.find((x) => x.key === a)?.label ?? a);
+    const auditId = detId("audit", "role.equivalence_grant", role.id, [...plan.missing].sort().join(","));
+    try {
+      await base.create(
+        "audit_logs",
+        {
+          companyId: role.companyId ?? null, branchId: null, userId: "system", userName: "Sistema", userRole: "Administrador",
+          module: "admin", action: "role.equivalence_grant", entityType: "role", entityId: role.id,
+          summary: `Perfil "${role.name}" recebeu operação(ões) nova(s) por já ter a equivalente: ${labels.join(", ")} (nada do que foi configurado foi removido)`,
+          before: sanitize({ actions: role.actions ?? [] }), after: sanitize({ actions }), reason: null, result: "success", ip: null,
+          occurredAt: nowIso(), operationId: null, related: [`role:${role.id}`],
+        },
+        auditId,
+      );
+    } catch (e) {
+      if (!isConflict(e)) console.error("[audit] falha ao registrar operação por equivalência", e);
+    }
+  }
+  return after;
+}
+
+/**
+ * Sincroniza os perfis (de uma empresa ou da instalação): os de sistema com o modelo padrão e todos com a regra de
+ * equivalência. Devolve quantos perfis ganharam operações.
+ */
 export async function syncSystemRoles(store: Store, companyId?: string | null): Promise<number> {
   const base = unscoped(store);
-  const roles = await listAll(base, "roles", { filters: companyId ? [["eq", "companyId", companyId], ["eq", "system", true]] : [["eq", "system", true]] });
+  const roles = await listAll(base, "roles", { filters: companyId ? [["eq", "companyId", companyId]] : [] });
   let changed = 0;
   for (const r of roles) {
-    const plan = templateSyncPlan(r);
-    if (!plan) continue;
-    await syncRoleTemplate(base, r);
-    if (plan.missing.length) changed++;
+    if (!roleSyncNeeded(r)) continue;
+    const before = new Set<string>(r.actions ?? []);
+    const after = await syncRoleTemplate(base, r);
+    if ((after.actions ?? []).some((a: string) => !before.has(a))) changed++;
   }
   return changed;
 }

@@ -46,6 +46,7 @@ export function getStore(): Store {
     store = new PostgresStore(pgDriver(url));
   } else if (backend === "local") store = new MemoryStore(process.env.LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data", "local"));
   else store = new MemoryStore();
+  MemoryStore.markGlobal(store);
   // leituras repetidas na mesma tela vão ao banco uma vez só (ver read-cache.ts)
   g.__intercertStore = new ReadCachedStore(process.env.STORE_TRACE === "1" ? traced(store) : store);
   return g.__intercertStore;
@@ -71,6 +72,8 @@ function traced(store: Store): Store {
 
 /** Substitui o armazenamento global (testes). */
 export function setStore(store: Store) {
+  // o modo MEMORY_TX_MODE=deferred vale para o armazenamento global (ver MemoryStore.deferredTx)
+  MemoryStore.markGlobal(store);
   g.__intercertStore = store;
 }
 
