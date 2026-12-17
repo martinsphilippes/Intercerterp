@@ -133,6 +133,7 @@ export function Danfe({ doc, company, branch }: { doc: Doc; company: Doc; branch
         <div className={box}><span className={lbl}>Valor do seguro</span>{formatMoney(t.insurance ?? 0)}</div>
         <div className={box}><span className={lbl}>Desconto</span>{formatMoney(t.discount)}</div>
         <div className={box}><span className={lbl}>Outras despesas</span>{formatMoney(t.other)}</div>
+        {t.ipi != null && <div className={box}><span className={lbl}>Valor do IPI</span>{formatMoney(t.ipi)}</div>}
         <div className={box}><span className={lbl}>Valor total da nota</span><b>{formatMoney(t.total)}</b></div>
       </div>
       <p className="mt-1 text-[9px] font-bold">TRANSPORTADOR / VOLUMES TRANSPORTADOS</p>

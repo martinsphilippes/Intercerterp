@@ -96,6 +96,7 @@ export function AuxDialog({ kind, row, parents = [], cstSimples = [], cstNormal 
                     <Field label="Alíquota COFINS (%)"><Input name="cofinsRate" inputMode="decimal" defaultValue={pctText(r.cofinsRateBps)} /></Field>
                     <Field label="CST IPI"><Input name="ipiCst" defaultValue={r.ipiCst ?? ""} maxLength={2} className="font-mono" /></Field>
                     <Field label="Alíquota IPI (%)"><Input name="ipiRate" inputMode="decimal" defaultValue={pctText(r.ipiRateBps)} /></Field>
+                    <Field label="Enquadramento IPI (cEnq)" hint="Vazio = 999. Só para quem é contribuinte do IPI (indústria ou equiparado), no regime normal."><Input name="ipiEnq" defaultValue={r.ipiEnq ?? ""} maxLength={3} inputMode="numeric" className="font-mono" placeholder="999" /></Field>
                     <Field label="Vigência — início"><Input type="date" name="validFrom" defaultValue={r.validFrom ?? ""} /></Field>
                     <Field label="Vigência — fim"><Input type="date" name="validTo" defaultValue={r.validTo ?? ""} /></Field>
                   </FormGrid>

@@ -500,3 +500,14 @@ Pedido do titular: recolher o menu para a esquerda e abrir/fechar cada tópico, 
 - 16/12 (segundo ajuste): no **primeiro acesso** (nada guardado no navegador) o menu entra largo e com **todos os
   tópicos fechados**, como pediu o titular; o servidor já desenha assim. Depois vale o que a pessoa abrir ou fechar
   (`firstAccessPrefs`/`resolveSidebarPrefs` em `sidebar-state.ts`; testes novos no mesmo arquivo de teste).
+
+## Varredura geral e correção do IPI (17/12/2026)
+
+Varredura pedida pelo titular: robô abriu 283 telas (loja, escritório contábil e rede de certificação) sem nenhum erro;
+2.075 testes verdes (fora as 3 falhas antigas do modo adiado); 1 erro em produção na semana (foto no cadastro de
+produto, 11/12, "Arquivos no banco exigem o armazenamento Postgres" — investigar). Catálogo: 322 prontas, 219 parciais.
+
+- **IPI (02.07)**: CST/alíquota/cEnq do grupo tributário agora vão para a NF-e do regime normal (regra §57),
+  `src/domain/fiscal/ipi.ts`, testes em `tests/fiscal-ipi.test.ts`. Status no catálogo: EXT (falta teste real). Catálogo 2.7.1-proposta.
+- Próximo pedido do titular: completar os itens que faltam em PDV (07), Estoque (10), Financeiro (18), Compras (05),
+  Trocas (08) e Notas de entrada (03) — um PR por área, com triagem (o que depende de terceiros fica como EXT).

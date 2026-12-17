@@ -237,8 +237,8 @@ function emittedLines(d: Doc, codeOf: (skuId: string | null | undefined, raw: st
       stBase: i.tc?.st?.base ?? 0,
       st: i.tc?.st?.value ?? 0,
       fcpSt: i.tc?.st?.fcp ?? 0,
-      ipi: 0,
-      ipiBase: 0,
+      ipi: i.ipi?.value ?? 0,
+      ipiBase: i.ipi?.base ?? 0,
       exempt: isExemptCst(i.cstCsosn),
     };
   });
@@ -537,7 +537,7 @@ export async function buildSintegra(ctx: Ctx, input: SintegraOptions): Promise<S
       if (sdoc.situation === "N") {
         const sum = lines.reduce((a, l) => a + lineTotal(l), 0);
         if (d.total != null && sum !== d.total) err("doc_total", `${sdoc.label}: soma dos itens (${sum}) difere do total do documento (${d.total}).`, href);
-        for (const [i, l] of lines.entries()) registerSku((d.items[i] as DocItem).skuId, { code: l.code, description: (d.items[i] as DocItem).description, ncm: (d.items[i] as DocItem).ncm, unit: (d.items[i] as DocItem).unit, ipiRateBps: 0, icmsRateBps: l.rateBps, redBps: (d.items[i] as DocItem).icmsBaseReductionBps ?? 0, ref: sdoc.label });
+        for (const [i, l] of lines.entries()) registerSku((d.items[i] as DocItem).skuId, { code: l.code, description: (d.items[i] as DocItem).description, ncm: (d.items[i] as DocItem).ncm, unit: (d.items[i] as DocItem).unit, ipiRateBps: (d.items[i] as DocItem).ipi?.rateBps ?? 0, icmsRateBps: l.rateBps, redBps: (d.items[i] as DocItem).icmsBaseReductionBps ?? 0, ref: sdoc.label });
       }
       docs.push(sdoc);
     }
@@ -639,7 +639,7 @@ export async function buildSintegra(ctx: Ctx, input: SintegraOptions): Promise<S
   const nfceIn = includeData && includeNfce && natureza === "3" ? nfceDocs : [];
   if (includeData && !includeNfce && nfceDocs.length) warn("nfce_excluded", `${nfceDocs.length} NFC-e autorizada(s) no período fora do arquivo (parâmetro "incluir NFC-e" desligado — confirme a dispensa na sua UF).`);
   const nfceLines = nfceIn.map((d) => ({ d, lines: emittedLines(d, itemCode) }));
-  for (const { d, lines } of nfceLines) for (const [i, l] of lines.entries()) registerSku((d.items[i] as DocItem).skuId, { code: l.code, description: (d.items[i] as DocItem).description, ncm: (d.items[i] as DocItem).ncm, unit: (d.items[i] as DocItem).unit, ipiRateBps: 0, icmsRateBps: l.rateBps, redBps: 0, ref: `NFC-e ${d.number}` });
+  for (const { d, lines } of nfceLines) for (const [i, l] of lines.entries()) registerSku((d.items[i] as DocItem).skuId, { code: l.code, description: (d.items[i] as DocItem).description, ncm: (d.items[i] as DocItem).ncm, unit: (d.items[i] as DocItem).unit, ipiRateBps: (d.items[i] as DocItem).ipi?.rateBps ?? 0, icmsRateBps: l.rateBps, redBps: 0, ref: `NFC-e ${d.number}` });
 
   // ---- inventário (74)
   let inventory: SintegraResult["inventory"] = null;

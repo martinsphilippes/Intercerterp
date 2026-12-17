@@ -24,7 +24,7 @@ import { CONTRACT_MODULES, CONTRACT_MODULE_V1_KEYS } from "../../src/domain/tena
 const ROOT = path.join(__dirname, "../..");
 const DIR = path.join(ROOT, "docs/MODULE_CATALOG");
 const CREATED = "2026-11-26";
-export const CATALOG_V2_VERSION = "2.7.0-proposta";
+export const CATALOG_V2_VERSION = "2.7.1-proposta";
 
 export type DevStatus = "OP" | "PARC" | "FALHA" | "DEV" | "PLAN" | "NAO" | "EXT" | "DESC";
 export const DEV_STATUS_LABEL: Record<DevStatus, string> = {

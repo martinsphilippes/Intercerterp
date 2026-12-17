@@ -101,6 +101,8 @@ export async function loadCompleteSettings(store: Store, companyId: string, bran
 
 export interface CompleteInput {
   net: number;
+  /** IPI do item (02.07): entra na base da ST e, para consumidor final/não contribuinte, na base do ICMS próprio */
+  ipi?: number;
   cst: string;
   simples: boolean;
   model: "nfe" | "nfce";
@@ -166,6 +168,9 @@ export function computeItemComplete(p: CompleteInput, s: CompleteSettings): Comp
   let pisBase = p.net;
   let cofinsBase = p.net;
   const destUf = p.destUf && p.destUf !== "EX" ? p.destUf.toUpperCase() : null;
+  const ipi = Math.max(0, p.ipi ?? 0);
+  // base do ICMS próprio: com o IPI só para consumidor final ou não contribuinte (sem IPI, igual a antes)
+  const ownNet = p.net + (ipi && (p.finalConsumer || p.nonContributor) ? ipi : 0);
   const inter = s.taxOn && p.interstate && destUf ? interstateRateBps(p.emitUf, destUf, p.origin) : null;
   if (s.taxOn) {
     if (p.interstate && !destUf && p.model === "nfe") warnings.push("UF do destinatário não informada: alíquota interestadual, ST e DIFAL não calculados.");
@@ -176,7 +181,7 @@ export function computeItemComplete(p: CompleteInput, s: CompleteSettings): Comp
         tc.interRateBps = inter;
       }
       red = p.cst === "20" || p.cst === "70" ? p.icmsBaseReductionBps : 0;
-      icmsBase = p.net - pct(p.net, red);
+      icmsBase = ownNet - pct(ownNet, red);
       icms = pct(icmsBase, rate);
     }
     // FCP próprio (somente operação interna)
@@ -204,7 +209,7 @@ export function computeItemComplete(p: CompleteInput, s: CompleteSettings): Comp
       if (mva == null || !stRate) warnings.push(`ICMS-ST não calculado: informe a MVA e a alíquota interna${p.interstate ? ` de ${destUf}` : " da ST"} no grupo tributário${p.interstate ? " (ou na tabela de alíquotas por UF)" : ""}.`);
       else {
         const stRed = p.cst === "70" ? Number(g.stBaseReductionBps ?? 0) : 0;
-        const full = roundDiv(p.net * (10000 + mva), 10000);
+        const full = roundDiv((p.net + ipi) * (10000 + mva), 10000);
         const base = full - pct(full, stRed);
         const ownDeduction = normal ? icms : pct(p.net, inter ?? stRate);
         const value = Math.max(0, pct(base, stRate) - ownDeduction);
@@ -227,7 +232,7 @@ export function computeItemComplete(p: CompleteInput, s: CompleteSettings): Comp
   } else if (normal && ["00", "20"].includes(p.cst)) {
     // recurso de tributação desligado (só o crédito do Simples ligado): cálculo anterior
     red = p.cst === "20" ? p.icmsBaseReductionBps : 0;
-    icmsBase = p.net - pct(p.net, red);
+    icmsBase = ownNet - pct(ownNet, red);
     icms = pct(icmsBase, p.icmsRateBps);
   }
   // crédito do Simples Nacional (FIS-13)

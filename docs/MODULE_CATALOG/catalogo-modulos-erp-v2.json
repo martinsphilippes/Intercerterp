@@ -1,6 +1,6 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.7.0-proposta",
+  "catalogVersion": "2.7.1-proposta",
   "status": "Propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
@@ -38,8 +38,8 @@
     "submodules": 1020,
     "resources": 0,
     "operational": 322,
-    "partial": 220,
-    "external": 39,
+    "partial": 219,
+    "external": 40,
     "future": 439,
     "commercialUnits": 72,
     "aliases": 37,
@@ -2131,8 +2131,8 @@
       "description": "Configuração de IPI",
       "parent": "02",
       "origin": "taxonomia",
-      "devStatus": "FALHA",
-      "devStatusLabel": "Implementado, mas com falhas",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
       "commercialClass": "RECURSO_COMPARTILHADO",
       "technicalClass": "shared",
@@ -2153,10 +2153,12 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/app/(app)/produtos/cadastros/aux-forms.tsx:97",
-        "src/domain/fiscal/service.ts:214"
+        "src/domain/fiscal/ipi.ts",
+        "src/domain/fiscal/service.ts:497",
+        "src/domain/fiscal/sefaz/xml-nfe.ts:173",
+        "src/app/(app)/produtos/cadastros/aux-forms.tsx:97"
       ],
-      "notes": "CST/alíquota de IPI cadastrados mas NÃO usados na emissão",
+      "notes": "CST, alíquota e enquadramento (cEnq) do IPI do grupo tributário vão para a NF-e do regime normal (IPITrib/IPINT, vIPI no total, base do ICMS/ST); emissão real depende do teste em homologação",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"

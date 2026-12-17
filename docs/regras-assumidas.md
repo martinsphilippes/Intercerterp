@@ -1318,3 +1318,23 @@ Resposta às pendências do Interos (`docs/interos/pendencias-integracao.md`).
   em produção e recusa ir para produção durante o piloto); tudo auditado. A licença do Interos não desliga a unidade
   piloto; encerrar o piloto desliga o que continua em teste e encerra o direito que ele criou.
 - Alternativa recusada: marcar a NF-e como vendável antes do teste real (quebraria a regra do titular).
+
+## 57. IPI na emissão da NF-e [Regra assumida, 17/12/2026 — validar com a contabilidade]
+
+O CST, a alíquota e o enquadramento legal (cEnq) do IPI do grupo tributário passam a ir para a NF-e (antes eram
+cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/fiscal/ipi.ts`.
+
+- Só **NF-e** (modelo 55) de empresa do **regime normal**, em operações de saída (venda, transferência, outras) e só
+  quando o grupo tem CST do IPI. NFC-e não leva IPI; o Simples Nacional recolhe o IPI no DAS, sem destaque.
+  Devoluções e entradas ficam como antes (o IPI devolvido usa outro grupo da NF-e — fora deste ajuste).
+- CST tributados (00, 49, 50, 99): base = valor do item (produtos − desconto + frete + seguro + outras despesas);
+  IPI = base × alíquota. Demais CST (01–05, 51–55): grupo IPINT, sem valores. cEnq vazio = 999.
+- O IPI **soma no total da nota** (vNF); entra na base do ICMS próprio quando o destinatário é consumidor final ou não
+  contribuinte (CF art. 155 §2º XI) e na base da ST (com a tributação completa ligada). PIS/COFINS não mudam.
+- Os pagamentos da nota precisam incluir o IPI; quando não incluem, a pendência explica que o total tem o IPI destacado.
+- SPED Fiscal: o IPI do item e do documento passam a ser levados (antes, zero).
+- Ajustes da revisão (17/12): nota de entrada ou natureza de operação de entrada nunca leva IPI; CST conferido pelo tipo
+  da nota (saída 50–55/99, entrada 00–05/49); Sintegra (50/51/54/75) e a redução de base do SPED consideram o IPI;
+  DANFE e detalhe da nota mostram o IPI. NF-e gerada de venda do PDV, pedido on-line ou pedido de venda traz os
+  pagamentos da origem (sem IPI): a pendência explica, e “Usar o total da nota” ajusta. Ainda não há apuração do IPI
+  (registros E500–E530 do SPED) — necessária para indústria; fica para uma próxima entrega.

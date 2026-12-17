@@ -374,7 +374,7 @@ export async function buildNfe(ctx: Ctx, input: NfeInput) {
   const items = await buildItems(
     ctx,
     input.items.map((i) => ({ skuId: i.skuId, qty: i.qty, unitPrice: i.unitPrice, discount: i.discount ?? 0, description: i.description, taxGroupId: i.taxGroupId || null, cfopOverride: i.cfop || undefined, cstOverride: i.cstCsosn || undefined, ...(input.origin.type === "sales_document" && i.xPed ? { xPed: i.xPed, nItemPed: i.nItemPed ?? null } : {}), ...(saleRastro?.get(i.skuId)?.qty === i.qty ? { rastro: saleRastro.get(i.skuId)!.rastro } : {}) })),
-    { branchId: input.branchId, interstate, freight: input.freight, insurance: input.insurance, other: input.other, kind, model: "nfe", recipient: recipientForTax(input.recipient), operationKey: input.operationKey || null },
+    { branchId: input.branchId, interstate, freight: input.freight, insurance: input.insurance, other: input.other, kind, model: "nfe", recipient: recipientForTax(input.recipient), operationKey: input.operationKey || null, operationType: input.operationType },
   );
   const totals = computeTotals(items, { insurance: input.insurance });
   let payments = input.payments.filter((p) => p.kind === "none" || p.amount > 0);
@@ -541,7 +541,7 @@ export async function refreshFromCatalog(ctx: Ctx, documentId: string) {
   const items = await buildItems(
     ctx,
     old.filter((i) => i.skuId).map((i) => ({ skuId: i.skuId!, qty: i.qty, unitPrice: i.unitPrice, discount: i.discount, description: i.description, taxGroupId: i.overrides?.taxGroupId ?? null, cfopOverride: i.overrides?.cfop, cstOverride: i.overrides?.cstCsosn, rastro: i.rastro ?? null })),
-    { branchId: doc.branchId, interstate, freight, insurance, other, kind: doc.model === "nfce" ? "sale" : kind, model: doc.model === "nfce" ? "nfce" : "nfe", recipient: doc.model === "nfe" ? recipientForTax(doc.recipient) : null, operationKey: doc.operationKey ?? null },
+    { branchId: doc.branchId, interstate, freight, insurance, other, kind: doc.model === "nfce" ? "sale" : kind, model: doc.model === "nfce" ? "nfce" : "nfe", recipient: doc.model === "nfe" ? recipientForTax(doc.recipient) : null, operationKey: doc.operationKey ?? null, operationType: doc.operationType === "entrada" ? "entrada" : "saida" },
   );
   const totals = computeTotals(items, { insurance });
   const changes = items

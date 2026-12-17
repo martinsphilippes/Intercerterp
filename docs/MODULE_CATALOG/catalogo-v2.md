@@ -1,10 +1,10 @@
-# Catálogo de módulos v2 (2.7.0-proposta)
+# Catálogo de módulos v2 (2.7.1-proposta)
 
 > Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
 
 | Módulos | Submódulos | Recursos | Operacionais | Parciais | Dependentes de integração | Futuros | Unidades comerciais | Aliases |
 |---|---|---|---|---|---|---|---|---|
-| 53 | 1020 | 0 | 322 | 220 | 39 | 439 | 72 | 37 |
+| 53 | 1020 | 0 | 322 | 219 | 40 | 439 | 72 | 37 |
 
 Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (integração) · COMP (compartilhado) · PERM (permissão) · FUT (futuro). Unidade: **U** = vendida por si; → código = incluída em; ≡ código = alias de.
 
@@ -44,7 +44,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 02.04 | Cadastro CFOP | `fiscal_config.cadastro_cfop` | PARC | COMP |  |  | `tec.fiscal` | `src/domain/fiscal/service.ts:238` `src/domain/cfop-entry.ts:23` — CFOP por grupo, natureza e conversor; sem tabela mestre |
 | 02.05 | Cadastro CST e CSOSN | `fiscal_config.cadastro_cst_csosn` | PARC | COMP |  |  | `tec.fiscal` | `src/domain/products.ts:43` `src/domain/products.ts:1169` — Listas fixas CST/CSOSN validadas pelo regime; sem cadastro |
 | 02.06 | Configuração de ICMS | `fiscal_config.configuracao_icms` | OP | COMP |  |  | `tec.fiscal` | `src/domain/fiscal/service.ts:274` `src/domain/fiscal/tax-complete.ts:157` — Alíquota, redução e interestadual 4/7/12% por grupo |
-| 02.07 | Configuração de IPI | `fiscal_config.configuracao_ipi` | FALHA | COMP |  |  | `tec.fiscal` | `src/app/(app)/produtos/cadastros/aux-forms.tsx:97` `src/domain/fiscal/service.ts:214` — CST/alíquota de IPI cadastrados mas NÃO usados na emissão |
+| 02.07 | Configuração de IPI | `fiscal_config.configuracao_ipi` | EXT | COMP |  |  | `tec.fiscal` | `src/domain/fiscal/ipi.ts` `src/domain/fiscal/service.ts:497` — CST, alíquota e enquadramento (cEnq) do IPI do grupo tributário vão para a NF-e do regime normal (IPITrib/IPINT, vIPI no total, base do ICMS/ST); emissão real depende do teste em homologação |
 | 02.08 | Configuração de PIS e COFINS | `fiscal_config.configuracao_pis_cofins` | OP | COMP |  |  | `tec.fiscal` | `src/domain/fiscal/service.ts:290` `src/domain/fiscal/service.ts:834` — PIS/COFINS por grupo; base sem ICMS opcional |
 | 02.09 | Substituição tributária | `fiscal_config.substituicao_tributaria` | OP | MOD | **U** |  | `fiscal.tributacao_avancada` | `src/domain/fiscal/tax-complete.ts:157` `tests/tax-complete.test.ts` — ICMS-ST com MVA, redução e FCP-ST |
 | 02.10 | Naturezas de operação | `fiscal_config.naturezas_operacao` | OP | MOD | → 02.09 |  | `fiscal.tributacao_avancada` | `src/domain/fiscal/tax-complete-codes.ts:166` `src/domain/fiscal/tax-complete.ts:416` — Naturezas com CFOP/CST padrão |
