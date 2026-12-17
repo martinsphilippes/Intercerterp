@@ -100,6 +100,9 @@ export const SPECIAL_ACTIONS = [
   { key: "pdv.offline_manage", label: "PDV sem internet: ligar na filial e resolver as pendências de sincronização" },
   // fechamento consolidado do caixa (07.19): todas as sessões do dia/período por filial e forma de pagamento
   { key: "cash.consolidated", label: "Caixa: ver, registrar e revogar o fechamento consolidado do dia/período (todos os caixas por filial e forma de pagamento)" },
+  // análises de estoque (10.18/10.25/10.26/10.30) e endereçamento (10.19)
+  { key: "stock.analysis", label: "Estoque: ver giro, disponibilidade futura, rastreio de lote e contagem cíclica (e ajustar a regra da contagem)" },
+  { key: "stock.locations", label: "Estoque: definir o endereço de armazenagem (rua-módulo-nível-posição) dos itens nos depósitos" },
   // transporte (40.01/40.02) e MDF-e (04.05/04.23)
   { key: "transport.manage", label: "Transporte: cadastrar, alterar e desativar veículos e motoristas" },
   { key: "mdfe.issue", label: "MDF-e: montar, emitir, encerrar e incluir motorista" },
@@ -162,7 +165,7 @@ export const DEFAULT_ROLES: RoleTemplate[] = [
       dashboard: all(), pdv: all(), sales: all(), cash: all(), products: all(), stock: all(), customers: all(),
       suppliers: all(), finance: rw(), purchases: all(), fiscal: rw(), reports: all(), admin: ro(), support: rw(),
     },
-    actions: ["sale.cancel", "sale.return", "sale.discount_over_limit", "cash.reopen", "cash.withdrawal", "cash.consolidated", "pdv.receive_installments", "pdv.reverse_receipt", "stock.adjust", "stock.inventory_close", "stock.warehouses", "finance.settle", "purchase.approve", "purchase.receive", "purchase.receive_pending_invoice", "purchase.confirm_invoice", "purchase.pricing", "products.bulk_edit", "fiscal.issue", "data.export", "customer.credit_limit", "sale.overdue_override", "sales.commissions", "sales_doc.quote", "sales_doc.order", "sales_doc.cancel",
+    actions: ["sale.cancel", "sale.return", "sale.discount_over_limit", "cash.reopen", "cash.withdrawal", "cash.consolidated", "stock.analysis", "stock.locations", "pdv.receive_installments", "pdv.reverse_receipt", "stock.adjust", "stock.inventory_close", "stock.warehouses", "finance.settle", "purchase.approve", "purchase.receive", "purchase.receive_pending_invoice", "purchase.confirm_invoice", "purchase.pricing", "products.bulk_edit", "fiscal.issue", "data.export", "customer.credit_limit", "sale.overdue_override", "sales.commissions", "sales_doc.quote", "sales_doc.order", "sales_doc.cancel",
       // §44: remover item, cancelar atendimento e devolução acima do limite sem autorização
       "pdv.remove_item", "pdv.cancel_cart", "sale.return_over_limit",
       // §49: comércio digital
@@ -182,7 +185,7 @@ export const DEFAULT_ROLES: RoleTemplate[] = [
     name: "Estoquista",
     description: "Movimentações, transferências, inventários e recebimentos.",
     permissions: { dashboard: ro(), products: rw(), stock: all(), purchases: { view: true }, suppliers: ro(), support: rw() },
-    actions: ["stock.adjust", "purchase.receive", "purchase.receive_pending_invoice", "ecommerce.orders"],
+    actions: ["stock.adjust", "purchase.receive", "purchase.receive_pending_invoice", "ecommerce.orders", "stock.analysis", "stock.locations"],
     discountLimitBps: 0,
   },
   {

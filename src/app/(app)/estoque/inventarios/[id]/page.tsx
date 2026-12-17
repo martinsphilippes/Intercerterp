@@ -117,7 +117,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <DefinitionList
               cols={1}
               items={[
-                { label: "Escopo", value: inv.scope === "category" ? `Categoria ${categories.get(inv.categoryId) ?? ""}` : inv.scope === "location" ? `Localização ${inv.location}` : "Todos os produtos do depósito" },
+                { label: "Escopo", value: inv.scope === "category" ? `Categoria ${categories.get(inv.categoryId) ?? ""}` : inv.scope === "location" ? `Localização ${inv.location}` : inv.scope === "skus" ? `Contagem cíclica (${inv.itemsCount ?? 0} itens escolhidos)` : "Todos os produtos do depósito" },
                 { label: "Responsável", value: users.get(inv.responsibleId ?? inv.createdBy) ?? "—" },
                 { label: "Observações", value: inv.notes },
                 { label: "Ajustes", value: inv.status === "completed" ? <Link className="text-brand-700 hover:underline" href={`/estoque/movimentos?origem=inventory:${id}&filial=all`}>Ver {summary.itemsAdjusted ?? 0} movimento(s)</Link> : "Lançados na conclusão" },

@@ -1349,3 +1349,16 @@ cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/f
   caixas do período fechados, só para dias que já chegaram, e sem sobrepor outro registro ativo da mesma filial.
 - Caixa reaberto depois do registro marca o registro como desatualizado (não bloqueia a reabertura, para não mudar
   o fluxo existente); o gerente revoga com motivo e registra de novo.
+
+## 59. Análises de estoque [Regra assumida, 17/12/2026]
+
+- Giro: custo das vendas = saídas por venda − cancelamentos − devoluções de cliente (custo gravado no movimento);
+  estoque médio = média do saldo no tempo dos depósitos de venda/almoxarifado da filial, a custo médio atual.
+  Faixas (ao ano): parado (sem venda), lento (< 2×), normal, rápido (≥ 12×).
+- Contagem cíclica: classe ABC da reposição (sem receita = C); "última contagem" = inventário concluído que contou o
+  item naquele depósito; nunca contado = vencido.
+- Endereço: até 4 partes de 1 a 4 letras/números; número de 1 dígito ganha zero à esquerda (A-3 → A-03).
+- Rastreio de lote: compara o lote sem diferenciar maiúsculas; a consulta é auditada.
+- Quarentena: depósito de tipo `blocked`; saldo físico existe, mas fica fora do disponível (como avarias).
+- FIFO: a ordem de chegada de cada lote é a do primeiro movimento de entrada dele naquele saldo; lotes sem entrada
+  conhecida vão para o fim, em FEFO. O padrão da empresa continua FEFO.

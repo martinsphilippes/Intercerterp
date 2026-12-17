@@ -529,3 +529,26 @@ produto, 11/12, "Arquivos no banco exigem o armazenamento Postgres" — investig
   visíveis; antes a tabela larga escondia isso). Falta o smart POS (depende do SDK da maquininha escolhida).
 - Fica para serviço externo: 07.12 TEF e 07.13 Pix. Sugerido adiar: 07.23 autoatendimento.
 - Catálogo 2.7.2-proposta.
+
+### Área Estoque (10) — parte 1 — 17/12/2026
+
+- **10.18 giro (OP)** e **10.30 disponibilidade futura (OP)**: tela `/estoque/giro` (menu Produtos e estoque). Giro =
+  custo das vendas (menos cancelamentos e devoluções) ÷ estoque médio a custo, com o saldo reconstruído dia a dia
+  pelos movimentos; giro ao ano, dias de estoque, itens parados. Disponível futuro = disponível + pedidos de compra
+  confirmados a receber, com próxima chegada e a data em que o item acaba (da reposição).
+- **10.26 rastreio de lote (OP)**: `/estoque/rastreio-lote` — fornecedor de origem, vendas por cliente, devoluções e
+  saldo atual do lote. Cada consulta é auditada (`lot.trace`), pois lista clientes.
+- **10.25 contagem cíclica (OP)**: `/estoque/contagem-ciclica` — dias entre contagens por classe ABC (padrão 30/60/90,
+  regra auditada) e botão que abre o inventário existente só com os itens vencidos (escopo novo "skus" no inventário;
+  os escopos antigos não mudaram).
+- **10.19 endereçamento (OP)**: `/estoque/enderecos` — endereço rua-módulo-nível-posição por item e depósito
+  (validado e auditado, `location.set`); o inventário "por localização" já usa esse campo.
+- Permissões novas: `stock.analysis` e `stock.locations` (administrador, gerente e estoquista nos perfis padrão).
+- Código: `src/domain/stock-analysis-calc.ts` (regras puras) e `stock-analysis.ts`; testes em `tests/stock-analysis.test.ts`.
+- **10.24 quarentena (OP)**: tipo de depósito novo "Quarentena / bloqueado" (kind `blocked`) no cadastro da filial;
+  recebe mercadoria, mas não entra no disponível para venda nem pode ser o depósito padrão.
+- **10.29 FIFO (OP)**: em `/estoque/rastreio-lote`, cartão "Saída automática dos lotes": FEFO (padrão, como antes) ou
+  FIFO (sai o lote que chegou primeiro). Ajuste `stock.lotPolicy`, auditado (`lot.policy`). Só muda saídas sem lote
+  escolhido; lote informado na mão continua valendo.
+- Falta: 10.12 número de série, 10.22 estoque de terceiros, 10.23 consignado (maiores; ficam para depois).
+- Catálogo 2.7.4-proposta.

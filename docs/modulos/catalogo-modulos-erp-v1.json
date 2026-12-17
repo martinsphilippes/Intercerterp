@@ -1772,7 +1772,9 @@
         "routes": [
           "/estoque",
           "/estoque/movimentos",
-          "/estoque/transferencias/depositos"
+          "/estoque/transferencias/depositos",
+          "/estoque/giro",
+          "/estoque/enderecos"
         ],
         "exports": [
           "stock-balances",
@@ -1780,7 +1782,9 @@
         ],
         "permissions": [
           "stock.adjust",
-          "stock.warehouses"
+          "stock.warehouses",
+          "stock.analysis",
+          "stock.locations"
         ]
       },
       "deactivation": {
@@ -1880,7 +1884,8 @@
       "configurationPrerequisites": [],
       "surfaces": {
         "routes": [
-          "/estoque/inventarios"
+          "/estoque/inventarios",
+          "/estoque/contagem-ciclica"
         ],
         "exports": [
           "inventories",
@@ -1946,7 +1951,8 @@
       "configurationPrerequisites": [],
       "surfaces": {
         "routes": [
-          "/estoque/validades"
+          "/estoque/validades",
+          "/estoque/rastreio-lote"
         ],
         "apis": [
           "/api/pdv/lots"
@@ -4965,6 +4971,22 @@
       "classification": "permission",
       "governedBy": [
         "caixa.operacao"
+      ]
+    },
+    {
+      "key": "stock.analysis",
+      "label": "Estoque: ver giro, disponibilidade futura, rastreio de lote e contagem cíclica (e ajustar a regra da contagem)",
+      "classification": "permission",
+      "governedBy": [
+        "estoque.gestao"
+      ]
+    },
+    {
+      "key": "stock.locations",
+      "label": "Estoque: definir o endereço de armazenagem (rua-módulo-nível-posição) dos itens nos depósitos",
+      "classification": "permission",
+      "governedBy": [
+        "estoque.gestao"
       ]
     },
     {

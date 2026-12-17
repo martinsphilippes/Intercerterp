@@ -6,6 +6,7 @@ import { BusinessError, assert } from "@/lib/core/errors";
 import { requireAction, requireBranch, type Ctx } from "@/lib/core/ctx";
 import { audit } from "@/lib/core/audit";
 import { allocateBack, allocateExit, applyParts, mergeParts, normDate, normLot, targetSplit, type LotEntry, type LotPart } from "./lot-calc";
+import { getSetting } from "@/lib/core/settings";
 
 /**
  * Estoque por movimentos.
@@ -225,6 +226,17 @@ export async function postMovements(ctx: Ctx, inputs: MovementInput[], tx?: Stor
     if (!lotControl.has(productId)) lotControl.set(productId, Boolean((await store.get("products", productId))?.lotControl));
     return lotControl.get(productId)!;
   };
+  // política de saída dos lotes (10.29): FEFO (padrão de sempre) ou FIFO, lida uma vez por chamada e só quando há
+  // saída de produto com lote — com FEFO nada a mais é lido.
+  let fifo: boolean | null = null;
+  const fifoOn = async () => (fifo ??= (await getSetting(store, ctx.companyId, null, "stock.lotPolicy", "fefo")) === "fifo");
+  /** ordem de chegada dos lotes do saldo: primeira entrada de cada lote pelos movimentos do saldo */
+  const arrivalOrder = async (db: Store, balId: string): Promise<string[]> => {
+    const moves = await listAll(db, "stock_movements", { filters: [["eq", "balanceId", balId]], orderBy: [{ field: "seq", dir: "asc" }] });
+    const seen: string[] = [];
+    for (const mv of moves) for (const p of ((mv.lots ?? []) as LotPart[])) if (p.lot && p.qty > 0 && !seen.includes(p.lot)) seen.push(p.lot);
+    return seen;
+  };
   const run = async (t: Store) => {
     const cache = new Map<string, Doc>();
     const created: Doc[] = [];
@@ -251,7 +263,7 @@ export async function postMovements(ctx: Ctx, inputs: MovementInput[], tx?: Stor
           lotParts = allocateBack(srcParts, [...prior, ...inCall], m.qty);
           backInCall.set(m.sourceMovementId, [...inCall, ...lotParts]);
         } else if (m.qty > 0) lotParts = [{ lot: normLot(m.lot), expiry: normLot(m.lot) ? normDate(m.lotExpiry) : null, mfg: normLot(m.lot) ? normDate(m.lotMfg) : null, qty: m.qty }];
-        else if (m.qty < 0) lotParts = allocateExit(curLots, bal.physical as number, -m.qty, m.lot, today()).map((p) => ({ ...p, qty: -p.qty }));
+        else if (m.qty < 0) lotParts = allocateExit(curLots, bal.physical as number, -m.qty, m.lot, today(), (await fifoOn()) ? await arrivalOrder(t, bid) : null).map((p) => ({ ...p, qty: -p.qty }));
         lotParts = mergeParts(lotParts ?? []);
         newLots = applyParts(curLots, lotParts);
       }

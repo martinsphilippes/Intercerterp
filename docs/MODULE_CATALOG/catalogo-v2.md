@@ -1,10 +1,10 @@
-# Catálogo de módulos v2 (2.7.2-proposta)
+# Catálogo de módulos v2 (2.7.4-proposta)
 
 > Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
 
 | Módulos | Submódulos | Recursos | Operacionais | Parciais | Dependentes de integração | Futuros | Unidades comerciais | Aliases |
 |---|---|---|---|---|---|---|---|---|
-| 53 | 1020 | 0 | 324 | 217 | 40 | 439 | 72 | 37 |
+| 53 | 1020 | 0 | 331 | 210 | 40 | 439 | 72 | 37 |
 
 Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (integração) · COMP (compartilhado) · PERM (permissão) · FUT (futuro). Unidade: **U** = vendida por si; → código = incluída em; ≡ código = alias de.
 
@@ -280,19 +280,19 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 10.15 | Controle de avarias | `estoque.controle_avarias` | OP | MOD | → 10.01 |  | `estoque.gestao` | `src/domain/warehouse-rules.ts:21` `src/domain/stock.ts:584` — Depósito de avarias |
 | 10.16 | Histórico de movimentações | `estoque.historico_movimentacoes` | OP | MOD | → 10.01 |  | `estoque.gestao` | `src/lib/db/schema.ts:347` `src/app/(app)/estoque/movimentos/page.tsx` — Saldo antes/depois e origem |
 | 10.17 | Curva ABC | `estoque.curva_abc` | OP | MOD | **U** |  | `relatorios.curva_abc` | `src/domain/abc.ts:91` `src/app/(app)/relatorios/curva-abc/page.tsx` — Curva ABC configurável |
-| 10.18 | Giro de estoque | `estoque.giro_estoque` | PARC | MOD | → 05.08 |  | `compras.reposicao` | `src/domain/replenishment.ts:85` — Só dias de cobertura |
-| 10.19 | Endereçamento | `estoque.enderecamento` | PARC | MOD | → 10.01 |  | `estoque.gestao` | `src/lib/db/schema.ts:342` `src/domain/inventory.ts:73` — Local texto livre |
+| 10.18 | Giro de estoque | `estoque.giro_estoque` | OP | MOD | → 10.01 |  | `estoque.gestao` | `src/domain/stock-analysis.ts` `src/domain/stock-analysis-calc.ts` — Giro por item e total (custo vendido ÷ estoque médio dia a dia), giro ao ano, dias de estoque e itens parados |
+| 10.19 | Endereçamento | `estoque.enderecamento` | OP | MOD | → 10.01 |  | `estoque.gestao` | `src/domain/stock-analysis.ts` `src/app/(app)/estoque/enderecos/page.tsx` — Endereço rua-módulo-nível-posição por item e depósito (validado, auditado), lista na ordem de separação; inventário por localização usa o endereço |
 | 10.20 | Estoque multicanal | `estoque.estoque_multicanal` | PARC | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/catalog.ts:15` — Loja e PDV compartilham saldo; marketplaces não |
 | 10.21 | Estoque em trânsito | `estoque.estoque_transito` | OP | ADD | → 10.05 |  | `estoque.transferencias` | `src/lib/db/schema.ts:337` `src/domain/transfers.ts:61` — Trânsito de transferência |
 | 10.22 | Estoque de terceiros | `estoque.estoque_terceiros` | NAO | FUT |  |  |  | Sem estoque de terceiros |
 | 10.23 | Estoque consignado | `estoque.estoque_consignado` | NAO | FUT |  |  |  | `src/domain/fiscal/tax-complete-codes.ts:176` — Só CFOP 5917; sem saldo consignado |
-| 10.24 | Estoque bloqueado | `estoque.estoque_bloqueado` | PARC | MOD | → 10.01 |  | `estoque.gestao` | `src/domain/warehouse-rules.ts:9` — Avarias fora do disponível; sem quarentena |
-| 10.25 | Contagem cíclica | `estoque.contagem_ciclica` | PARC | ADD | → 10.09 |  | `estoque.inventario` | `src/domain/inventory.ts:47` — Inventário por categoria/local; sem agenda cíclica |
-| 10.26 | Rastreabilidade | `estoque.rastreabilidade` | PARC | ADD | → 10.10 |  | `estoque.lotes` | `src/lib/db/schema.ts:355` `src/lib/db/schema.ts:506` — Lote no movimento e venda; sem consulta lote→cliente |
+| 10.24 | Estoque bloqueado | `estoque.estoque_bloqueado` | OP | MOD | → 10.01 |  | `estoque.gestao` | `src/domain/warehouse-rules.ts:9` `tests/stock-analysis.test.ts` — Avarias e quarentena (depósito bloqueado) fora do disponível |
+| 10.25 | Contagem cíclica | `estoque.contagem_ciclica` | OP | ADD | → 10.09 |  | `estoque.inventario` | `src/domain/stock-analysis.ts` `src/app/(app)/estoque/contagem-ciclica/page.tsx` — Contagem cíclica por classe ABC (dias por classe, regra auditada) e inventário aberto só com os itens vencidos |
+| 10.26 | Rastreabilidade | `estoque.rastreabilidade` | OP | ADD | → 10.10 |  | `estoque.lotes` | `src/domain/stock-analysis.ts` `src/app/(app)/estoque/rastreio-lote/page.tsx` — Rastreio do lote: fornecedor de origem, vendas por cliente, devoluções, transferências e saldo atual; consulta auditada |
 | 10.27 | Valoração de estoque | `estoque.valoracao_estoque` | OP | ADD | → 10.32 |  | `estoque.inventario_fiscal` | `src/lib/db/schema.ts:338` `src/domain/inventory-fiscal.ts:22` — Custo médio e inventário em data-base |
 | 10.28 | Sugestão de reposição | `estoque.sugestao_reposicao` | OP | MOD | ≡ 05.08 |  | `compras.reposicao` | `src/domain/replenishment.ts:115` — Sugestão e rascunho de pedido · Sugestão de reposição é uma só |
-| 10.29 | Controle FEFO e FIFO | `estoque.controle_fefo_fifo` | PARC | ADD | → 10.10 |  | `estoque.lotes` | `src/domain/lot-calc.ts:43` `src/domain/lots.ts:57` — Só FEFO · FEFO usa lotes e validade |
-| 10.30 | Disponibilidade futura | `estoque.disponibilidade_futura` | PARC | MOD | → 05.08 |  | `compras.reposicao` | `src/domain/replenishment.ts:85` — Ruptura/próxima chegada só na reposição |
+| 10.29 | Controle FEFO e FIFO | `estoque.controle_fefo_fifo` | OP | ADD | → 10.10 |  | `estoque.lotes` | `src/domain/lot-calc.ts:43` `src/domain/stock.ts` — FEFO (padrão) ou FIFO por empresa, auditado · FEFO usa lotes e validade |
+| 10.30 | Disponibilidade futura | `estoque.disponibilidade_futura` | OP | MOD | → 05.08 |  | `compras.reposicao` | `src/domain/stock-analysis.ts` `src/app/(app)/estoque/giro/page.tsx` — Disponível futuro por item (disponível + pedidos confirmados a receber), próxima chegada e data em que acaba |
 | 10.31 | Venda com complemento entre depósitos por prioridade *(achado na auditoria)* | `estoque.venda_complemento_entre_depositos_prioridade` | OP | COMP |  |  | `tec.estoque` | `src/domain/warehouse-rules.ts:13` |
 | 10.32 | Inventário em data-base (inventário fiscal) por NCM *(achado na auditoria)* | `estoque.inventario_data_base_inventario_fiscal_ncm` | OP | ADD | **U** | 10.01 | `estoque.inventario_fiscal` | `src/domain/inventory-fiscal.ts:22` `src/app/(app)/estoque/inventario-fiscal/page.tsx` |
 

@@ -17,7 +17,7 @@ export interface WarehouseRow {
   id: string;
   code: string;
   name: string;
-  type: "sale" | "storage" | "consumption" | "damaged";
+  type: "sale" | "storage" | "consumption" | "quarantine" | "damaged";
   typeLabel: string;
   salePriority: number | null;
   notes: string | null;
@@ -30,7 +30,7 @@ export interface WarehouseRow {
   value: number;
 }
 
-const TYPE_TONE: Record<WarehouseRow["type"], "brand" | "info" | "neutral" | "warn"> = { sale: "brand", storage: "info", consumption: "neutral", damaged: "warn" };
+const TYPE_TONE: Record<WarehouseRow["type"], "brand" | "info" | "neutral" | "warn"> = { sale: "brand", storage: "info", consumption: "neutral", quarantine: "warn", damaged: "warn" };
 
 /**
  * Quadro "Depósitos" da filial (§39): saldo por depósito, cadastro, edição, depósito padrão e ativação.
