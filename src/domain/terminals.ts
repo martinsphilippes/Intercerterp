@@ -52,6 +52,8 @@ export interface TerminalInput {
   allowNegativeStock: boolean;
   defaultWarehouseId?: string | null;
   drawerOnCash?: boolean;
+  /** 23.01: recibo enviado ao conector (POST /print, texto ESC/POS) em vez do diálogo do navegador. Só com conector. */
+  connectorPrint?: boolean;
 }
 
 function normalizeUrl(u: string | null | undefined): string | null {
@@ -112,6 +114,7 @@ async function validate(ctx: Ctx, input: TerminalInput, selfId?: string) {
     allowNegativeStock: Boolean(input.allowNegativeStock),
     defaultWarehouseId: input.defaultWarehouseId || null,
     drawerOnCash: Boolean(input.drawerOnCash),
+    connectorPrint: input.printerMode === "connector" && Boolean(input.connectorPrint),
   };
 }
 

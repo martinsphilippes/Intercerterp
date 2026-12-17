@@ -632,3 +632,42 @@ produto, 11/12, "Arquivos no banco exigem o armazenamento Postgres" — investig
 - Catálogo: 2.8.0 → 2.8.1-proposta; 0 novos, 9 alterados (03.15, 09.07, 09.19, 09.20, 09.21, 09.23, 15.13, 41.02,
   46.08), 0 removidos; 73 unidades, vendáveis sem mudança.
 - Testes: `tests/etapa7-grupo1.test.ts`.
+
+## Etapa 7, grupo 2 — PDV, catálogo 2.8.2-proposta (17/12/2026)
+
+Tudo atrás de um recurso novo **desligado** em Administração › Parâmetros › Recursos (ou de uma opção do terminal):
+as lojas que já usam o PDV continuam exatamente como antes até alguém ligar.
+
+- **47.05 Venda por grade** (recurso "Venda por grade"): no PDV, produto com variações ganha o botão **Grade**
+  (linha = 1ª característica, coluna = as demais, ex.: cor × tamanho); digita as quantidades e lança tudo de uma vez.
+  Célula sem preço ou sem saldo (quando o terminal não vende sem saldo) fica bloqueada.
+- **14.04 Balcão** (recurso "Balcão", permissão `pdv.counter`): `/pdv/balcao` registra pré-venda **sem caixa aberto**
+  (busca por código ou nome, quantidade, cliente e observação). A pré-venda entra em **vendas em espera** da filial e o
+  caixa recebe pelo PDV normal. Auditoria `cart.counter`.
+- **06.23 Políticas comerciais** (recurso "Políticas comerciais", permissão `sales.policies`): `/vendas/politicas`
+  cadastra desconto manual máximo, formas de pagamento aceitas e pedido mínimo; o cliente recebe a política no cartão
+  "Política comercial" da ficha. Ao finalizar a venda, o sistema confere; quem tem "desconto acima do limite" (ou a
+  autorização do gerente) passa do desconto, mas forma de pagamento e mínimo valem sempre. Promoções automáticas não
+  contam como desconto manual. Auditoria `policy.create/update` e `customer.policy_set/policy_revoke`.
+- **13.07 Confirmação de pedido** (recurso "Confirmação de pedido"): no pedido on-line, botão **Confirmar pelo
+  WhatsApp** com itens, total, pagamento, entrega e link de acompanhamento (wa.me, sem API paga). Registra na linha do
+  tempo do pedido e na auditoria (`order.confirm_whatsapp`, só os 4 últimos dígitos do telefone).
+- **13.09 Envio da nota** (recurso "Envio de documentos fiscais"): na conclusão da venda com nota autorizada, **Enviar
+  nota (link)** abre o WhatsApp com um link `/nota/<token>` que mostra o DANFCE/DANFE e baixa o XML por 30 dias. O
+  e-mail do comprovante também leva o link. O banco guarda só o hash do token; a loja vê os links, quantas vezes foram
+  abertos e pode **revogar**. Auditoria de criar, abrir, baixar XML e revogar, sem token e sem XML. Desligar o
+  recurso derruba todos os links.
+- **23.16 Monitoramento de equipamentos**: `/administracao/terminais/monitor` (botão "Monitoramento" em Terminais):
+  situação de cada caixa (aberto há quanto tempo, última venda, teste do conector, vendas sem internet pendentes) e de
+  cada aparelho de consulta de preços (último contato). Só leitura.
+- **23.01 Impressora térmica** (EXT): opção do terminal "Imprimir o recibo direto na impressora térmica pelo
+  conector". Ligada, o recibo vai em texto (48 colunas em 80 mm, 32 em 58 mm) para `POST /print` do conector, com
+  `jobId` fixo por venda (não imprime duas vezes); se o conector não responder, o navegador assume. Desligada (padrão),
+  nada muda. Depende do teste com a impressora real.
+- **07.24 PDV móvel**: não feito nesta etapa — o que falta é a integração com a maquininha inteligente (smart POS), que
+  exige escolher o fornecedor e usar o kit dele. O PDV já funciona no celular (PWA) e sem internet.
+- Banco (só acréscimos): `carts.origin`, `customers.policyId`, `terminals.connectorPrint`, tabelas
+  `commercial_policies` e `fiscal_doc_links`.
+- Catálogo: 2.8.1 → 2.8.2-proposta; 0 novos, 8 alterados (06.23, 13.07, 13.09, 14.04, 23.16, 47.05 → OP; 23.01 → EXT;
+  07.01 ganha as permissões `pdv.counter` e `sales.policies`), 0 removidos; 73 unidades, vendáveis sem mudança.
+- Testes: `tests/etapa7-grupo2.test.ts`.

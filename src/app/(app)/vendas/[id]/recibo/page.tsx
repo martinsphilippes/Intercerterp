@@ -12,6 +12,8 @@ import { PrintStyles } from "../../print-styles";
 import { MODEL_NAME } from "../../labels";
 import { DOC_STATUS_LABEL } from "@/domain/fiscal/service";
 import { loyaltyBalance, loyaltyEnabled } from "@/domain/loyalty";
+import { receiptText } from "@/domain/receipt-text";
+import { ConnectorPrint } from "./connector-print";
 
 export const metadata = { title: "Recibo da venda" };
 
@@ -37,11 +39,41 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   // saldo de pontos no cupom só com o programa ligado (CAD-21)
   const loyalty = sale.customerId && sale.loyaltyPoints != null && (await loyaltyEnabled(store, sale.companyId, sale.branchId)) ? await loyaltyBalance(store, sale.companyId, sale.customerId) : null;
   const addr = branch?.address;
+  // 23.01: terminal com "recibo pelo conector" ligado imprime direto na térmica; os demais seguem pelo navegador
+  const term = sale.terminalId ? await store.get("terminals", sale.terminalId) : null;
+  const viaConnector = Boolean(term && term.status === "active" && term.printerMode === "connector" && term.connectorPrint && term.connectorUrl);
+  const connectorContent = viaConnector
+    ? receiptText(
+        {
+          companyName: company?.tradeName || company?.name || "",
+          legalName: company?.name ?? null,
+          cnpj: branch?.cnpj ?? company?.cnpj ?? null,
+          address: addr ? `${addr.street}, ${addr.number} - ${addr.district} - ${addr.cityName}/${addr.uf}` : null,
+          saleNumber: sale.number,
+          when: formatDateTime(sale.completedAt),
+          branchName: branch?.name ?? null,
+          terminalName: sale.terminalId ? terminals.get(sale.terminalId) ?? null : null,
+          operatorName: users.get(sale.operatorId) ?? null,
+          customer: c ? `${c.name}${c.doc ? ` - ${formatDoc(c.doc)}` : ""}` : null,
+          cancelled: sale.status === "cancelled",
+          items: items.map((i) => ({ seq: i.seq, description: i.description, qty: i.qty, unitCode: i.unitCode, unitPrice: i.unitPrice, discount: Math.max(0, i.itemDiscount + i.globalDiscount), total: i.total })),
+          subtotal: sale.subtotal,
+          discountTotal: sale.discountTotal ?? 0,
+          surchargeTotal: sale.surchargeTotal ?? 0,
+          total: sale.total,
+          payments: payments.map((p) => ({ label: `${p.methodName}${p.installments > 1 ? ` ${p.installments}x` : ""}`, amount: p.methodKind === "cash" ? p.received : p.amount })),
+          change: sale.changeAmount ?? 0,
+          fiscalLine: doc ? `${MODEL_NAME[doc.model] ?? doc.model}${doc.number ? ` n ${doc.number} serie ${doc.series}` : ""} - ${doc.status === "authorized" ? "autorizada" : DOC_STATUS_LABEL[doc.status] ?? doc.status}${doc.isSimulated ? " (SIMULACAO)" : ""}${doc.accessKey ? ` Chave: ${doc.accessKey}` : ""}` : "Sem documento fiscal vinculado.",
+        },
+        term?.paperWidth ?? 80,
+      )
+    : "";
   return (
     <div className="flex flex-col items-center gap-4">
       <PrintStyles paper="80mm" />
       <div className="no-print flex gap-2">
-        <AutoPrint enabled={print === "1"} />
+        {viaConnector ? <ConnectorPrint url={term!.connectorUrl} jobId={`venda-${sale.id}-recibo`} paperWidth={term!.paperWidth ?? 80} content={connectorContent} auto={print === "1"} /> : null}
+        <AutoPrint enabled={print === "1" && !viaConnector} />
         <LinkButton href={`/vendas/${id}`}>Voltar à venda</LinkButton>
       </div>
       <article className="print-doc w-[80mm] bg-white p-3 font-mono text-[11px] leading-snug text-black shadow" aria-label="Recibo">

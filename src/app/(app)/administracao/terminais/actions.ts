@@ -20,6 +20,7 @@ function parse(fd: FormData): TerminalInput {
     allowNegativeStock: fbool(fd, "allowNegativeStock"),
     defaultWarehouseId: fopt(fd, "defaultWarehouseId"),
     drawerOnCash: fbool(fd, "drawerOnCash"),
+    connectorPrint: fbool(fd, "connectorPrint"),
   };
 }
 

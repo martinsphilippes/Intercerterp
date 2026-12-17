@@ -44,6 +44,8 @@ export interface PdvProps {
   fiscal: { label: string; tone: "sim" | "warn" | "good" | "neutral" };
   parked: Array<{ id: string; name: string | null; customerName: string | null; total: number; itemsCount: number; parkedAt: string; expired: boolean; operatorName: string; terminalName: string }>;
   allowNegative: boolean;
+  /** venda por grade (47.05) ligada em Parâmetros */
+  gridSale?: boolean;
   exchange: { returnId: string; number: number; saleNumber: number; voucherCode: string | null; voucherBalance: number } | null;
   pendingExchange: { returnId: string; number: number; itemsTotal: number; credit: number } | null;
   /** recebimento de parcelas do crediário no caixa (parâmetro feature.recebimentoPdv + permissão); null = ação oculta */
@@ -565,7 +567,7 @@ export function PdvApp(props: PdvProps) {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-[minmax(0,1fr)_360px] lg:overflow-hidden">
         {/* Itens */}
         <section className="flex min-h-0 flex-col gap-3" aria-label="Itens do atendimento">
-          <ProductSearch ref={searchRef} priceTableId={cart.priceTableId} categories={props.categories} brands={props.brands} branchName={props.branch.name} allowNegative={props.allowNegative} onAdd={addHit} />
+          <ProductSearch ref={searchRef} priceTableId={cart.priceTableId} categories={props.categories} brands={props.brands} branchName={props.branch.name} allowNegative={props.allowNegative} onAdd={addHit} gridSale={Boolean(props.gridSale)} />
           <div className="min-h-[260px] flex-1 overflow-auto rounded-lg border border-line bg-white lg:min-h-0">
             {items.length === 0 ? (
               <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-2 p-8 text-center text-slate-500">

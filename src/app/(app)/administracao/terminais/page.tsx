@@ -45,6 +45,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         crumbs={[{ label: "Administração" }, { label: "Terminais" }]}
         description={s.consolidated ? "Todas as filiais (visão consolidada)." : `Filial ${s.branch?.name}. Troque para o consolidado para ver todas as filiais.`}
         actions={<>
+          <LinkButton href="/administracao/terminais/monitor">Monitoramento</LinkButton>
           {canDo(s.user, "pricecheck.manage") && <LinkButton href="/administracao/terminais/consulta-precos">Consulta de preços</LinkButton>}
           {can(s.user, "admin", "create") && <LinkButton href="/administracao/terminais/novo" variant="primary"><Plus className="size-4" /> Novo terminal</LinkButton>}
         </>}

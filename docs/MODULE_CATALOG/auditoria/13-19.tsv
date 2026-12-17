@@ -5,9 +5,9 @@
 13.04	PLAN	src/domain/ecommerce/channels.ts:38	Canal WhatsApp só preparado; sem envio de catálogo
 13.05	OP	(app)/vendas/_documentos/actions.ts:104	Orçamento/pedido via wa.me com link público vendas.documentos
 13.06	PARC	src/domain/collection.ts:99	Só {link_pix} com chave Pix estática no modelo financeiro.cobranca_whatsapp
-13.07	PARC	(app)/vendas/[id]/conclusao/page.tsx:152	Comprovante da venda via wa.me; pedido online só e-mail vendas.pdv
+13.07	OP	src/domain/order-confirmation.ts; src/app/(app)/comercio-digital/pedidos/[id]/confirm-whatsapp.tsx	Confirmação do pedido on-line pelo WhatsApp com itens, total e link de acompanhamento; comprovante da venda via wa.me [vendas.pdv]
 13.08	NAO	src/domain/ecommerce/orders.ts:71	Status do pedido online só por e-mail
-13.09	PARC	(app)/vendas/[id]/conclusao/page.tsx:45	Só chave da NFC-e no texto wa.me; sem PDF/XML vendas.pdv
+13.09	OP	src/domain/fiscal-doc-links.ts; src/app/nota/[token]/page.tsx; src/app/(app)/vendas/[id]/conclusao/doc-link.tsx	Link de 30 dias com DANFE e XML pelo WhatsApp e no e-mail, revogável, com auditoria [vendas.pdv]
 13.10	PARC	src/domain/collection.ts:131	Registra conversa aberta no título; sem conversa financeiro.cobranca_whatsapp
 13.11	NAO	-	Inexistente
 13.12	NAO	-	Inexistente
@@ -22,7 +22,7 @@
 14.01	NAO	-	Só loja genérica, não é cardápio
 14.02	NAO	-	Sem mesas
 14.03	NAO	-	Sem comandas
-14.04	PARC	(app)/pdv/page.tsx	PDV genérico de varejo vendas.pdv
+14.04	OP	src/domain/carts.ts:540; src/app/(app)/pdv/balcao/page.tsx	Pré-venda de balcão sem caixa, paga no caixa (recurso Balcão, permissão pdv.counter) [vendas.pdv]
 14.05	NAO	-	Inexistente
 14.06	NAO	-	Inexistente
 14.07	PARC	src/domain/ecommerce/orders.ts:439	Retirada com código na loja virtual ecommerce.loja

@@ -70,6 +70,13 @@ export const ACTIONS_BY_EQUIVALENCE: Record<string, string> = {
   "finance.allocation": "finance.approve_payable",
 };
 const EQUIVALENT = Object.keys(ACTIONS_BY_EQUIVALENCE);
+/**
+ * Operações novas que NÃO chegam sozinhas a perfis já gravados (regra do titular: nunca pelo tipo do perfil). Perfis
+ * criados depois as recebem do modelo; nos existentes, o administrador marca na tela de perfis. O administrador da
+ * empresa (isAdmin) já pode tudo, então nada deixa de funcionar.
+ * - Etapa 7, grupo 2: balcão e políticas comerciais (o modelo "Administrador" inclui todas as operações).
+ */
+export const ACTIONS_NOT_SYNCED: string[] = ["pdv.counter", "sales.policies"];
 /** Para perfis criados de agora em diante: a regra vale só para os que já existiam (o perfil novo nasce com ela avaliada). */
 export const EQUIVALENCE_DONE: string[] = [...EQUIVALENT];
 
@@ -101,7 +108,7 @@ export function templateSyncPlan(role: Record<string, any> | null | undefined): 
   const applied: string[] | null = Array.isArray(role.templateActions) && role.templateActions.length ? role.templateActions : null;
   if (applied && applied.length === tplActions.length && tplActions.every((a) => applied.includes(a))) return null;
   // operações por equivalência não vêm pelo modelo: seguem a regra própria (equivalencePlan)
-  const candidates = (applied ? tplActions.filter((a) => !applied.includes(a)) : tplActions.filter((a) => ACTIONS_ADDED_TO_TEMPLATES.includes(a))).filter((a) => !EQUIVALENT.includes(a));
+  const candidates = (applied ? tplActions.filter((a) => !applied.includes(a)) : tplActions.filter((a) => ACTIONS_ADDED_TO_TEMPLATES.includes(a))).filter((a) => !EQUIVALENT.includes(a) && !ACTIONS_NOT_SYNCED.includes(a));
   const have = new Set<string>(role.actions ?? []);
   return { missing: candidates.filter((a) => !have.has(a)), templateActions: tplActions };
 }

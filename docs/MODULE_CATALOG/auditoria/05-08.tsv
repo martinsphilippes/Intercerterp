@@ -39,7 +39,7 @@
 06.20	NAO	-	Sem venda sob encomenda
 06.21	PARC	src/domain/sellers.ts:100; src/app/(app)/vendas/vendedores/page.tsx:136	Representante sem acesso com comissão [vendas.comissoes]
 06.22	PARC	src/lib/db/schema.ts:189; src/app/(app)/clientes/queries.ts:14	Vendedor responsável no cliente [cadastros.clientes]
-06.23	PARC	src/lib/db/schema.ts:190; src/domain/overdue.ts:94	Regras soltas por cliente; sem cadastro de política [vendas.pdv]
+06.23	OP	src/domain/commercial-policies.ts; src/domain/sales.ts:325; src/app/(app)/vendas/politicas/page.tsx	Cadastro de políticas (desconto máximo, formas de pagamento, pedido mínimo) vinculadas ao cliente e conferidas na venda [vendas.pdv]
 06.24	NAO	-	Sem pedido recorrente
 06.25	PARC	src/lib/db/schema.ts:1321; src/app/(app)/comercio-digital/pedidos/page.tsx:75	Central só da loja virtual [ecommerce.loja]
 07.01	OP	src/app/(app)/pdv/pdv-app.tsx; src/domain/sales.ts:283; src/domain/carts.ts:109	PDV completo [vendas.pdv]

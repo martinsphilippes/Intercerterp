@@ -1,3 +1,4 @@
+import { featureOn } from "@/lib/server/features";
 import { requireSession } from "@/lib/server/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { Notice } from "@/components/ui/empty";
@@ -148,6 +149,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
       fiscal={fiscal}
       parked={parkedRaw.map((p) => ({ id: p.id, name: p.name ?? null, customerName: p.customerName ?? null, total: p.total ?? 0, itemsCount: p.itemsCount ?? (p.items ?? []).length, parkedAt: p.parkedAt ?? p.updatedAt, expired: p.expired, operatorName: users.get(p.operatorId) ?? "—", terminalName: terminalNames.get(p.terminalId) ?? "—" }))}
       allowNegative={allowNegative}
+      gridSale={await featureOn(s, "vendaGrade")}
       exchange={exchange}
       pendingExchange={pendingExchange}
       receivables={receivables}

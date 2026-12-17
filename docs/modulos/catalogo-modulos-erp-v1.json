@@ -1143,16 +1143,28 @@
           "/api/pdv/customers",
           "/api/pdv/vouchers"
         ],
+        "publicRoutes": [
+          "/nota"
+        ],
         "exports": [
           "sales",
           "admin.terminals"
+        ],
+        "features": [
+          "vendaGrade",
+          "balcao",
+          "politicasComerciais",
+          "confirmacaoPedido",
+          "envioDocumentos"
         ],
         "permissions": [
           "sale.cancel",
           "sale.discount_over_limit",
           "sale.overdue_override",
           "pdv.remove_item",
-          "pdv.cancel_cart"
+          "pdv.cancel_cart",
+          "pdv.counter",
+          "sales.policies"
         ]
       },
       "deactivation": {
@@ -5088,6 +5100,22 @@
       "classification": "permission",
       "governedBy": [
         "vendas.pdv_offline"
+      ]
+    },
+    {
+      "key": "pdv.counter",
+      "label": "Balcão: registrar pré-venda sem caixa aberto (o cliente paga no caixa)",
+      "classification": "permission",
+      "governedBy": [
+        "vendas.pdv"
+      ]
+    },
+    {
+      "key": "sales.policies",
+      "label": "Políticas comerciais: cadastrar e vincular aos clientes (desconto máximo, formas de pagamento e pedido mínimo)",
+      "classification": "permission",
+      "governedBy": [
+        "vendas.pdv"
       ]
     },
     {

@@ -164,3 +164,5 @@ ciot_operations	04.27	fiscal.ciot	operações de transporte declaradas na ANTT (
 recurring_titles	18.07	financeiro.fluxo_caixa	modelos de cobrança recorrente (um título por mês, sem duplicar)
 loans	18.32	financeiro.fluxo_caixa	empréstimos e financiamentos (tabela Price/SAC, títulos de amortização e juros)
 finance_budgets	18.30	financeiro.relatorios	orçamento anual por categoria (12 meses)
+commercial_policies	06.23	vendas.pdv	políticas comerciais por cliente (desconto máximo, formas de pagamento, pedido mínimo)
+fiscal_doc_links	13.09	vendas.pdv	links do DANFE/XML para o cliente (só o hash do token)

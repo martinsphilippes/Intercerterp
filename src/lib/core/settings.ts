@@ -73,6 +73,12 @@ export const FEATURE_DEFAULTS: Record<string, boolean> = {
   naturezasOperacao: false,
   /** crédito do Simples Nacional (FIS-13): pCredSN/vCredICMSSN nos CSOSN 101/201 e mensagem do art. 23 da LC 123 */
   creditoSimples: false,
+  /** etapa 7, grupo 2 (PDV): novidades que só aparecem quando a empresa liga */
+  vendaGrade: false,
+  balcao: false,
+  politicasComerciais: false,
+  confirmacaoPedido: false,
+  envioDocumentos: false,
 };
 
 /**

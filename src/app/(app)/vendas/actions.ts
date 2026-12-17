@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { featureOn } from "@/lib/server/features";
 import { runAction, fstr, fopt, fjson } from "@/lib/server/action";
 import { cancelSale, confirmCardReversal, openCancelPending, processReturn, refreshSaleFiscal, sendSaleReceiptEmail, type ReturnInput } from "@/domain/sales";
 import { formatMoney } from "@/lib/money";
@@ -46,7 +47,20 @@ export async function refreshFiscalAction(saleId: string) {
 
 export async function sendReceiptAction(saleId: string, fd: FormData) {
   return runAction({ entitlement: "vendas.pdv", action: "sendReceiptAction", module: "sales" }, async (s) => {
-    const r = await sendSaleReceiptEmail(s.ctx, saleId, fstr(fd, "email"));
+    // envio da nota por link (13.09): com o recurso ligado e nota autorizada, o e-mail leva o link do DANFE/XML
+    let docLink: string | null = null;
+    if (await featureOn(s, "envioDocumentos")) {
+      try {
+        const { createDocLink } = await import("@/domain/fiscal-doc-links");
+        const { headers } = await import("next/headers");
+        const h = await headers();
+        const base = process.env.APP_URL ? process.env.APP_URL.replace(/\/$/, "") : `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
+        docLink = `${base}/nota/${(await createDocLink(s.ctx, saleId)).token}`;
+      } catch {
+        docLink = null; // sem nota autorizada: segue o comprovante como antes
+      }
+    }
+    const r = await sendSaleReceiptEmail(s.ctx, saleId, fstr(fd, "email"), docLink);
     if (!r.delivered) return { ok: false as const, error: r.channel === "not_configured" ? "Canal de e-mail não configurado (Administração → Integrações → E-mail). Nada foi enviado." : `E-mail não enviado: ${r.message ?? r.channel}` };
     return { ok: true as const, message: `Comprovante entregue ao provedor de e-mail (${r.channel}) para ${fstr(fd, "email")}.` };
   });

@@ -25,11 +25,13 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/pdv", label: "Frente de caixa (PDV)", module: "pdv", icon: "ScanBarcode" },
       { href: "/pdv/sem-internet", label: "PDV sem internet", module: "pdv", icon: "WifiOff", anyAction: ["pdv.offline", "pdv.offline_manage"] },
+      { href: "/pdv/balcao", label: "Balcão (pré-venda)", module: "pdv", icon: "ClipboardList", action: "pdv.counter", feature: "balcao" },
       { href: "/vendas", label: "Histórico de vendas", module: "sales", icon: "Receipt" },
       { href: "/vendas/orcamentos", label: "Orçamentos", module: "sales", icon: "FilePen", feature: "documentoComercial" },
       { href: "/vendas/pedidos", label: "Pedidos de venda", module: "sales", icon: "ClipboardCheck", feature: "documentoComercial" },
       { href: "/vendas/devolucoes", label: "Trocas e devoluções", module: "sales", icon: "Undo2" },
       { href: "/vendas/vendedores", label: "Vendedores", module: "sales", icon: "UserCheck" },
+      { href: "/vendas/politicas", label: "Políticas comerciais", module: "sales", icon: "Tags", action: "sales.policies", feature: "politicasComerciais" },
       { href: "/vendas/comissoes", label: "Comissões", module: "sales", icon: "HandCoins", action: "sales.commissions", feature: "comissoes" },
       { href: "/caixa", label: "Caixa (abertura, movimentos, fechamento)", module: "cash", icon: "Wallet" },
       { href: "/caixa/consolidado", label: "Fechamento consolidado", module: "cash", icon: "ListChecks", action: "cash.consolidated" },

@@ -252,3 +252,14 @@ export async function importDocumentAction(terminalId: string, documentId: strin
     return { ok: true as const, message: `${c.salesDocumentLabel ?? "Documento"} importado no atendimento.`, data: plainCart(c) };
   });
 }
+
+/** Atendimento de balcão (14.04): pré-venda sem caixa; preços calculados no servidor. */
+export async function counterPresaleAction(input: { name: string | null; notes: string | null; items: Array<{ skuId: string; qty: number }> }) {
+  return runAction({ entitlement: "vendas.pdv", action: "counterPresaleAction", module: "pdv", op: "create", requireBranch: true, revalidate: ["/pdv", "/pdv/balcao"] }, async (s) => {
+    const { requireFeature } = await import("@/lib/server/features");
+    await requireFeature(s, "balcao");
+    const { createCounterPresale } = await import("@/domain/carts");
+    const c = await createCounterPresale(s.ctx, { name: input.name, notes: input.notes, items: input.items });
+    return { ok: true as const, message: `Pré-venda "${c.name}" salva (${formatMoney((c as any).total)}). O cliente paga no caixa: Pré-vendas › "${c.name}".`, data: { id: c.id as string, name: c.name as string } };
+  });
+}

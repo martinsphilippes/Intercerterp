@@ -164,6 +164,7 @@ export const COLLECTIONS: CollectionDef[] = [
       ...ctx, code: s(20, true), name: s(120, true), status: s(20), nfceSeries: int, printerMode: s(20),
       printerName: s(120), connectorUrl: s(300), paperWidth: int, scannerMode: s(20), tefProvider: s(40),
       tefConfig: json, allowNegativeStock: bool, defaultWarehouseId: id(), lastPrinterTestAt: dt, lastPrinterTestResult: s(300), drawerOnCash: bool,
+      connectorPrint: bool, // 23.01: recibo pelo conector (opcional por terminal; padrão desligado)
     },
     indexes: [k("i_branch", "branchId"), u("u_code", "companyId", "code")],
   },
@@ -237,7 +238,7 @@ export const COLLECTIONS: CollectionDef[] = [
     fields: {
       ...ctx, personType: s(2, true), doc: s(20), code: s(30), name: s(200, true), tradeName: s(200), email: s(200),
       phone: s(40), mobile: s(40), birthDate: date, gender: s(20), maritalStatus: s(30), profession: s(120),
-      sellerId: id(), vip: bool, finalConsumer: bool, acceptsPromotions: bool, promoChannels: strings, ie: s(30),
+      sellerId: id(), policyId: id(), vip: bool, finalConsumer: bool, acceptsPromotions: bool, promoChannels: strings, ie: s(30),
       ieIndicator: s(2), im: s(30), suframa: s(30), addresses: json, contacts: json, creditLimit: money, paymentTermDays: int,
       paymentTermId: id(), priceTableId: id(), notes: txt, status: s(20), searchText: s(1000), docLookup: json,
     },
@@ -506,6 +507,8 @@ export const COLLECTIONS: CollectionDef[] = [
       // §44: itens já registrados removidos (produto, quantidade, valor, quem, quem autorizou, motivo), última inclusão por SKU
       // (exceção de N segundos para remover item recém-lançado) e quem autorizou o cancelamento
       removedItems: json, lastAddedAt: json, cancelledBy: id(), cancelApprovedBy: id(), cancelApprovedByName: s(200),
+      // pré-venda de balcão (14.04): "counter" (sem terminal até o caixa retomar)
+      origin: s(20),
     },
     indexes: [k("i_terminal", "terminalId", "status"), k("i_branch_status", "branchId", "status")],
   },
@@ -687,6 +690,20 @@ export const COLLECTIONS: CollectionDef[] = [
     label: "Condições de pagamento",
     fields: { ...ctx, name: s(120, true), installments: int, firstDueDays: int, intervalDays: int, interestBps: int, active: bool, kind: s(20) },
     indexes: [k("i_company", "companyId")],
+  },
+  {
+    // políticas comerciais (06.23): desconto máximo, formas de pagamento aceitas e pedido mínimo; vinculadas ao cliente
+    id: "commercial_policies",
+    label: "Políticas comerciais",
+    fields: { ...ctx, name: s(120, true), maxDiscountBps: int, allowedMethodKinds: strings, minTotal: money, notes: s(500), active: bool },
+    indexes: [k("i_company", "companyId")],
+  },
+  {
+    // link da nota fiscal para o cliente (13.09): só o hash do token; validade e revogação
+    id: "fiscal_doc_links",
+    label: "Links de documento fiscal",
+    fields: { ...ctx, fiscalDocumentId: id(true), saleId: id(), tokenHash: s(80, true), expiresAt: dt, revokedAt: dt, revokedBy: id(), views: int, lastViewAt: dt },
+    indexes: [u("u_token", "tokenHash"), k("i_doc", "fiscalDocumentId")],
   },
   {
     id: "fin_categories",
