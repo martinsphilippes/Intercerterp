@@ -70,6 +70,12 @@ export function TerminalForm({
                 <Checkbox name="drawerOnCash" label="Abrir no recebimento em dinheiro" defaultChecked={t.drawerOnCash ?? printer !== "none"} disabled={printer === "none"} />
                 <span className="text-xs text-slate-500">Gaveta acionada pela impressora configurada no terminal.</span>
               </div>
+              {printer === "connector" && (
+                <div className="flex flex-col justify-end gap-1 pb-1 sm:col-span-4">
+                  <Checkbox name="connectorPrint" label="Imprimir o recibo direto na impressora térmica pelo conector" defaultChecked={Boolean(t.connectorPrint)} />
+                  <span className="text-xs text-slate-500">Desligado: o recibo continua saindo pelo diálogo de impressão do navegador, como hoje. Ligado: o recibo vai ao conector (POST /print); se o conector não responder, o navegador assume.</span>
+                </div>
+              )}
               <Field label="Leitor de código de barras" className="sm:col-span-2">
                 <Select name="scannerMode" value={scanner} onChange={(e) => setScanner(e.target.value)} options={scannerModes} />
               </Field>

@@ -67,7 +67,7 @@
 22.18	OP	src/domain/fiscal/obligations.ts:18	Calendário e comprovação tec.fiscal
 22.19	PARC	src/domain/period-close.ts:100	Fechamento é financeiro financeiro.fechamento_periodo
 22.20	NAO	-	Sem conciliação contábil
-23.01	PARC	src/domain/terminals.ts:20	Impressão pelo navegador; conector ESC/POS externo vendas.pdv
+23.01	EXT	src/domain/receipt-text.ts; src/app/(app)/vendas/[id]/recibo/connector-print.tsx; src/domain/terminals.ts:20	Recibo em texto para o conector (POST /print) por opção do terminal; navegador como reserva; depende do teste com a impressora [vendas.pdv]
 23.02	PARC	src/domain/labels.ts:18	Etiquetas em folha; sem ZPL produtos.etiquetas
 23.03	OP	src/domain/terminals.ts:25	Leitor como teclado no PDV e inventário vendas.pdv
 23.04	OP	src/domain/scale.ts:277	EAN 2 e carga Toledo/Filizola produtos.balanca
@@ -82,7 +82,7 @@
 23.13	NAO	-	Sem RFID
 23.14	PARC	src/app/manifest.ts:14	PWA instalável; offline só página plataforma.painel
 23.15	OP	src/domain/terminals.ts:148	Cadastro de terminais vendas.pdv
-23.16	PARC	src/domain/terminals.ts:178	Teste do conector gravado vendas.pdv
+23.16	OP	src/domain/equipment-monitor.ts; src/app/(app)/administracao/terminais/monitor/page.tsx	Painel de terminais e aparelhos de consulta de preços (caixa, última venda, teste do conector, pendências) [vendas.pdv]
 24.01	OP	src/domain/users.ts:256	Usuários com convite, suspensão e escopo plataforma.administracao
 24.02	NAO	src/lib/db/schema.ts:97	Sem cargo
 24.03	OP	src/domain/roles.ts:212	Perfis com módulos e ações plataforma.administracao

@@ -1,7 +1,7 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.8.1-proposta",
-  "status": "Proposta 2.8.1 (17/12/2026, etapa 7 grupo 1 — produtos e recebimento): viram OP 09.21 código de barras da embalagem (PDV, sem internet e consulta de preços), 15.13 conversão de unidade na entrada pela nota com aviso, 46.08 compra fechada e venda fracionada, 09.19 características, 09.20 dimensões, 09.23 ciclo de vida, 03.15 conferência fiscal da nota (NCM, CEST, origem) e 41.02 mapa de endereços; 09.07 vira alias do 46.08 (mesmo recurso). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
+  "catalogVersion": "2.8.2-proposta",
+  "status": "Proposta 2.8.2 (17/12/2026, etapa 7 grupo 2 — PDV): viram OP 47.05 venda por grade, 14.04 balcão (pré-venda sem caixa), 06.23 políticas comerciais, 13.07 confirmação de pedido pelo WhatsApp, 13.09 envio da nota por link (DANFE e XML) e 23.16 monitoramento de equipamentos; 23.01 impressora térmica vira EXT (recibo pelo conector pronto, depende do teste com a impressora); 07.24 continua PARC (falta SDK de maquininha). Tudo atrás de recurso desligado ou opção do terminal. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.1 (17/12/2026, etapa 7 grupo 1 — produtos e recebimento): viram OP 09.21 código de barras da embalagem (PDV, sem internet e consulta de preços), 15.13 conversão de unidade na entrada pela nota com aviso, 46.08 compra fechada e venda fracionada, 09.19 características, 09.20 dimensões, 09.23 ciclo de vida, 03.15 conferência fiscal da nota (NCM, CEST, origem) e 41.02 mapa de endereços; 09.07 vira alias do 46.08 (mesmo recurso). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
     "name": "ERP Intercert",
@@ -37,9 +37,9 @@
     "modules": 53,
     "submodules": 1020,
     "resources": 0,
-    "operational": 342,
-    "partial": 199,
-    "external": 40,
+    "operational": 348,
+    "partial": 192,
+    "external": 41,
     "future": 439,
     "commercialUnits": 73,
     "aliases": 38,
@@ -875,6 +875,22 @@
       "classification": "PERMISSAO",
       "units": [
         "07.18"
+      ]
+    },
+    {
+      "key": "pdv.counter",
+      "label": "Balcão: registrar pré-venda sem caixa aberto (o cliente paga no caixa)",
+      "classification": "PERMISSAO",
+      "units": [
+        "07.01"
+      ]
+    },
+    {
+      "key": "sales.policies",
+      "label": "Políticas comerciais: cadastrar e vincular aos clientes (desconto máximo, formas de pagamento e pedido mínimo)",
+      "classification": "PERMISSAO",
+      "units": [
+        "07.01"
       ]
     },
     {
@@ -6902,9 +6918,9 @@
       "description": "Políticas comerciais",
       "parent": "06",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -6920,14 +6936,17 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/vendas/politicas"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/lib/db/schema.ts:190",
-        "src/domain/overdue.ts:94"
+        "src/domain/commercial-policies.ts",
+        "src/domain/sales.ts:325",
+        "src/app/(app)/vendas/politicas/page.tsx"
       ],
-      "notes": "Regras soltas por cliente; sem cadastro de política",
+      "notes": "Cadastro de políticas (desconto máximo, formas de pagamento, pedido mínimo) vinculadas ao cliente e conferidas na venda",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -7103,7 +7122,9 @@
         "sale.discount_over_limit",
         "sale.overdue_override",
         "pdv.remove_item",
-        "pdv.cancel_cart"
+        "pdv.cancel_cart",
+        "pdv.counter",
+        "sales.policies"
       ],
       "evidence": [
         "src/app/(app)/pdv/pdv-app.tsx",
@@ -13825,9 +13846,9 @@
       "description": "Confirmação de pedido",
       "parent": "13",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -13843,15 +13864,14 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [
-        "/vendas/[id]/conclusao"
-      ],
+      "routes": [],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/app/(app)/vendas/[id]/conclusao/page.tsx:152"
+        "src/domain/order-confirmation.ts",
+        "src/app/(app)/comercio-digital/pedidos/[id]/confirm-whatsapp.tsx"
       ],
-      "notes": "Comprovante da venda via wa.me; pedido online só e-mail vendas.pdv",
+      "notes": "Confirmação do pedido on-line pelo WhatsApp com itens, total e link de acompanhamento; comprovante da venda via wa.me",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -13903,9 +13923,9 @@
       "description": "Envio de documentos fiscais",
       "parent": "13",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -13922,14 +13942,16 @@
         "optional": []
       },
       "routes": [
-        "/vendas/[id]/conclusao"
+        "/nota/[token]"
       ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/app/(app)/vendas/[id]/conclusao/page.tsx:45"
+        "src/domain/fiscal-doc-links.ts",
+        "src/app/nota/[token]/page.tsx",
+        "src/app/(app)/vendas/[id]/conclusao/doc-link.tsx"
       ],
-      "notes": "Só chave da NFC-e no texto wa.me; sem PDF/XML vendas.pdv",
+      "notes": "Link de 30 dias com DANFE e XML pelo WhatsApp e no e-mail, revogável, com auditoria",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -14484,9 +14506,9 @@
       "description": "Atendimento de balcão",
       "parent": "14",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -14503,14 +14525,15 @@
         "optional": []
       },
       "routes": [
-        "/pdv"
+        "/pdv/balcao"
       ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/app/(app)/pdv/page.tsx"
+        "src/domain/carts.ts:540",
+        "src/app/(app)/pdv/balcao/page.tsx"
       ],
-      "notes": "PDV genérico de varejo vendas.pdv",
+      "notes": "Pré-venda de balcão sem caixa, paga no caixa (recurso Balcão, permissão pdv.counter)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -24523,8 +24546,8 @@
       "description": "Impressora térmica",
       "parent": "23",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
@@ -24545,9 +24568,11 @@
       "apis": [],
       "permissions": [],
       "evidence": [
+        "src/domain/receipt-text.ts",
+        "src/app/(app)/vendas/[id]/recibo/connector-print.tsx",
         "src/domain/terminals.ts:20"
       ],
-      "notes": "Impressão pelo navegador; conector ESC/POS externo vendas.pdv",
+      "notes": "Recibo em texto para o conector (POST /print) por opção do terminal; navegador como reserva; depende do teste com a impressora",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -25088,9 +25113,9 @@
       "description": "Monitoramento de equipamentos",
       "parent": "23",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -25106,13 +25131,16 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/administracao/terminais/monitor"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/domain/terminals.ts:178"
+        "src/domain/equipment-monitor.ts",
+        "src/app/(app)/administracao/terminais/monitor/page.tsx"
       ],
-      "notes": "Teste do conector gravado vendas.pdv",
+      "notes": "Painel de terminais e aparelhos de consulta de preços (caixa, última venda, teste do conector, pendências)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -39675,9 +39703,9 @@
       "description": "Venda por grade",
       "parent": "47",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -39697,9 +39725,10 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/app/(app)/pdv/product-search.tsx:59"
+        "src/domain/variant-grid.ts:22",
+        "src/app/(app)/pdv/product-search.tsx"
       ],
-      "notes": "variação no PDV, sem matriz vendas.pdv",
+      "notes": "Grade linha × coluna no PDV (recurso Venda por grade)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"

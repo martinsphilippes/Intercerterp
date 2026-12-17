@@ -1425,3 +1425,22 @@ cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/f
 - Conferência fiscal: diferença de origem só é apontada quando o produto tem origem cadastrada (na revenda de
   importado a origem pode mudar legitimamente). Copiar da nota altera só NCM e CEST.
 - Ciclo de vida vazio = como antes. Dimensões em milímetros no produto; no frete, arredondadas para cima em cm.
+
+## 64. Grade, balcão, políticas comerciais, envio da nota e impressora pelo conector [Regra assumida, 17/12/2026]
+
+- Todos os recursos do grupo 2 começam desligados; a impressora pelo conector é opção por terminal, também desligada.
+- Grade: a primeira característica cadastrada vira linha; as demais, juntas, viram coluna. Cadastro ambíguo (duas
+  variações na mesma célula) não monta grade: o PDV segue com a escolha item a item.
+- Balcão: a pré-venda usa o preço da tabela padrão da filial no momento do registro; o caixa confere e recebe como
+  qualquer venda em espera (preço e desconto são recalculados na finalização, como hoje).
+- Política comercial: um cliente tem no máximo uma política. Política inativa não vale. O limite de desconto da
+  política se soma ao do perfil (vale o mais restritivo); a permissão "desconto acima do limite" ou a autorização do
+  gerente liberam só o desconto.
+- Link da nota: 30 dias, token aleatório de 128 bits, só a nota autorizada. Cada envio cria um link novo (o anterior
+  continua até vencer ou ser revogado). Abrir o link não exige login e não mostra nada além do documento auxiliar e do
+  XML daquela nota.
+- Monitoramento: "atenção" quando há venda sem internet pendente, conector nunca testado ou sem teste há 30 dias, ou
+  caixa aberto há mais de 24 horas; "problema" quando o último teste do conector falhou. Aparelho de consulta de
+  preços "em uso" com contato nos últimos 10 minutos.
+- Conector: a chamada `POST /print` sai do navegador do caixa (o servidor nunca acessa a URL do conector); o conector
+  precisa aceitar a chamada do endereço do ERP (CORS).

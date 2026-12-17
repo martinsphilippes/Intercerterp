@@ -528,3 +528,57 @@ export function cartToSaleInput(cart: Doc, payments: SalePaymentInput[]): Finali
     ...(cart.salesDocumentId ? { salesDocumentId: cart.salesDocumentId } : {}),
   };
 }
+
+// ─────────────────────────── Atendimento de balcão (14.04)
+
+/**
+ * Pré-venda montada no balcão (sem terminal e sem caixa aberto): o vendedor escolhe produtos e quantidades; os preços vêm
+ * da tabela padrão da filial (calculados aqui, nunca do aparelho) e a pré-venda entra na lista "Pré-vendas" do PDV, onde
+ * o caixa a retoma e conclui com as mesmas conferências de sempre (preço, estoque, promoções, política e pagamento).
+ * Exige o recurso `feature.balcao` (conferido na ação) e a permissão "pdv.counter".
+ */
+export async function createCounterPresale(ctx: Ctx, input: { name?: string | null; customerId?: string | null; notes?: string | null; items: Array<{ skuId: string; qty: number }> }) {
+  requirePerm(ctx, "pdv", "create");
+  assert(canDo(ctx.user, "pdv.counter"), "Sem a permissão “Balcão: registrar pré-venda sem caixa aberto”.", "forbidden");
+  const branchId = requireBranch(ctx);
+  const want = (input.items ?? []).filter((i) => i && typeof i.skuId === "string" && Number.isInteger(i.qty) && i.qty > 0).slice(0, 100);
+  assert(want.length, "Adicione ao menos um produto.");
+  const branch = await ctx.store.getOrThrow("branches", branchId);
+  const priceTableId = branch.defaultPriceTableId ?? null;
+  const { resolvePrices } = await import("./pricing");
+  const skus = await listAll(ctx.store, "skus", { filters: [["eq", "id", [...new Set(want.map((i) => i.skuId))]]] });
+  const skuMap = new Map(skus.filter((k) => k.companyId === ctx.companyId && k.active !== false).map((k) => [k.id, k]));
+  const products = new Map((await listAll(ctx.store, "products", { filters: [["eq", "id", [...new Set([...skuMap.values()].map((k) => k.productId))]]] })).map((p) => [p.id, p]));
+  const prices = await resolvePrices(ctx.store, { companyId: ctx.companyId, branchId, priceTableId, items: want.map((i) => ({ skuId: i.skuId, qty: i.qty })) });
+  const items: CartItem[] = want.map((i, n) => {
+    const k = skuMap.get(i.skuId);
+    const p = k ? products.get(k.productId) : null;
+    assert(k && p && p.active !== false && p.status !== "inactive" && (p.availablePdv !== false || p.type === "service"), "Produto indisponível no PDV.");
+    const pr = prices[n];
+    assert(pr.listPrice > 0, `${k.name ?? p.name}: sem preço vigente na tabela da filial.`);
+    return {
+      skuId: k.id, qty: i.qty, unitPrice: null, itemDiscount: 0, itemSurcharge: 0, sku: k.sku, name: String(k.name ?? p.name), unitCode: String(k.unitCode ?? p.unitCode ?? "UN"),
+      listPrice: pr.listPrice, wholesalePrice: null, wholesaleMinQty: null, service: p.type === "service", maxDiscountBps: pr.maxDiscountBps ?? null,
+      attributes: k.attributes ?? undefined, productId: p.id, categoryId: p.categoryId ?? null, ...(p.lotControl ? { lotControl: true, lot: null } : {}),
+    };
+  });
+  let customerName: string | null = null;
+  if (input.customerId) {
+    const c = await ctx.store.getOrThrow("customers", input.customerId);
+    assert(c.companyId === ctx.companyId && c.status !== "inactive", "Cliente inválido.");
+    customerName = c.name;
+  }
+  const totals = cartTotals({ items });
+  const cart = await ctx.store.create(
+    "carts",
+    {
+      companyId: ctx.companyId, branchId, createdBy: ctx.user.id, terminalId: null, operatorId: ctx.user.id, status: "open", name: null, origin: "counter",
+      customerId: input.customerId ?? null, customerName, priceTableId, items: clampItems(items), globalDiscount: 0, globalDiscountBps: 0, surcharge: 0, payments: [],
+      notes: input.notes ? String(input.notes).slice(0, 500) : null, exchangeReturnId: null, total: totals.total, itemsCount: items.length, revision: 0,
+    },
+    newId(),
+  );
+  const parked = await parkInternal(ctx, cart, input.name?.trim() || customerName || `Balcão ${ctx.user.name ?? ""}`.trim());
+  await audit(ctx, { module: "pdv", action: "cart.counter", entityType: "cart", entityId: cart.id, summary: `Pré-venda de balcão "${parked.name}" registrada por ${ctx.user.name ?? "—"} — ${formatMoney(totals.total)} (${items.length} itens)` });
+  return parked;
+}

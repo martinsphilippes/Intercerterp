@@ -14,6 +14,9 @@ import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatDoc, formatPhone } from "@/lib/core/text";
 import { nameMap } from "@/lib/server/lookups";
 import { featureOn } from "@/lib/server/features";
+import { DocLinkShare } from "./doc-link";
+import { DocLinkList } from "./doc-link-list";
+import { listDocLinks } from "@/domain/fiscal-doc-links";
 import { EmailReceipt, FiscalStatus, NewSaleShortcut, ReceiptAutomation, WhatsAppLink } from "../../sale-widgets";
 
 export const metadata = { title: "Venda concluída" };
@@ -43,6 +46,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const company = await store.get("companies", sale.companyId);
   const units = items.reduce((a, i) => a + i.qty, 0);
   const waText = `${company?.tradeName || company?.name}: comprovante da compra nº ${sale.number} (${formatDateTime(sale.completedAt)}) — total ${formatMoney(sale.total)}. ${items.map((i) => `${formatQty(i.qty)} × ${i.description}`).join("; ")}.${doc?.status === "authorized" && doc.accessKey ? ` NFC-e chave ${doc.accessKey}.` : ""} Obrigado!`;
+  // envio da nota por link (13.09): só com o recurso ligado e a nota autorizada
+  const docLinkOn = doc?.status === "authorized" && (await featureOn(s, "envioDocumentos"));
+  const docLinks = docLinkOn ? await listDocLinks(s.ctx, id) : [];
   return (
     <>
       <ReceiptAutomation saleId={id} mode={comprovante ?? null} email={c?.email ?? null} />
@@ -156,6 +162,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 <p className="mb-1 text-xs font-medium text-slate-500">E-mail ({c?.email ? "cliente cadastrado" : "informe o endereço"})</p>
                 <EmailReceipt saleId={id} defaultEmail={c?.email ?? null} />
               </div>
+              {docLinkOn && (
+                <div>
+                  <p className="mb-1 text-xs font-medium text-slate-500">Nota fiscal por link (DANFE e XML, vale 30 dias)</p>
+                  <DocLinkShare saleId={id} phone={c?.phone ?? null} companyName={company?.tradeName || company?.name || ""} />
+                  <DocLinkList saleId={id} links={docLinks.map((l) => ({ id: l.id, createdAt: l.createdAt, expiresAt: l.expiresAt, revokedAt: l.revokedAt ?? null, views: l.views ?? 0 }))} />
+                </div>
+              )}
               {sale.fiscalStatus !== "authorized" && sale.fiscalStatus !== "not_required" && (
                 <p className="flex gap-1 text-xs text-amber-800"><AlertTriangle className="size-4 shrink-0" />DANFE NFC-e e XML ficam disponíveis após a autorização.</p>
               )}

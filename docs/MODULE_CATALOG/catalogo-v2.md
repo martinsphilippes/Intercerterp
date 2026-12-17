@@ -1,10 +1,10 @@
-# Catálogo de módulos v2 (2.8.1-proposta)
+# Catálogo de módulos v2 (2.8.2-proposta)
 
-> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Proposta 2.8.1 (17/12/2026, etapa 7 grupo 1 — produtos e recebimento): viram OP 09.21 código de barras da embalagem (PDV, sem internet e consulta de preços), 15.13 conversão de unidade na entrada pela nota com aviso, 46.08 compra fechada e venda fracionada, 09.19 características, 09.20 dimensões, 09.23 ciclo de vida, 03.15 conferência fiscal da nota (NCM, CEST, origem) e 41.02 mapa de endereços; 09.07 vira alias do 46.08 (mesmo recurso). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
+> Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Proposta 2.8.2 (17/12/2026, etapa 7 grupo 2 — PDV): viram OP 47.05 venda por grade, 14.04 balcão (pré-venda sem caixa), 06.23 políticas comerciais, 13.07 confirmação de pedido pelo WhatsApp, 13.09 envio da nota por link (DANFE e XML) e 23.16 monitoramento de equipamentos; 23.01 impressora térmica vira EXT (recibo pelo conector pronto, depende do teste com a impressora); 07.24 continua PARC (falta SDK de maquininha). Tudo atrás de recurso desligado ou opção do terminal. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.1 (17/12/2026, etapa 7 grupo 1 — produtos e recebimento): viram OP 09.21 código de barras da embalagem (PDV, sem internet e consulta de preços), 15.13 conversão de unidade na entrada pela nota com aviso, 46.08 compra fechada e venda fracionada, 09.19 características, 09.20 dimensões, 09.23 ciclo de vida, 03.15 conferência fiscal da nota (NCM, CEST, origem) e 41.02 mapa de endereços; 09.07 vira alias do 46.08 (mesmo recurso). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
 
 | Módulos | Submódulos | Recursos | Operacionais | Parciais | Dependentes de integração | Futuros | Unidades comerciais | Aliases |
 |---|---|---|---|---|---|---|---|---|
-| 53 | 1020 | 0 | 342 | 199 | 40 | 439 | 73 | 38 |
+| 53 | 1020 | 0 | 348 | 192 | 41 | 439 | 73 | 38 |
 
 Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (integração) · COMP (compartilhado) · PERM (permissão) · FUT (futuro). Unidade: **U** = vendida por si; → código = incluída em; ≡ código = alias de.
 
@@ -172,7 +172,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 06.20 | Venda sob encomenda | `vendas.venda_sob_encomenda` | NAO | FUT |  |  |  | Sem venda sob encomenda |
 | 06.21 | Venda por representantes | `vendas.venda_representantes` | PARC | MOD | → 06.12 |  | `vendas.comissoes` | `src/domain/sellers.ts:100` `src/app/(app)/vendas/vendedores/page.tsx:136` — Representante sem acesso com comissão |
 | 06.22 | Carteira de clientes | `vendas.carteira_clientes` | PARC | MOD | → 01.02 |  | `cadastros.clientes` | `src/lib/db/schema.ts:189` `src/app/(app)/clientes/queries.ts:14` — Vendedor responsável no cliente |
-| 06.23 | Políticas comerciais | `vendas.politicas_comerciais` | PARC | MOD | → 07.01 |  | `vendas.pdv` | `src/lib/db/schema.ts:190` `src/domain/overdue.ts:94` — Regras soltas por cliente; sem cadastro de política |
+| 06.23 | Políticas comerciais | `vendas.politicas_comerciais` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/domain/commercial-policies.ts` `src/domain/sales.ts:325` — Cadastro de políticas (desconto máximo, formas de pagamento, pedido mínimo) vinculadas ao cliente e conferidas na venda |
 | 06.24 | Pedidos recorrentes | `vendas.pedidos_recorrentes` | NAO | FUT |  |  |  | Sem pedido recorrente |
 | 06.25 | Central de pedidos omnichannel | `vendas.central_pedidos_omnichannel` | PARC | MOD | → 12.01 |  | `ecommerce.loja` | `src/lib/db/schema.ts:1321` `src/app/(app)/comercio-digital/pedidos/page.tsx:75` — Central só da loja virtual · Central omnichannel agrega pedidos de todos os canais |
 
@@ -369,9 +369,9 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 13.04 | Envio de catálogo | `whatsapp.envio_catalogo` | PLAN | FUT |  |  |  | `src/domain/ecommerce/channels.ts:38` — Canal WhatsApp só preparado; sem envio de catálogo |
 | 13.05 | Envio de orçamento | `whatsapp.envio_orcamento` | OP | MOD | → 06.01 |  | `vendas.documentos` | `src/app/(app)/vendas/_documentos/actions.ts:104` — Orçamento/pedido via wa.me com link público vendas.documentos |
 | 13.06 | Envio de link de pagamento | `whatsapp.envio_link_pagamento` | PARC | ADD | → 18.41 |  | `financeiro.cobranca_whatsapp` | `src/domain/collection.ts:99` — Só {link_pix} com chave Pix estática no modelo financeiro.cobranca_whatsapp |
-| 13.07 | Confirmação de pedido | `whatsapp.confirmacao_pedido` | PARC | MOD | → 07.01 |  | `vendas.pdv` | `src/app/(app)/vendas/[id]/conclusao/page.tsx:152` — Comprovante da venda via wa.me; pedido online só e-mail vendas.pdv |
+| 13.07 | Confirmação de pedido | `whatsapp.confirmacao_pedido` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/domain/order-confirmation.ts` `src/app/(app)/comercio-digital/pedidos/[id]/confirm-whatsapp.tsx` — Confirmação do pedido on-line pelo WhatsApp com itens, total e link de acompanhamento; comprovante da venda via wa.me |
 | 13.08 | Notificação de status | `whatsapp.notificacao_status` | NAO | FUT |  |  |  | `src/domain/ecommerce/orders.ts:71` — Status do pedido online só por e-mail |
-| 13.09 | Envio de documentos fiscais | `whatsapp.envio_documentos_fiscais` | PARC | MOD | → 07.01 |  | `vendas.pdv` | `src/app/(app)/vendas/[id]/conclusao/page.tsx:45` — Só chave da NFC-e no texto wa.me; sem PDF/XML vendas.pdv |
+| 13.09 | Envio de documentos fiscais | `whatsapp.envio_documentos_fiscais` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/domain/fiscal-doc-links.ts` `src/app/nota/[token]/page.tsx` — Link de 30 dias com DANFE e XML pelo WhatsApp e no e-mail, revogável, com auditoria |
 | 13.10 | Histórico de atendimento | `whatsapp.historico_atendimento` | PARC | ADD | → 18.41 |  | `financeiro.cobranca_whatsapp` | `src/domain/collection.ts:131` — Registra conversa aberta no título; sem conversa financeiro.cobranca_whatsapp |
 | 13.11 | Automação de atendimento | `whatsapp.automacao_atendimento` | NAO | FUT |  |  |  | Inexistente |
 | 13.12 | Chatbot | `whatsapp.chatbot` | NAO | FUT |  |  |  | Inexistente |
@@ -391,7 +391,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 14.01 | Cardápio digital | `food.cardapio_digital` | NAO | FUT |  |  |  | Só loja genérica, não é cardápio |
 | 14.02 | Gestão de mesas | `food.gestao_mesas` | NAO | FUT |  |  |  | Sem mesas |
 | 14.03 | Gestão de comandas | `food.gestao_comandas` | NAO | FUT |  |  |  | Sem comandas |
-| 14.04 | Atendimento de balcão | `food.atendimento_balcao` | PARC | MOD | → 07.01 |  | `vendas.pdv` | `src/app/(app)/pdv/page.tsx` — PDV genérico de varejo vendas.pdv |
+| 14.04 | Atendimento de balcão | `food.atendimento_balcao` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/domain/carts.ts:540` `src/app/(app)/pdv/balcao/page.tsx` — Pré-venda de balcão sem caixa, paga no caixa (recurso Balcão, permissão pdv.counter) |
 | 14.05 | Aplicativo do garçom | `food.aplicativo_garcom` | NAO | FUT |  |  |  | Inexistente |
 | 14.06 | Pedido por QR Code na mesa | `food.pedido_qr_code_mesa` | NAO | FUT |  |  |  | Inexistente |
 | 14.07 | Pedido para retirada | `food.pedido_retirada` | PARC | MOD | → 12.01 |  | `ecommerce.loja` | `src/domain/ecommerce/orders.ts:439` — Retirada com código na loja virtual ecommerce.loja |
@@ -689,7 +689,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 
 | Código | Submódulo / recurso | Slug | Status | Classe | Unidade | Dependências | Chave v1 | Evidência / observação |
 |---|---|---|---|---|---|---|---|---|
-| 23.01 | Impressora térmica | `equipamentos.impressora_termica` | PARC | MOD | → 07.01 |  | `vendas.pdv` | `src/domain/terminals.ts:20` — Impressão pelo navegador; conector ESC/POS externo vendas.pdv |
+| 23.01 | Impressora térmica | `equipamentos.impressora_termica` | EXT | MOD | → 07.01 |  | `vendas.pdv` | `src/domain/receipt-text.ts` `src/app/(app)/vendas/[id]/recibo/connector-print.tsx` — Recibo em texto para o conector (POST /print) por opção do terminal; navegador como reserva; depende do teste com a impressora |
 | 23.02 | Impressora de etiquetas | `equipamentos.impressora_etiquetas` | PARC | ADD | → 09.13 |  | `produtos.etiquetas` | `src/domain/labels.ts:18` — Etiquetas em folha; sem ZPL produtos.etiquetas · Impressora de etiquetas é o dispositivo do recurso de etiquetas |
 | 23.03 | Leitor de código de barras | `equipamentos.leitor_codigo_barras` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/domain/terminals.ts:25` — Leitor como teclado no PDV e inventário vendas.pdv |
 | 23.04 | Balança eletrônica | `equipamentos.balanca_eletronica` | OP | ADD | ≡ 46.01 |  | `produtos.balanca` | `src/domain/scale.ts:277` — EAN 2 e carga Toledo/Filizola produtos.balanca · Balança eletrônica (dispositivo) = integração com balança |
@@ -704,7 +704,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 23.13 | Equipamentos RFID | `equipamentos.equipamentos_rfid` | NAO | FUT |  |  |  | Sem RFID |
 | 23.14 | Dispositivos móveis | `equipamentos.dispositivos_moveis` | PARC | CORE |  |  | `plataforma.painel` | `src/app/manifest.ts:14` — PWA instalável; offline só página plataforma.painel |
 | 23.15 | Gerenciamento de dispositivos | `equipamentos.gerenciamento_dispositivos` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/domain/terminals.ts:148` — Cadastro de terminais vendas.pdv |
-| 23.16 | Monitoramento de equipamentos | `equipamentos.monitoramento_equipamentos` | PARC | MOD | → 07.01 |  | `vendas.pdv` | `src/domain/terminals.ts:178` — Teste do conector gravado vendas.pdv |
+| 23.16 | Monitoramento de equipamentos | `equipamentos.monitoramento_equipamentos` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/domain/equipment-monitor.ts` `src/app/(app)/administracao/terminais/monitor/page.tsx` — Painel de terminais e aparelhos de consulta de preços (caixa, última venda, teste do conector, pendências) |
 
 ## 24 — ADMINISTRAÇÃO E SEGURANÇA · `admin` · Implementado parcialmente · CORE
 
@@ -1192,7 +1192,7 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 47.02 | Gestão de estações | `moda.gestao_estacoes` | NAO | FUT |  |  |  | Inexistente (grep sem ocorrência) |
 | 47.03 | Matriz de cores e tamanhos | `moda.matriz_cores_tamanhos` | OP | MOD | → 01.04 |  | `cadastros.produtos` | `src/domain/products.ts:227` — eixos livres cor/tamanho geram SKU cadastros.produtos · Matriz cor x tamanho usa as variações de produto |
 | 47.04 | Compra por grade | `moda.compra_grade` | PARC | MOD | → 05.04 |  | `compras.pedidos` | `src/lib/db/schema.ts:755` — pedido por SKU, sem matriz compras.pedidos |
-| 47.05 | Venda por grade | `moda.venda_grade` | PARC | MOD | → 07.01 |  | `vendas.pdv` | `src/app/(app)/pdv/product-search.tsx:59` — variação no PDV, sem matriz vendas.pdv |
+| 47.05 | Venda por grade | `moda.venda_grade` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/domain/variant-grid.ts:22` `src/app/(app)/pdv/product-search.tsx` — Grade linha × coluna no PDV (recurso Venda por grade) |
 | 47.06 | Reposição por grade | `moda.reposicao_grade` | PARC | MOD | → 05.08 |  | `compras.reposicao` | `src/domain/replenishment.ts:115` — reposição por SKU compras.reposicao |
 | 47.07 | Transferência por grade | `moda.transferencia_grade` | PARC | ADD | → 10.05 |  | `estoque.transferencias` | `src/lib/db/schema.ts:370` — transferência por SKU estoque.transferencias |
 | 47.08 | Inventário por grade | `moda.inventario_grade` | PARC | ADD | → 10.09 |  | `estoque.inventario` | `src/lib/db/schema.ts:390` — contagem por SKU estoque.inventario |

@@ -18,6 +18,8 @@ import { orderFiscalDocs } from "@/domain/ecommerce/fiscal";
 import { DOC_STATUS_LABEL } from "@/domain/fiscal/service";
 import { cancelOrderAction, completeReturnAction, invoiceOrderAction, retryChargeAction } from "../../actions";
 import { brDate, brDateTime, ecomStorePage } from "../../_lib";
+import { featureOn } from "@/lib/server/features";
+import { ConfirmWhatsapp } from "./confirm-whatsapp";
 
 export const metadata = { title: "Pedido on-line" };
 
@@ -45,6 +47,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const wrongBranch = s.ctx.branchId && o.branchId !== s.ctx.branchId;
   const branch = o.branchId ? await s.ctx.store.get("branches", o.branchId) : null;
   const deadline = withdrawalDeadline(o);
+  // confirmação pelo WhatsApp (13.07): só com o recurso ligado
+  const confirmOn = canOrders && o.status !== "cancelled" && (await featureOn(s, "confirmacaoPedido"));
   const items = (o.items ?? []) as Array<{ skuId: string; sku: string; title: string; variant?: string; qty: number; unitPrice: number; discount: number; total: number }>;
 
   return (
@@ -183,7 +187,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             )}
             {o.payment?.simulated !== false && <p className="mt-2 text-xs text-slate-500">Com o fiscal em simulação, a nota não tem validade.</p>}
           </Card>
-          <Card title="Cliente e entrega">
+          <Card title="Cliente e entrega" actions={confirmOn ? <ConfirmWhatsapp id={o.id} phone={o.customer?.phone ?? null} paymentLabel={PAY_METHOD_LABEL[o.payment?.method as keyof typeof PAY_METHOD_LABEL] ?? null} /> : undefined}>
             <DefinitionList
               cols={1}
               items={[

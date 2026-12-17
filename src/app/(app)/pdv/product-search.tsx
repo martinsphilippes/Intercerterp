@@ -5,6 +5,7 @@ import { LayoutGrid, List, Loader2, ScanBarcode, Search, X } from "lucide-react"
 import { cn } from "@/components/ui/cn";
 import { formatMoney, formatQty } from "@/lib/money";
 import type { ScaleResolution } from "@/domain/scale";
+import { cellKey, gridSelections, variantGrid } from "@/domain/variant-grid";
 
 /** Etiqueta de balança resolvida pelo servidor (PLU → SKU, quantidade pelo peso ou pelo valor). */
 export type ScaleHit = Extract<ScaleResolution, { ok: true }>;
@@ -68,7 +69,10 @@ export const ProductSearch = forwardRef<ProductSearchHandle, {
   onAdd: (hit: ProductHit, qty: number, scale?: ScaleHit) => boolean | void;
   onKeyPassthrough?: (e: React.KeyboardEvent<HTMLInputElement>) => boolean;
   disabled?: boolean;
-}>(function ProductSearch({ priceTableId, categories, brands, branchName, allowNegative, onAdd, onKeyPassthrough, disabled }, ref) {
+  /** venda por grade (47.05, parâmetro feature.vendaGrade): botão "Grade" nos produtos com variações */
+  gridSale?: boolean;
+}>(function ProductSearch({ priceTableId, categories, brands, branchName, allowNegative, onAdd, onKeyPassthrough, disabled, gridSale = false }, ref) {
+  const [gridFor, setGridFor] = useState<ProductHit[] | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [category, setCategory] = useState("");
@@ -312,6 +316,11 @@ export const ProductSearch = forwardRef<ProductSearchHandle, {
                       <p className="truncate text-sm font-medium text-ink">{p.productName}</p>
                       <p className="text-xs text-slate-500">{[p.productCode, p.brandName, p.categoryName ?? "Sem categoria", p.unitCode].filter(Boolean).join(" • ")}{p.service ? " · serviço" : ""}</p>
                     </div>
+                    {gridSale && g.length > 1 && variantGrid(g) && (
+                      <button type="button" className="text-xs font-medium text-brand-700 underline" onClick={() => setGridFor(g)} title="Digitar a quantidade de cada variação">
+                        Grade
+                      </button>
+                    )}
                     <label className="flex items-center gap-1 text-xs text-slate-500">
                       Qtd
                       <input
@@ -368,6 +377,85 @@ export const ProductSearch = forwardRef<ProductSearchHandle, {
           <p className="border-t border-line px-3 py-1.5 text-[11px] text-slate-500">↑↓ escolher · Enter adicionar · Esc fechar · disponível = físico − reservado na filial</p>
         </div>
       )}
+      {gridFor && (
+        <GridDialog
+          hits={gridFor}
+          allowNegative={allowNegative}
+          onClose={() => setGridFor(null)}
+          onConfirm={(sel) => {
+            // cada variação entra pelo mesmo caminho do clique item a item (preço, estoque e regras iguais)
+            for (const { skuId, qty } of sel) {
+              const h = gridFor.find((x) => x.skuId === skuId);
+              if (h) onAdd(h, qty);
+            }
+            setGridFor(null);
+            setText("");
+            setHits([]);
+            setOpen(false);
+            inputRef.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 });
+
+/** Grade de quantidades (47.05): linha × coluna das variações; variação sem preço ou sem saldo (quando o PDV exige) fica bloqueada. */
+function GridDialog({ hits, allowNegative, onClose, onConfirm }: { hits: ProductHit[]; allowNegative: boolean; onClose: () => void; onConfirm: (sel: Array<{ skuId: string; qty: number }>) => void }) {
+  const grid = useMemo(() => variantGrid(hits), [hits]);
+  const [qtys, setQtys] = useState<Record<string, number>>({});
+  if (!grid) return null;
+  const byId = new Map(hits.map((h) => [h.skuId, h]));
+  const sel = gridSelections(grid, qtys);
+  const total = sel.reduce((a, x) => a + Math.round(((byId.get(x.skuId)?.listPrice ?? 0) * x.qty) / 1000), 0);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Grade de ${hits[0].productName}`} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-auto rounded-lg bg-white p-4 shadow-xl">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="font-semibold text-ink">Grade — {hits[0].productName}</p>
+          <button type="button" aria-label="Fechar" onClick={onClose}><X className="size-4" /></button>
+        </div>
+        <table className="w-full text-sm">
+          <thead>
+            <tr>
+              <th className="px-1 py-1 text-left text-xs text-slate-500">{grid.rowAxis}{grid.colAxis ? ` × ${grid.colAxis}` : ""}</th>
+              {grid.cols.map((c) => <th key={c} className="px-1 py-1 text-xs text-slate-600">{c || "Qtd"}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {grid.rows.map((r) => (
+              <tr key={r} className="border-t border-line">
+                <td className="px-1 py-1 font-medium">{r}</td>
+                {grid.cols.map((c) => {
+                  const key = cellKey(r, c);
+                  const h = byId.get(grid.cells[key] ?? "");
+                  if (!h) return <td key={c} className="px-1 py-1 text-center text-slate-300">—</td>;
+                  const blocked = !h.priced || (!h.service && (h.available ?? 0) <= 0 && !allowNegative);
+                  return (
+                    <td key={c} className="px-1 py-1 text-center">
+                      <input
+                        type="number" min={0} step="any" inputMode="decimal" disabled={blocked}
+                        aria-label={`Quantidade de ${h.name}`}
+                        title={blocked ? (!h.priced ? "Sem preço vigente" : "Sem estoque disponível") : `${formatMoney(h.listPrice)} · disponível ${h.service ? "—" : formatQty(h.available ?? 0)}`}
+                        className="focus-ring h-8 w-16 rounded border border-line px-1 text-right tabular disabled:bg-slate-100"
+                        value={qtys[key] ? qtys[key] / 1000 : ""}
+                        onChange={(e) => setQtys((m) => ({ ...m, [key]: Math.max(0, Math.round(Number(e.target.value || 0) * 1000)) }))}
+                      />
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <p className="text-sm text-slate-600">{sel.length} variação(ões) · {formatMoney(total)} (preço de tabela)</p>
+          <div className="flex gap-2">
+            <button type="button" className="rounded-md border border-line px-3 py-1.5 text-sm" onClick={onClose}>Voltar</button>
+            <button type="button" className="rounded-md bg-brand-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50" disabled={!sel.length} onClick={() => onConfirm(sel)}>Lançar na venda</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

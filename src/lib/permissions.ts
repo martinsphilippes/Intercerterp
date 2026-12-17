@@ -103,6 +103,9 @@ export const SPECIAL_ACTIONS = [
   // PDV sem internet (07.18): vender sem internet e sincronizar depois
   { key: "pdv.offline", label: "PDV sem internet: baixar o pacote do caixa, vender sem internet e sincronizar" },
   { key: "pdv.offline_manage", label: "PDV sem internet: ligar na filial e resolver as pendências de sincronização" },
+  // etapa 7, grupo 2: atendimento de balcão (14.04) e políticas comerciais (06.23)
+  { key: "pdv.counter", label: "Balcão: registrar pré-venda sem caixa aberto (o cliente paga no caixa)" },
+  { key: "sales.policies", label: "Políticas comerciais: cadastrar e vincular aos clientes (desconto máximo, formas de pagamento e pedido mínimo)" },
   // fechamento consolidado do caixa (07.19): todas as sessões do dia/período por filial e forma de pagamento
   { key: "cash.consolidated", label: "Caixa: ver, registrar e revogar o fechamento consolidado do dia/período (todos os caixas por filial e forma de pagamento)" },
   // análises de estoque (10.18/10.25/10.26/10.30) e endereçamento (10.19)

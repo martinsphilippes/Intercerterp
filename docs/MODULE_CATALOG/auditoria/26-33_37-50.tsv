@@ -275,7 +275,7 @@
 47.02	NAO	-	Inexistente (grep sem ocorrência)
 47.03	OP	src/domain/products.ts:227	eixos livres cor/tamanho geram SKU cadastros.produtos
 47.04	PARC	src/lib/db/schema.ts:755	pedido por SKU, sem matriz compras.pedidos
-47.05	PARC	src/app/(app)/pdv/product-search.tsx:59	variação no PDV, sem matriz vendas.pdv
+47.05	OP	src/domain/variant-grid.ts:22; src/app/(app)/pdv/product-search.tsx	Grade linha × coluna no PDV (recurso Venda por grade) [vendas.pdv]
 47.06	PARC	src/domain/replenishment.ts:115	reposição por SKU compras.reposicao
 47.07	PARC	src/lib/db/schema.ts:370	transferência por SKU estoque.transferencias
 47.08	PARC	src/lib/db/schema.ts:390	contagem por SKU estoque.inventario

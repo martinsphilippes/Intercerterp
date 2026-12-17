@@ -321,6 +321,16 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
   assert(input.payments.length > 0, "Informe a forma de pagamento.");
   const paySum = input.payments.reduce((a, p) => a + p.amount, 0);
   assert(paySum === calc.total, `Pagamentos (${formatMoney(paySum)}) diferentes do total (${formatMoney(calc.total)}).`, "payment_mismatch");
+  // política comercial do cliente (06.23): só com o recurso ligado e cliente vinculado — sem isso nada muda
+  if (customer?.policyId) {
+    const { policyForCustomer, policyViolations } = await import("./commercial-policies");
+    const policy = await policyForCustomer(ctx.store, ctx.companyId, customer);
+    if (policy) {
+      const methodKinds = input.payments.map((p) => (p.methodId === LOYALTY_METHOD_ID ? "loyalty" : String(methods.get(p.methodId)?.kind ?? "")));
+      const v = policyViolations(policy as any, { subtotal: calc.subtotal, manualDiscount: calc.discountTotal - (calc.promoDiscount ?? 0), total: calc.total, methodKinds }, { discountOverride: canDo(ctx.user, "sale.discount_over_limit") || Boolean(approver) });
+      if (v.length) throw new BusinessError(`Política comercial “${policy.name}” do cliente ${customer.name}: ${v.join("; ")}.`, "commercial_policy");
+    }
+  }
   const cashAcc = await cashAccountFor(ctx, branchId);
   const pays: PreparedPay[] = [];
   const usedIntents = new Set<string>();
@@ -1730,7 +1740,7 @@ function esc(v: unknown) {
 }
 
 /** Envia o comprovante da venda por e-mail pelo canal configurado; registra o resultado real (entregue / não configurado / falha). */
-export async function sendSaleReceiptEmail(ctx: Ctx, saleId: string, to: string) {
+export async function sendSaleReceiptEmail(ctx: Ctx, saleId: string, to: string, docLink?: string | null) {
   requirePerm(ctx, "sales", "view");
   const email = to.trim();
   assert(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), "Informe um e-mail válido.");
@@ -1754,7 +1764,7 @@ export async function sendSaleReceiptEmail(ctx: Ctx, saleId: string, to: string)
 <table style="width:100%;border-collapse:collapse" cellpadding="4">${rows}
 <tr><td><strong>Total</strong></td><td style="text-align:right"><strong>${formatMoney(sale.total)}</strong></td></tr></table>
 <p style="margin-top:12px"><strong>Pagamentos</strong></p><table style="width:100%" cellpadding="4">${payRows}${sale.changeAmount ? `<tr><td>Troco</td><td style="text-align:right">${formatMoney(sale.changeAmount)}</td></tr>` : ""}</table>
-<p style="color:#555;font-size:12px">${fiscalLine}</p><p style="color:#999;font-size:11px">Comprovante não fiscal. ${sale.status === "cancelled" ? "VENDA CANCELADA." : ""}</p></div>`;
+<p style="color:#555;font-size:12px">${fiscalLine}</p>${docLink ? `<p><a href="${esc(docLink)}">Ver a nota fiscal e baixar o XML</a> (link válido por 30 dias)</p>` : ""}<p style="color:#999;font-size:11px">Comprovante não fiscal. ${sale.status === "cancelled" ? "VENDA CANCELADA." : ""}</p></div>`;
   const attachments: Array<{ filename: string; content: Buffer }> = [];
   if (doc?.xmlFileId && doc.status === "authorized") {
     try {

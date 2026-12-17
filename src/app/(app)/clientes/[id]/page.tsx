@@ -26,6 +26,9 @@ import { overdueParams } from "@/domain/delinquency";
 import { overdueReceiveHref, overdueText, summarizeOverdue } from "@/domain/overdue";
 import { collectionContext, collectionDraft } from "@/domain/collection";
 import { WhatsAppCollectButton } from "../../financeiro/_components/whatsapp-collect";
+import { CustomerPolicyForm } from "../../vendas/politicas/policy-form";
+import { describePolicy } from "@/domain/commercial-policies";
+import { canDo } from "@/lib/permissions";
 import { LOYALTY_MOVE_LABEL, loyaltyBalance, loyaltyEnabled, loyaltyStatement } from "@/domain/loyalty";
 
 export const metadata = { title: "Cliente" };
@@ -50,6 +53,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const loyaltyOn = await loyaltyEnabled(s.ctx.store, s.ctx.companyId, s.ctx.branchId);
   const loyalty = loyaltyOn ? await loyaltyBalance(s.ctx.store, s.ctx.companyId, id) : null;
   const statement = loyaltyOn && tab === "fidelidade" ? await loyaltyStatement(s.ctx.store, s.ctx.companyId, id, 50) : null;
+  // políticas comerciais (06.23): só com o recurso ligado
+  const policiesOn = await isFeatureOn(s.ctx.store, s.ctx.companyId, s.ctx.branchId, "politicasComerciais", false);
+  const policyList = policiesOn ? (await listAll(s.ctx.store, "commercial_policies", { filters: [["eq", "companyId", s.ctx.companyId]], orderBy: [{ field: "name" }] })) : [];
+  const currentPolicy = c.policyId ? policyList.find((p) => p.id === c.policyId) : undefined;
+  const canPolicy = policiesOn && can(s.user, "customers", "edit") && canDo(s.user, "sales.policies");
   const titles = waContext ? new Map((await listAll(s.ctx.store, "titles", { filters: [["eq", "id", [...new Set(openInsts.map((i) => i.titleId))]]] })).map((x) => [x.id, x])) : new Map();
   return (
     <>
@@ -146,6 +154,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             />
             {(c.addresses ?? []).length > 1 && <p className="mt-3 text-xs text-slate-500">+ {(c.addresses ?? []).length - 1} endereço(s) adicional(is) — veja em Editar.</p>}
           </Card>
+          {policiesOn && (
+            <Card title="Política comercial">
+              <p className="mb-3 text-sm text-slate-600">
+                {currentPolicy ? <><span className="font-medium text-ink">{currentPolicy.name}</span>{currentPolicy.active === false ? " (inativa — não vale)" : ""}: {describePolicy(currentPolicy)}</> : "Sem política: vende como sempre."}
+              </p>
+              {canPolicy && <CustomerPolicyForm customerId={c.id} current={c.policyId ?? null} policies={policyList.filter((p) => p.active !== false).map((p) => ({ value: p.id, label: p.name }))} />}
+            </Card>
+          )}
         </div>
       )}
       {tab === "compras" && (

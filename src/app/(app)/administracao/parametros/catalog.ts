@@ -157,6 +157,31 @@ export const PARAMS: ParamDef[] = [
   },
   { key: "stock.lotExpiryAlertDays", group: "Recursos", label: "Antecedência do alerta de validade", help: "Lotes com validade dentro deste número de dias aparecem como “a vencer” no relatório de validades e geram aviso diário (lotes vencidos sempre avisam). 0 = avisar só os vencidos.", type: "int", scopes: ["company"], default: 30, min: 0, max: 365, unit: "dias", usedBy: "Estoque (validades) e rotina diária de alertas" },
   {
+    key: "feature.vendaGrade", group: "Recursos", label: "Venda por grade no PDV", type: "bool", scopes: ["company", "branch"], default: false,
+    help: "Na busca do PDV, produto com variações (ex.: cor × tamanho) ganha o botão “Grade”: uma tabela para digitar a quantidade de cada variação e lançar tudo de uma vez. Preço, estoque e regras são os mesmos da venda item a item. Nasce desligado.",
+    usedBy: "PDV (busca de produtos)",
+  },
+  {
+    key: "feature.balcao", group: "Recursos", label: "Atendimento de balcão (pré-venda sem caixa)", type: "bool", scopes: ["company", "branch"], default: false,
+    help: "Abre a tela PDV › Balcão: o vendedor monta o pedido no balcão (computador, tablet ou celular) sem caixa aberto e salva como pré-venda; o cliente paga no caixa, que retoma a pré-venda em “Pré-vendas”. Preços pela tabela da filial, conferidos de novo na conclusão. Exige a permissão “Balcão”. Nasce desligado.",
+    usedBy: "PDV (balcão e pré-vendas)",
+  },
+  {
+    key: "feature.politicasComerciais", group: "Recursos", label: "Políticas comerciais por cliente", type: "bool", scopes: ["company"], default: false,
+    help: "Cadastro em Vendas › Políticas comerciais (desconto máximo, formas de pagamento aceitas e pedido mínimo) e vínculo no cadastro do cliente. Ligado, a conclusão da venda no PDV confere a política do cliente; quem tem “Desconto acima do limite” (ou a autorização do supervisor) passa do desconto máximo. Cliente sem política vende como antes. Nasce desligado.",
+    usedBy: "Vendas (políticas), Clientes e PDV (conclusão)",
+  },
+  {
+    key: "feature.confirmacaoPedido", group: "Recursos", label: "Confirmação de pedido pelo WhatsApp", type: "bool", scopes: ["company"], default: false,
+    help: "Mostra “Confirmar pelo WhatsApp” no pedido de venda e no pedido on-line, com a mensagem pronta (itens, total, entrega/retirada e prazo). O envio é feito por quem atende, no WhatsApp do aparelho. Nasce desligado.",
+    usedBy: "Vendas (pedidos) e Comércio digital (pedidos on-line)",
+  },
+  {
+    key: "feature.envioDocumentos", group: "Recursos", label: "Link da nota fiscal para o cliente", type: "bool", scopes: ["company"], default: false,
+    help: "Na conclusão da venda, gera um link seguro (válido por 30 dias) para o cliente abrir o DANFE da NFC-e/NF-e e baixar o XML; o link vai na mensagem do WhatsApp e no e-mail do comprovante. O link pode ser revogado. Só para documento autorizado. Nasce desligado.",
+    usedBy: "PDV (conclusão da venda) e Vendas",
+  },
+  {
     key: "feature.reservaPreVenda", group: "Recursos", label: "Reserva de estoque na pré-venda", type: "bool", scopes: ["company", "branch"], default: false,
     help: "Ao salvar um atendimento como pré-venda (F6), os itens físicos são reservados no depósito do terminal (disponível = físico − reservado), até o disponível. A reserva é consumida na conclusão da venda e liberada no cancelamento do atendimento ou quando a pré-venda expira (validade da pré-venda em “Vendas e PDV”). Muda a operação: nasce desligado.",
     usedBy: "PDV (pré-vendas) e Estoque (disponível)",
