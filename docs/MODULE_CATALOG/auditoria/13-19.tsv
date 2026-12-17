@@ -66,7 +66,7 @@
 15.10	PARC	src/domain/product-components.ts:388	assembly_out na montagem; sem ordem de produção produtos.kits
 15.11	NAO	-	Inexistente
 15.12	NAO	-	Inexistente
-15.13	PARC	src/domain/products.ts:936	unit_conversions só no produto/compra cadastros.produtos
+15.13	OP	src/domain/packaging.ts:99; src/domain/receipts.ts:585	Entrada pela nota converte a unidade (conversão marcada para a entrada) e avisa quando difere cadastros.produtos
 15.14	NAO	-	Inexistente
 15.15	NAO	-	Só auditoria das alterações
 15.16	PARC	src/domain/product-components.ts:346	planAssembly mostra prévia de custo produtos.kits

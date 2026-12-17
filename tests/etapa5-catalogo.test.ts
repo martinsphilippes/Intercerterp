@@ -105,7 +105,8 @@ describe("catálogo do runtime: Catálogo público incluído na Loja virtual", (
 
 describe("catálogo v2 2.8.0-proposta", () => {
   it("versão nova e status descrevendo as mudanças", () => {
-    expect(catalog.catalogVersion).toBe("2.8.0-proposta");
+    // a partir da 2.8.0; cada entrega seguinte sobe a versão (regra do titular: toda mudança no catálogo sai com versão nova)
+    expect(catalog.catalogVersion).toMatch(/^2\.8\.\d+-proposta$/);
     expect(catalog.status).toContain("11.01");
     expect(catalog.status).toContain("Nenhum item removido");
   });

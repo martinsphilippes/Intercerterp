@@ -1,7 +1,7 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.8.0-proposta",
-  "status": "Proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
+  "catalogVersion": "2.8.1-proposta",
+  "status": "Proposta 2.8.1 (17/12/2026, etapa 7 grupo 1 — produtos e recebimento): viram OP 09.21 código de barras da embalagem (PDV, sem internet e consulta de preços), 15.13 conversão de unidade na entrada pela nota com aviso, 46.08 compra fechada e venda fracionada, 09.19 características, 09.20 dimensões, 09.23 ciclo de vida, 03.15 conferência fiscal da nota (NCM, CEST, origem) e 41.02 mapa de endereços; 09.07 vira alias do 46.08 (mesmo recurso). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
     "name": "ERP Intercert",
@@ -37,12 +37,12 @@
     "modules": 53,
     "submodules": 1020,
     "resources": 0,
-    "operational": 334,
-    "partial": 207,
+    "operational": 342,
+    "partial": 199,
     "external": 40,
     "future": 439,
     "commercialUnits": 73,
-    "aliases": 37,
+    "aliases": 38,
     "audited": 1020
   },
   "v1Compatibility": {
@@ -3584,9 +3584,9 @@
       "description": "Gestão de divergências fiscais",
       "parent": "03",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -3606,10 +3606,10 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/domain/receipts.ts:139",
-        "src/domain/receipts.ts:493"
+        "src/domain/receipt-fiscal-check.ts:21",
+        "src/domain/receipt-fiscal-check.ts:44"
       ],
-      "notes": "Divergências comerciais; nenhuma tributária",
+      "notes": "NCM, CEST e origem da nota comparados ao produto na conferência; cópia auditada",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -9251,14 +9251,14 @@
       "availability": "indisponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
-      "aliasOf": null,
+      "aliasOf": "46.08",
       "aliases": [],
       "reuses": null,
       "v1Keys": [
         "cadastros.produtos"
       ],
       "commercialUnit": null,
-      "includedIn": "01.04",
+      "includedIn": "46.08",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -9271,7 +9271,7 @@
         "src/lib/db/schema.ts:216",
         "src/app/(app)/produtos/cadastros/aux-forms.tsx:62"
       ],
-      "notes": "Qtd em milésimos; casas decimais não validadas na venda",
+      "notes": "Qtd em milésimos; casas decimais não validadas na venda · Vender fracionado o que se compra fechado: mesma embalagem/conversão do 46.08 (uma implementação só)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -9732,9 +9732,9 @@
       "description": "Características e atributos",
       "parent": "09",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -9754,10 +9754,10 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/lib/db/schema.ts:255",
-        "docs/evolucao/04-ausentes.md:42"
+        "src/domain/products.ts:1233",
+        "src/app/(app)/produtos/[id]/panels.tsx:1"
       ],
-      "notes": "Só atributos de variação",
+      "notes": "Características livres na ficha complementar do produto",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -9772,9 +9772,9 @@
       "description": "Dimensões e peso",
       "parent": "09",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -9794,10 +9794,10 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/lib/db/schema.ts:228",
-        "src/lib/db/schema.ts:1294"
+        "src/domain/products.ts:1233",
+        "src/domain/ecommerce/shipping.ts:66"
       ],
-      "notes": "Peso no produto; dimensões só no anúncio",
+      "notes": "Altura, largura e comprimento no produto; frete da loja usa quando o anúncio não tem",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -9812,9 +9812,9 @@
       "description": "Embalagens comerciais",
       "parent": "09",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -9834,10 +9834,11 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/domain/products.ts:927",
-        "src/lib/db/schema.ts:305"
+        "src/domain/packaging.ts:36",
+        "src/domain/sku-lookup.ts:27",
+        "src/domain/pdv-offline-calc.ts:112"
       ],
-      "notes": "Conversões sem uso na venda; fator do fornecedor na entrada",
+      "notes": "Código de barras da embalagem na conversão: PDV, sem internet e consulta de preços lançam as unidades",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -9905,9 +9906,9 @@
       "description": "Ciclo de vida do produto",
       "parent": "09",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -9927,9 +9928,10 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/domain/products.ts:407"
+        "src/domain/products.ts:1233",
+        "src/domain/replenishment.ts:125"
       ],
-      "notes": "Só rascunho/ativo/inativo",
+      "notes": "Ciclo de vida (lançamento, linha, saindo, fora de linha); fora da sugestão de compra",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -16151,9 +16153,9 @@
       "description": "Conversão de unidades",
       "parent": "15",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -16173,9 +16175,10 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/domain/products.ts:936"
+        "src/domain/packaging.ts:99",
+        "src/domain/receipts.ts:585"
       ],
-      "notes": "unit_conversions só no produto/compra cadastros.produtos",
+      "notes": "Entrada pela nota converte a unidade (conversão marcada para a entrada) e avisa quando difere cadastros.produtos",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -36103,9 +36106,9 @@
       "description": "Mapeamento de endereços",
       "parent": "41",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -36121,13 +36124,16 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/estoque/enderecos/mapa"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/lib/db/schema.ts:340"
+        "src/domain/stock-analysis-calc.ts:195",
+        "src/app/(app)/estoque/enderecos/mapa/page.tsx:1"
       ],
-      "notes": "campo texto location no saldo estoque.gestao",
+      "notes": "Mapa rua, módulo, nível e posição com conflitos estoque.gestao",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -39193,13 +39199,15 @@
       "description": "Fracionamento de produtos",
       "parent": "46",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
-      "aliases": [],
+      "aliases": [
+        "09.07"
+      ],
       "reuses": null,
       "v1Keys": [
         "cadastros.produtos"
@@ -39215,9 +39223,11 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/lib/db/schema.ts:262"
+        "src/domain/packaging.ts:71",
+        "src/domain/receipts.ts:287",
+        "src/domain/sku-lookup.ts:27"
       ],
-      "notes": "conversões e desmembramento cadastros.produtos",
+      "notes": "Compra fechada (caixa) e venda fracionada (unidade) pela embalagem com código cadastros.produtos",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"

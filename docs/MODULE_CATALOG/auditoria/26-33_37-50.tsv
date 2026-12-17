@@ -184,7 +184,7 @@
 40.14	NAO	-	Inexistente (grep sem ocorrência)
 40.15	PARC	src/domain/freight-cte.ts:17	só CT-e de frete de compra compras.cte
 41.01	PARC	src/lib/db/schema.ts:324	depósitos por filial, não WMS estoque.gestao
-41.02	PARC	src/lib/db/schema.ts:340	campo texto location no saldo estoque.gestao
+41.02	OP	src/domain/stock-analysis-calc.ts:195; src/app/(app)/estoque/enderecos/mapa/page.tsx:1	Mapa rua, módulo, nível e posição com conflitos estoque.gestao
 41.03	NAO	-	Inexistente (grep sem ocorrência)
 41.04	NAO	-	Inexistente (grep sem ocorrência)
 41.05	NAO	-	Inexistente (grep sem ocorrência)
@@ -264,7 +264,7 @@
 46.05	NAO	-	sem controle de açougue
 46.06	NAO	-	sem controle de padaria
 46.07	PARC	src/domain/product-components.ts:312	desmembramento com rateio de custo produtos.kits
-46.08	PARC	src/lib/db/schema.ts:262	conversões e desmembramento cadastros.produtos
+46.08	OP	src/domain/packaging.ts:71; src/domain/receipts.ts:287; src/domain/sku-lookup.ts:27	Compra fechada (caixa) e venda fracionada (unidade) pela embalagem com código cadastros.produtos
 46.09	PARC	src/domain/stock.ts:51	movimento perda/avaria sem análise estoque.gestao
 46.10	OP	src/domain/labels.ts:18	gôndola/adesiva/A4 produtos.etiquetas
 46.11	EXT	src/domain/price-check.ts; src/app/consulta-precos/page.tsx; src/app/(app)/administracao/terminais/consulta-precos/page.tsx	Terminal de consulta pareado por código de uso único, mesmo preço do PDV; EXT até o teste num aparelho real (15/12/2026) [vendas.consulta_precos]

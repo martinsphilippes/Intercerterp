@@ -10,6 +10,7 @@ import { saveFile } from "@/lib/core/files";
 import { formatMoney, QTY } from "@/lib/money";
 import { balanceId, ensureBalance, postMovements } from "./stock";
 import { defaultPriceTableId, priceScopeKey, recordPriceHistory, savePrice, validatePrice } from "./pricing";
+import { PRODUCT_LIFECYCLE, type ProductLifecycle } from "./product-lifecycle";
 import { checkReformCodes, normalizeReformGroup, type ReformGroupInput } from "./fiscal/reform";
 import { normalizeCompleteGroup, type CompleteGroupInput } from "./fiscal/tax-complete";
 
@@ -932,7 +933,7 @@ export async function postInitialBalance(ctx: Ctx, input: { warehouseId: string;
 // ───────────────────────────── Unidades e conversões
 
 /** Conversão: 1 `fromUnit` = factor/1000 `toUnit` (ex.: 1 CX = 12 UN → factor 12000). */
-export async function saveUnitConversion(ctx: Ctx, input: { productId: string; fromUnit: string; toUnit: string; factor: number }) {
+export async function saveUnitConversion(ctx: Ctx, input: { productId: string; fromUnit: string; toUnit: string; factor: number; barcode?: string | null; onReceipt?: boolean }) {
   requirePerm(ctx, "products", "edit");
   const p = await ctx.store.getOrThrow("products", input.productId);
   assert(p.companyId === ctx.companyId, "Produto de outra empresa.");
@@ -942,9 +943,16 @@ export async function saveUnitConversion(ctx: Ctx, input: { productId: string; f
   for (const u of [input.fromUnit, input.toUnit]) assert(await findOne(ctx.store, "units", [["eq", "companyId", ctx.companyId], ["eq", "code", u]]), `Unidade ${u} não cadastrada.`);
   const id = detId("uconv", input.productId, input.fromUnit, input.toUnit);
   const existing = await ctx.store.get("unit_conversions", id);
-  const data = { productId: input.productId, fromUnit: input.fromUnit, toUnit: input.toUnit, factor: input.factor };
+  const data: Record<string, unknown> = { productId: input.productId, fromUnit: input.fromUnit, toUnit: input.toUnit, factor: input.factor };
+  // código de barras da embalagem (09.21): só quando informado (formulário antigo não mexe no código já gravado)
+  if (input.barcode !== undefined) {
+    const { checkPackagingBarcode } = await import("./packaging");
+    data.barcode = await checkPackagingBarcode(ctx.store, ctx.companyId, p, { id, fromUnit: input.fromUnit, toUnit: input.toUnit, factor: input.factor }, input.barcode);
+  }
+  // 15.13: converter sozinho na entrada da nota do fornecedor (desligado por padrão)
+  if (input.onReceipt !== undefined) data.onReceipt = input.onReceipt === true;
   const doc = existing ? await ctx.store.update("unit_conversions", id, data) : await ctx.store.create("unit_conversions", { companyId: ctx.companyId, createdBy: ctx.user.id, ...data }, id);
-  await audit(ctx, { module: "products", action: "product.unit_conversion", entityType: "product", entityId: p.id, summary: `Conversão 1 ${input.fromUnit} = ${input.factor / QTY} ${input.toUnit} ${existing ? "alterada" : "cadastrada"}` });
+  await audit(ctx, { module: "products", action: "product.unit_conversion", entityType: "product", entityId: p.id, summary: `Conversão 1 ${input.fromUnit} = ${input.factor / QTY} ${input.toUnit} ${existing ? "alterada" : "cadastrada"}${data.barcode ? ` · código da embalagem ${data.barcode}` : ""}${data.onReceipt ? " · usar na entrada de nota" : ""}` });
   return doc;
 }
 
@@ -1213,6 +1221,36 @@ export async function saveProductReform(ctx: Ctx, productId: string, input: { ib
   const doc = await ctx.store.update("products", productId, data);
   const d = diff(before, data);
   await audit(ctx, { module: "products", action: "product.reform", entityType: "product", entityId: productId, summary: `Reforma tributária do produto ${before.name}: CST ${data.ibsCbsCst ?? "do grupo"}, cClassTrib ${data.cClassTrib ?? "do grupo"}`, before: d.before, after: d.after });
+  return doc;
+}
+
+export { PRODUCT_LIFECYCLE, lifecycleBlocksReplenishment, type ProductLifecycle } from "./product-lifecycle";
+
+/**
+ * Ficha complementar do produto (09.19 características, 09.20 dimensões, 09.23 ciclo de vida). Painel próprio, que não
+ * passa pelo formulário principal: produto sem ficha continua exatamente como antes. Auditado com antes/depois.
+ */
+export async function saveProductSheet(ctx: Ctx, productId: string, input: { characteristics?: Array<{ name: string; value: string }>; heightMm?: number | null; widthMm?: number | null; lengthMm?: number | null; lifecycle?: string | null }) {
+  requirePerm(ctx, "products", "edit");
+  const before = await ctx.store.getOrThrow("products", productId);
+  assert(before.companyId === ctx.companyId, "Produto de outra empresa.");
+  const chars = (input.characteristics ?? [])
+    .map((c) => ({ name: String(c?.name ?? "").trim().slice(0, 60), value: String(c?.value ?? "").trim().slice(0, 200) }))
+    .filter((c) => c.name && c.value);
+  assert(chars.length <= 40, "No máximo 40 características.");
+  const names = chars.map((c) => c.name.toLowerCase());
+  assert(new Set(names).size === names.length, "Característica repetida: use um nome por linha.");
+  const dim = (v: number | null | undefined, label: string) => {
+    if (v == null) return null;
+    assert(Number.isInteger(v) && v > 0 && v <= 100000, `${label}: informe em milímetros (1 a 100000).`);
+    return v;
+  };
+  const lifecycle = input.lifecycle ? String(input.lifecycle) : null;
+  assert(!lifecycle || lifecycle in PRODUCT_LIFECYCLE, "Ciclo de vida inválido.");
+  const data = { characteristics: chars.length ? chars : null, heightMm: dim(input.heightMm, "Altura"), widthMm: dim(input.widthMm, "Largura"), lengthMm: dim(input.lengthMm, "Comprimento"), lifecycle };
+  const doc = await ctx.store.update("products", productId, data);
+  const d = diff(before, data);
+  await audit(ctx, { module: "products", action: "product.sheet", entityType: "product", entityId: productId, summary: `Ficha complementar do produto ${before.name}: ${chars.length} característica(s)${lifecycle ? `, ciclo ${PRODUCT_LIFECYCLE[lifecycle as ProductLifecycle]}` : ""}`, before: d.before, after: d.after });
   return doc;
 }
 

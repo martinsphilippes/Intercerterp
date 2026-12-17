@@ -1,4 +1,5 @@
 import { requireSession } from "@/lib/server/session";
+import { LinkButton } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, Stat } from "@/components/ui/card";
 import { Notice } from "@/components/ui/empty";
@@ -27,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const canEdit = can(s.user, "stock", "edit");
   return (
     <>
-      <PageHeader title="Endereços de armazenagem" crumbs={crumbs} description="Onde cada item fica no depósito: rua-módulo-nível-posição (ex.: A-03-02-1). A lista sai na ordem de separação; o inventário por localização usa o começo do endereço (ex.: “A-03”)." />
+      <PageHeader title="Endereços de armazenagem" crumbs={crumbs} description="Onde cada item fica no depósito: rua-módulo-nível-posição (ex.: A-03-02-1). A lista sai na ordem de separação; o inventário por localização usa o começo do endereço (ex.: “A-03”)." actions={<LinkButton href={`/estoque/enderecos/mapa?deposito=${warehouseId}`} variant="secondary" size="sm">Ver mapa</LinkButton>} />
       <FilterBar basePath="/estoque/enderecos" values={params} filters={[{ type: "select", name: "deposito", label: "Depósito", options: warehouses }, { type: "text", name: "q", label: "Buscar" }, { type: "select", name: "sem", label: "Mostrar", options: [{ value: "1", label: "Só sem endereço" }] }]} />
       <div className="my-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Stat label="Itens" value={data.rows.length} />

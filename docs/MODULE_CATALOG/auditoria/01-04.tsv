@@ -57,7 +57,7 @@
 03.12	OP	src/domain/receipts.ts:338; src/domain/receipts.ts:459	Recebido menor que faturado gera divergência [compras.recebimento]
 03.13	OP	src/domain/freight-cte.ts:94; src/domain/cte-xml.ts:77; tests/entries-accounting.test.ts	CT-e de frete com rateio no custo [compras.cte]
 03.14	PARC	src/domain/no-stock-entries.ts:74; src/domain/no-stock-entries.ts:34	NFS-e tomada só digitada [fiscal.livro_entradas]
-03.15	PARC	src/domain/receipts.ts:139; src/domain/receipts.ts:493	Divergências comerciais; nenhuma tributária [compras.recebimento]
+03.15	OP	src/domain/receipt-fiscal-check.ts:21; src/domain/receipt-fiscal-check.ts:44	NCM, CEST e origem da nota comparados ao produto na conferência; cópia auditada [compras.recebimento]
 03.16	OP	src/app/(app)/compras/recebimentos/page.tsx; src/domain/fiscal/entries.ts:340; src/app/(app)/fiscal/entradas/page.tsx	Lista de recebimentos, CT-e e livro de entradas [fiscal.livro_entradas]
 04.01	EXT	src/domain/fiscal/nfe.ts:446; src/domain/fiscal/service.ts:1520; src/app/(app)/fiscal/nfe/nova/nfe-wizard.tsx	Assistente completo; Focus NFe sem credencial, opera em simulação [fiscal.nfe]
 04.02	EXT	src/domain/fiscal/service.ts:1114; tests/fiscal.test.ts	NFC-e do PDV com QR Code; falta CSC/token [fiscal.nfce]

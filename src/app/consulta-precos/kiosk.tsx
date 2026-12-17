@@ -7,7 +7,7 @@ type Result =
   | { found: false; message: string; code?: string }
   | {
       found: true; name: string; unitCode: string; price: number; regularPrice: number | null; promo: { name: string; validTo: string | null } | null;
-      offers: Offer[]; scale: { qty: number; total: number } | null; availability: "available" | "ask" | null; imageFileId: string | null;
+      offers: Offer[]; scale: { qty: number; total: number } | null; pack?: { unit: string; qty: number; total: number } | null; availability: "available" | "ask" | null; imageFileId: string | null;
     };
 
 const money = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -181,6 +181,11 @@ export function Kiosk({ title, messages, idleSeconds, deviceName, demo }: { titl
                     <>
                       <p className="mt-6 text-2xl text-slate-600">Peso da etiqueta: {weight(result.scale.qty)} kg · {money(result.price)} o kg</p>
                       <p className="mt-2 text-7xl font-bold text-[#0f2147]">{money(result.scale.total)}</p>
+                    </>
+                  ) : result.pack ? (
+                    <>
+                      <p className="mt-6 text-2xl text-slate-600">{result.pack.unit} com {(result.pack.qty / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 3 })} {unitLabel(result.unitCode)} · {money(result.price)} / {unitLabel(result.unitCode)}</p>
+                      <p className="mt-2 text-7xl font-bold text-[#0f2147]">{money(result.pack.total)}</p>
                     </>
                   ) : (
                     <>

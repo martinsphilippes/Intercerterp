@@ -356,6 +356,8 @@ export type PriceCheckResult =
       offers: PriceOffer[];
       /** etiqueta de balança: peso (milésimos) e total que o PDV cobraria pela etiqueta */
       scale: { qty: number; total: number } | null;
+      /** código da embalagem (09.21): unidade da caixa, unidades do produto por caixa (milésimos) e total que o PDV cobraria */
+      pack?: { unit: string; qty: number; total: number } | null;
       availability: "available" | "ask" | null;
       imageFileId: string | null;
     };
@@ -385,7 +387,7 @@ export async function lookupPrice(ctx: Ctx, rawCode: string, opts: { at?: Date |
   const branchId = ctx.branchId!;
   const branch = await ctx.store.getOrThrow("branches", branchId);
   const basis = await pdvPriceBasis(ctx.store, ctx.companyId, branch, { occurredAt: opts.at ?? null });
-  const { hit, scale } = await findSkusByCode(ctx.store, { companyId: ctx.companyId, branchId, priceTableId: basis.priceTableId, code });
+  const { hit, scale, pack } = await findSkusByCode(ctx.store, { companyId: ctx.companyId, branchId, priceTableId: basis.priceTableId, code });
   if (scale && !scale.ok) return { found: false, message: scale.error };
   const sku = hit.find((k) => k.active !== false && k.companyId === ctx.companyId);
   if (!sku || hit.filter((k) => k.active !== false).length !== 1) return { found: false, message: NOT_FOUND };
@@ -434,6 +436,12 @@ export async function lookupPrice(ctx: Ctx, rawCode: string, opts: { at?: Date |
     scaleOut = { qty: scale.qty, total: q.total };
   }
 
+  let packOut: { unit: string; qty: number; total: number } | null = null;
+  if (pack) {
+    const q = await pdvQuote(ctx, sku.id, pack.factor, opts.at);
+    packOut = { unit: pack.unit, qty: pack.factor, total: q.total };
+  }
+
   let availability: "available" | "ask" | null = null;
   const settings = await priceCheckSettings(ctx.store, ctx.companyId, branchId);
   if (settings.availability === "simple" && product.type !== "service") {
@@ -441,7 +449,7 @@ export async function lookupPrice(ctx: Ctx, rawCode: string, opts: { at?: Date |
     availability = a > 0 ? "available" : "ask";
   }
   return {
-    found: true, skuId: sku.id, productId: product.id, name: String(sku.name ?? product.name), unitCode, price, regularPrice, promo, offers, scale: scaleOut, availability,
+    found: true, skuId: sku.id, productId: product.id, name: String(sku.name ?? product.name), unitCode, price, regularPrice, promo, offers, scale: scaleOut, ...(packOut ? { pack: packOut } : {}), availability,
     imageFileId: product.imageFileId ?? null,
   };
 }

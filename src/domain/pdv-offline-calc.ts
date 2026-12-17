@@ -19,6 +19,8 @@ export interface OfflineItem {
   barcode: string | null;
   extraBarcodes: string[];
   gtin: string | null;
+  /** códigos de barras de embalagem (09.21/46.08): a caixa lança `factor` unidades do item. Ausente em pacotes antigos. */
+  packs?: Array<{ barcode: string; unit: string; factor: number }>;
   listPrice: number;
   wholesalePrice: number | null;
   wholesaleMinQty: number | null;
@@ -106,6 +108,11 @@ export function findInPackage(pkg: OfflinePackage, raw: string): OfflineFind {
     const hit = pkg.items.filter(step);
     if (hit.length === 1) return { ok: true, item: hit[0], qty: QTY, scale: null };
     if (hit.length > 1) return { ok: false, error: `Código ${code} ligado a mais de um item: escolha pelo nome.` };
+  }
+  // embalagem: o código da caixa lança as unidades do item (mesma ordem do PDV online: depois do GTIN, antes da balança)
+  for (const i of pkg.items) {
+    const pk = (i.packs ?? []).find((x) => x.barcode === code);
+    if (pk) return { ok: true, item: i, qty: pk.factor, scale: null };
   }
   if (/^2\d{12}$/.test(code) && pkg.scale.enabled) {
     const parsed = parseScaleBarcode(code, { layout: pkg.scale.layout, content: pkg.scale.content });

@@ -103,7 +103,7 @@ export const ProductSearch = forwardRef<ProductSearchHandle, {
         const body = await res.json();
         if (id !== reqId.current) return null;
         if (!res.ok) throw new Error(body.error ?? `Erro ${res.status}`);
-        return body as { items: ProductHit[]; exact: boolean; scale?: ScaleResolution };
+        return body as { items: ProductHit[]; exact: boolean; scale?: ScaleResolution; pack?: { unit: string; factor: number } };
       } catch (e: any) {
         if (id === reqId.current) setError(e.message ?? "Falha na busca");
         return null;
@@ -183,6 +183,8 @@ export const ProductSearch = forwardRef<ProductSearchHandle, {
         return;
       }
       if (r?.exact && r.items[0] && r.scale?.ok) return add(r.items[0], r.scale.qty, r.scale);
+      // embalagem (09.21/46.08): o código da caixa lança as unidades do produto (ex.: 1 CX = 12 UN)
+      if (r?.exact && r.items[0] && r.pack) return add(r.items[0], Math.round((qty * r.pack.factor) / 1000));
       if (r?.exact && r.items[0]) return add(r.items[0], qty);
     }
     // 2) resultado único da busca por texto

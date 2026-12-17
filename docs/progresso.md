@@ -609,3 +609,26 @@ produto, 11/12, "Arquivos no banco exigem o armazenamento Postgres" — investig
 - Pendente (fora desta etapa): o perfil precisa da área Vendas para abrir as telas do comércio digital; empresa com
   contrato só de comércio digital depende do administrador até essa regra mudar.
 - Testes: `tests/etapa5-catalogo.test.ts`.
+
+## Etapa 7, grupo 1 — produtos e recebimento, catálogo 2.8.1-proposta (17/12/2026)
+
+- **09.21/46.08 Embalagem com código de barras** (09.07 vira alias do 46.08: é o mesmo recurso, "vender fracionado o
+  que se compra fechado"): a conversão do produto "1 CX = N UN" ganha um código de barras opcional. Com ele, o PDV, o
+  PDV sem internet (pacote do caixa) e a consulta de preços leem a caixa e lançam N unidades; estoque, preço e nota
+  continuam na unidade do produto. Código único na empresa (8 a 14 dígitos), só para produto sem variação.
+- **15.13 Unidade da nota na entrada**: quando a unidade da nota (uCom) é diferente da do produto, a conferência
+  mostra o aviso. A conversão só é aplicada sozinha quando a empresa marca "usar na entrada de nota" na conversão (ou
+  quando a nota traz o código da embalagem); sem isso a quantidade fica como antes e o aviso traz o fator sugerido.
+  Vale também na associação manual do item.
+- **03.15 Conferência fiscal da nota**: NCM, CEST e origem da nota comparados ao cadastro, item a item, na conferência.
+  Quem pode editar produto copia NCM/CEST da nota para o produto (auditado com antes/depois).
+- **09.19/09.20/09.23 Ficha complementar** (painel próprio no produto): características livres, altura × largura ×
+  comprimento em mm e ciclo de vida. "Saindo de linha" e "Fora de linha" saem da sugestão de compra; o frete da loja
+  usa as medidas do produto quando o anúncio não tem.
+- **41.02 Mapa de endereços** (`/estoque/enderecos/mapa`): rua → módulo → nível → posição com produtos e saldos;
+  marca posição com mais de um produto. Só leitura, mesma permissão dos endereços.
+- Nada muda para quem não configurar: campos novos só acrescentados (`unit_conversions.barcode/onReceipt`,
+  `products.characteristics/heightMm/widthMm/lengthMm/lifecycle`).
+- Catálogo: 2.8.0 → 2.8.1-proposta; 0 novos, 9 alterados (03.15, 09.07, 09.19, 09.20, 09.21, 09.23, 15.13, 41.02,
+  46.08), 0 removidos; 73 unidades, vendáveis sem mudança.
+- Testes: `tests/etapa7-grupo1.test.ts`.

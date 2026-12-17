@@ -112,6 +112,15 @@ export async function buildOfflinePackage(ctx: Ctx, terminalId: string): Promise
     .sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")))
     .slice(0, MAX_PACKAGE_ITEMS);
 
+  // embalagens com código de barras (09.21/46.08): só produto sem variação; vão no item para a leitura sem internet
+  const packsByProduct = new Map<string, Array<{ barcode: string; unit: string; factor: number }>>();
+  for (const c of await listAll(ctx.store, "unit_conversions", { filters: [["eq", "companyId", ctx.companyId]] })) {
+    if (!c.barcode || !(c.factor > QTY)) continue;
+    packsByProduct.set(c.productId, [...(packsByProduct.get(c.productId) ?? []), { barcode: String(c.barcode), unit: String(c.fromUnit), factor: Number(c.factor) }]);
+  }
+  const skuCount = new Map<string, number>();
+  for (const k of skus) skuCount.set(k.productId, (skuCount.get(k.productId) ?? 0) + 1);
+
   const items: OfflineItem[] = [];
   for (let i = 0; i < skus.length; i += 500) {
     const part = skus.slice(i, i + 500);
@@ -126,6 +135,7 @@ export async function buildOfflinePackage(ctx: Ctx, terminalId: string): Promise
         skuId: k.id, productId: product.id, categoryId: product.categoryId ?? null, name: String(k.name ?? product.name), sku: String(k.sku ?? ""),
         unitCode: String(k.unitCode ?? product.unitCode ?? "UN"), barcode: k.barcode || null, extraBarcodes: Array.isArray(k.extraBarcodes) ? k.extraBarcodes.map(String) : [],
         gtin: product.gtin || null, listPrice: pr.listPrice, wholesalePrice: doc?.wholesalePrice ?? null, wholesaleMinQty: doc?.wholesaleMinQty ?? null, service: product.type === "service",
+        ...(packsByProduct.has(product.id) && skuCount.get(product.id) === 1 ? { packs: packsByProduct.get(product.id) } : {}),
       });
     });
   }

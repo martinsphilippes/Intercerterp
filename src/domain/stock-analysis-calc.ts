@@ -179,3 +179,51 @@ export function lotQtyInMovement(m: { qty: number; lot?: string | null; lots?: A
   }
   return String(m.lot ?? "").trim().toUpperCase() === want ? m.qty : 0;
 }
+
+// ─────────────────────────── mapa de endereços (41.02)
+
+export interface LocationMapRow { skuId: string; sku: string; name: string; physical: number; location: string | null }
+export interface LocationMapNode { key: string; label: string; items: LocationMapRow[]; children: LocationMapNode[]; itemCount: number; conflict: boolean }
+
+const LEVEL_LABEL = ["Rua", "Módulo", "Nível", "Posição"];
+
+/**
+ * Agrupa os endereços rua → módulo → nível → posição (separados por "-"), na ordem de separação. Uma posição completa
+ * (4 partes) com mais de um produto é marcada como conflito (`conflict`), para o depósito conferir. Sem endereço fica
+ * fora do mapa (a lista de endereços mostra quantos são).
+ */
+export function buildLocationMap(rows: LocationMapRow[]): LocationMapNode[] {
+  const root: LocationMapNode = { key: "", label: "", items: [], children: [], itemCount: 0, conflict: false };
+  const sorted = rows.filter((r) => r.location).sort((a, b) => compareLocation(a.location, b.location) || a.name.localeCompare(b.name, "pt-BR"));
+  for (const r of sorted) {
+    const parts = r.location!.split("-").map((p) => p.trim()).filter(Boolean);
+    let node = root;
+    parts.forEach((p, i) => {
+      const key = parts.slice(0, i + 1).join("-");
+      let child = node.children.find((c) => c.key === key);
+      if (!child) {
+        child = { key, label: `${LEVEL_LABEL[i] ?? "Parte"} ${p}`, items: [], children: [], itemCount: 0, conflict: false };
+        node.children.push(child);
+      }
+      child.itemCount += 1;
+      node = child;
+    });
+    node.items.push(r);
+  }
+  const mark = (n: LocationMapNode): boolean => {
+    const own = n.key.split("-").length >= 4 && n.items.length > 1;
+    const kids = n.children.map(mark).some(Boolean);
+    n.conflict = own;
+    return own || kids;
+  };
+  root.children.forEach(mark);
+  return root.children;
+}
+
+/** Endereços (posições) com mais de um produto, no mapa. */
+export function locationConflicts(nodes: LocationMapNode[]): string[] {
+  const out: string[] = [];
+  const walk = (n: LocationMapNode) => { if (n.conflict) out.push(n.key); n.children.forEach(walk); };
+  nodes.forEach(walk);
+  return out;
+}

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CheckCheck, MessageSquare, PackagePlus, Trash2 } from "lucide-react";
-import { ActionForm, SubmitButton } from "@/components/ui/action-form";
+import { ActionButton, ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Field, Input, Select, Textarea, Checkbox, FormGrid, FormSection } from "@/components/ui/form";
 import { MoneyInput, QtyInput } from "@/components/ui/money-input";
 import { Badge, StatusBadge } from "@/components/ui/badge";
@@ -12,7 +12,7 @@ import { cn } from "@/components/ui/cn";
 import { formatMoney, formatQty, lineTotal } from "@/lib/money";
 import { formatDate } from "@/lib/dates";
 import { SkuPicker } from "../../_shared/sku-picker";
-import { saveReceiptAction } from "../actions";
+import { applyNoteFiscalAction, saveReceiptAction } from "../actions";
 
 type Opt = { value: string; label: string };
 
@@ -48,6 +48,10 @@ export interface ConfItem {
   entryCfop?: string | null;
   /** item incluído manualmente (nota sem pedido): pode ser removido */
   added?: boolean;
+  /** 15.13: aviso de unidade da nota diferente / conversão aplicada */
+  unitNotice?: string | null;
+  /** 03.15: NCM/CEST/origem da nota diferentes do cadastro */
+  fiscalDivs?: Array<{ field: "ncm" | "cest" | "origin"; message: string }>;
 }
 
 interface AddRow {
@@ -104,6 +108,7 @@ export interface ConfProps {
   canEditItems?: boolean;
   /** perfil pode cadastrar produtos (atalho "Cadastrar produto" nos itens sem vínculo) */
   canCreateProducts?: boolean;
+  canEditProducts?: boolean;
   items: ConfItem[];
   orders: Array<{ id: string; number: number; status: string; expectedDate: string | null }>;
   orderSkus: Array<{ skuId: string; label: string }>;
@@ -115,7 +120,7 @@ export interface ConfProps {
   blockers: string[];
 }
 
-export function Conference({ receipt: r, items: initial, orders, orderSkus, warehouses, terms, methods, categories, costCenters, blockers, canEditItems = false, canCreateProducts = false }: ConfProps) {
+export function Conference({ receipt: r, items: initial, orders, orderSkus, warehouses, terms, methods, categories, costCenters, blockers, canEditItems = false, canCreateProducts = false, canEditProducts = false }: ConfProps) {
   const [items, setItems] = useState<ConfItem[]>(initial);
   const [orderIds, setOrderIds] = useState<string[]>(r.orderIds);
   const [freight, setFreight] = useState(r.freight);
@@ -212,6 +217,15 @@ export function Conference({ receipt: r, items: initial, orders, orderSkus, ware
                                 <a href={`#novo-produto-${it.idx}`} className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 underline">
                                   <PackagePlus className="size-3.5" aria-hidden /> Cadastrar produto com os dados do XML
                                 </a>
+                              )}
+                            </div>
+                          )}
+                          {it.unitNotice && <p className="mt-1 text-xs text-amber-800">{it.unitNotice}</p>}
+                          {(it.fiscalDivs ?? []).length > 0 && (
+                            <div className="mt-1 space-y-0.5 text-xs text-amber-800">
+                              {it.fiscalDivs!.map((f) => <p key={f.field}>{f.message}</p>)}
+                              {canEditProducts && it.fiscalDivs!.some((f) => f.field !== "origin") && (
+                                <ActionButton size="sm" variant="ghost" action={applyNoteFiscalAction.bind(null, r.id, it.idx, ["ncm", "cest"])} label="Copiar NCM/CEST da nota para o produto" confirm="Atualizar NCM/CEST do produto com os da nota?" />
                               )}
                             </div>
                           )}

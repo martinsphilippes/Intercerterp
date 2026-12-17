@@ -8,6 +8,7 @@ import { resolvePrices } from "@/domain/pricing";
 import { availableMap } from "@/domain/stock";
 import type { ScaleResolution } from "@/domain/scale";
 import { findSkusByCode } from "@/domain/sku-lookup";
+import type { PackHit } from "@/domain/packaging";
 import { kitAvailability } from "@/domain/product-components";
 import { lotsEnabled } from "@/domain/lots";
 import { pendingInvoiceSkus } from "@/domain/pending-invoice";
@@ -40,12 +41,14 @@ export async function GET(req: NextRequest) {
   let skus: Doc[] = [];
   let exact = false;
   let scale: ScaleResolution | null = null;
+  let pack: PackHit | null = null;
   if (ids.length) {
     skus = (await listAll(store, "skus", { filters: [["eq", "id", ids]] })).filter((k) => k.companyId === cid);
   } else if (code) {
     // leitor: código de barras (principal ou adicional) ou SKU exato; etiqueta de balança (src/domain/sku-lookup.ts)
     const found = await findSkusByCode(store, { companyId: cid, branchId, priceTableId, code });
     scale = found.scale;
+    pack = found.pack ?? null;
     if (scale && !scale.ok) return NextResponse.json({ items: [], exact: false, priceTableId, scale });
     const hit = found.hit;
     skus = hit.filter((k) => k.active !== false);
@@ -129,5 +132,5 @@ export async function GET(req: NextRequest) {
       ...(piSkus.has(k.id) ? { pendingInvoice: true } : {}),
     };
   });
-  return NextResponse.json({ items, exact, priceTableId, ...(scale ? { scale } : {}) });
+  return NextResponse.json({ items, exact, priceTableId, ...(scale ? { scale } : {}), ...(pack && exact ? { pack } : {}) });
 }
