@@ -1,6 +1,6 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.7.1-proposta",
+  "catalogVersion": "2.7.2-proposta",
   "status": "Propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
@@ -37,8 +37,8 @@
     "modules": 53,
     "submodules": 1020,
     "resources": 0,
-    "operational": 322,
-    "partial": 219,
+    "operational": 324,
+    "partial": 217,
     "external": 40,
     "future": 439,
     "commercialUnits": 72,
@@ -830,6 +830,14 @@
       "classification": "PERMISSAO",
       "units": [
         "07.18"
+      ]
+    },
+    {
+      "key": "cash.consolidated",
+      "label": "Caixa: ver, registrar e revogar o fechamento consolidado do dia/período (todos os caixas por filial e forma de pagamento)",
+      "classification": "PERMISSAO",
+      "units": [
+        "07.02"
       ]
     },
     {
@@ -7085,7 +7093,8 @@
       "apis": [],
       "permissions": [
         "cash.reopen",
-        "cash.withdrawal"
+        "cash.withdrawal",
+        "cash.consolidated"
       ],
       "evidence": [
         "src/domain/cash.ts:81",
@@ -7774,9 +7783,9 @@
       "description": "Fechamento consolidado",
       "parent": "07",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -7793,14 +7802,17 @@
         "optional": []
       },
       "routes": [
-        "/caixa"
+        "/caixa/consolidado"
       ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/app/(app)/caixa/page.tsx:47"
+        "src/domain/cash-consolidated.ts",
+        "src/domain/cash-consolidated-calc.ts",
+        "src/app/(app)/caixa/consolidado/page.tsx",
+        "tests/cash-consolidated.test.ts"
       ],
-      "notes": "Somas por período/filial; sem fechamento consolidado · Fechamento consolidado do PDV alimenta o fechamento financeiro (são distintos: físico x financeiro)",
+      "notes": "Fechamento consolidado do dia/período: todos os caixas por filial e forma de pagamento (previsto, informado e diferença gravada), registro auditado e revogável com motivo, bloqueado com caixa aberto · Fechamento consolidado do PDV alimenta o fechamento financeiro (são distintos: físico x financeiro)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -7815,9 +7827,9 @@
       "description": "Consulta rápida de preços",
       "parent": "07",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": null,
@@ -7839,9 +7851,11 @@
       ],
       "permissions": [],
       "evidence": [
+        "src/app/(app)/pdv/price-check-dialog.tsx",
+        "src/app/(app)/pdv/pdv-app.tsx",
         "src/app/api/pdv/products/route.ts"
       ],
-      "notes": "Só a busca do PDV mostra preço",
+      "notes": "Consulta rápida de preço no caixa (F3 ou botão): preço da tabela do atendimento, atacado e disponível, sem lançar o item; terminais de consulta da loja em 46.11",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -7994,9 +8008,11 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "public/sw.js"
+        "public/sw.js",
+        "src/app/(app)/pdv/pdv-app.tsx",
+        "src/app/pdv-offline/offline-app.tsx"
       ],
-      "notes": "PDV responsivo como PWA; sem smart POS nem offline",
+      "notes": "PDV responsivo como PWA, itens em cartões no celular e venda sem internet (07.18); falta smart POS (SDK da maquininha)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"

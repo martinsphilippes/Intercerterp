@@ -162,7 +162,7 @@ export const MODULES_CATALOG: ModuleDef[] = [
     key: "caixa.operacao", name: "Caixa", family: "vendas", version: V, classification: "commercial", availability: "available", kinds: [...RETAIL],
     description: "Abertura, suprimento, sangria, fechamento (cego ou não), reabertura e relatório do caixa.",
     components: ["tec.financeiro"],
-    surfaces: { routes: ["/caixa"], exports: ["cash_sessions", "cash_movements"], permissions: ["cash.reopen", "cash.withdrawal"] },
+    surfaces: { routes: ["/caixa"], exports: ["cash_sessions", "cash_movements"], permissions: ["cash.reopen", "cash.withdrawal", "cash.consolidated"] },
     deactivation: {
       mode: "drain", afterOff: "read_history", drainDays: 3, blockers: ["cash.open_sessions"],
       drainActions: ["closeSessionAction", "addMovementAction", "previewCloseAction", "retryCloseTransferAction"],

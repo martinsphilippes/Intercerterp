@@ -1,10 +1,10 @@
-# Catálogo de módulos v2 (2.7.1-proposta)
+# Catálogo de módulos v2 (2.7.2-proposta)
 
 > Gerado por `npx tsx scripts/modules/build-catalog-v2.ts`. Propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades).
 
 | Módulos | Submódulos | Recursos | Operacionais | Parciais | Dependentes de integração | Futuros | Unidades comerciais | Aliases |
 |---|---|---|---|---|---|---|---|---|
-| 53 | 1020 | 0 | 322 | 219 | 40 | 439 | 72 | 37 |
+| 53 | 1020 | 0 | 324 | 217 | 40 | 439 | 72 | 37 |
 
 Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (integração) · COMP (compartilhado) · PERM (permissão) · FUT (futuro). Unidade: **U** = vendida por si; → código = incluída em; ≡ código = alias de.
 
@@ -198,12 +198,12 @@ Legenda — Classe: CORE · MOD (módulo comercial) · ADD (add-on) · INT (inte
 | 07.16 | Múltiplos caixas | `pdv.multiplos_caixas` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/lib/db/schema.ts:146` `src/app/(app)/administracao/terminais/page.tsx` — Vários terminais, uma sessão por terminal |
 | 07.17 | Gestão de operadores | `pdv.gestao_operadores` | OP | MOD | → 07.02 |  | `caixa.operacao` | `src/domain/roles.ts:65` `tests/cash-operator-mismatch.test.ts` — Operadores = usuários/perfis |
 | 07.18 | PDV offline e sincronização | `pdv.pdv_offline_sincronizacao` | EXT | ADD | **U** | 07.01 | `vendas.pdv_offline` | `src/domain/pdv-offline.ts` `src/app/pdv-offline/offline-app.tsx` — Venda sem internet por até 24 h com pacote no aparelho, fila idempotente e pendências para o gerente; EXT até o teste num caixa real (15/12/2026) |
-| 07.19 | Fechamento consolidado | `pdv.fechamento_consolidado` | PARC | MOD | → 07.02 |  | `caixa.operacao` | `src/app/(app)/caixa/page.tsx:47` — Somas por período/filial; sem fechamento consolidado · Fechamento consolidado do PDV alimenta o fechamento financeiro (são distintos: físico x financeiro) |
-| 07.20 | Consulta rápida de preços | `pdv.consulta_rapida_precos` | PARC | MOD | → 07.01 |  | `vendas.pdv` | `src/app/api/pdv/products/route.ts` — Só a busca do PDV mostra preço |
+| 07.19 | Fechamento consolidado | `pdv.fechamento_consolidado` | OP | MOD | → 07.02 |  | `caixa.operacao` | `src/domain/cash-consolidated.ts` `src/domain/cash-consolidated-calc.ts` — Fechamento consolidado do dia/período: todos os caixas por filial e forma de pagamento (previsto, informado e diferença gravada), registro auditado e revogável com motivo, bloqueado com caixa aberto · Fechamento consolidado do PDV alimenta o fechamento financeiro (são distintos: físico x financeiro) |
+| 07.20 | Consulta rápida de preços | `pdv.consulta_rapida_precos` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/app/(app)/pdv/price-check-dialog.tsx` `src/app/(app)/pdv/pdv-app.tsx` — Consulta rápida de preço no caixa (F3 ou botão): preço da tabela do atendimento, atacado e disponível, sem lançar o item; terminais de consulta da loja em 46.11 |
 | 07.21 | Identificação de vendedor | `pdv.identificacao_vendedor` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/app/(app)/pdv/pdv-app.tsx:688` — Vendedor no atendimento |
 | 07.22 | Identificação de cliente | `pdv.identificacao_cliente` | OP | MOD | → 07.01 |  | `vendas.pdv` | `src/app/(app)/pdv/customer-picker.tsx` `src/app/api/pdv/customers/route.ts` — Cliente/CPF na nota, cadastro rápido |
 | 07.23 | Autoatendimento | `pdv.autoatendimento` | NAO | FUT |  |  |  | Sem autoatendimento |
-| 07.24 | PDV móvel | `pdv.pdv_movel` | PARC | MOD | → 07.01 |  | `vendas.pdv` | `public/sw.js` — PDV responsivo como PWA; sem smart POS nem offline |
+| 07.24 | PDV móvel | `pdv.pdv_movel` | PARC | MOD | → 07.01 |  | `vendas.pdv` | `public/sw.js` `src/app/(app)/pdv/pdv-app.tsx` — PDV responsivo como PWA, itens em cartões no celular e venda sem internet (07.18); falta smart POS (SDK da maquininha) |
 | 07.25 | Reabertura de caixa | `pdv.reabertura_caixa` | OP | PERM | → 07.02 |  | `caixa.operacao` | `src/domain/cash.ts:569` `src/app/(app)/caixa/actions.ts` — Reabertura com motivo e permissão cash.reopen · Reabertura de caixa é ação de perfil |
 | 07.26 | Controle de divergências de caixa | `pdv.controle_divergencias_caixa` | OP | MOD | → 07.02 |  | `caixa.operacao` | `src/domain/cash.ts:324` `src/app/(app)/caixa/page.tsx:45` — Diferenças com justificativa e acumulado |
 | 07.27 | Recebimento de parcelas do crediário no PDV *(achado na auditoria)* | `pdv.recebimento_parcelas_crediario_pdv` | OP | ADD | **U** | 07.01, 18.02 | `pdv.recebimento_crediario` | `src/domain/pdv-receivables.ts:16` `src/app/(app)/pdv/receivables-dialog.tsx` |

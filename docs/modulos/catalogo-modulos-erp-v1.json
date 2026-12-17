@@ -1046,7 +1046,8 @@
         ],
         "permissions": [
           "cash.reopen",
-          "cash.withdrawal"
+          "cash.withdrawal",
+          "cash.consolidated"
         ]
       },
       "deactivation": {
@@ -4956,6 +4957,14 @@
       "classification": "permission",
       "governedBy": [
         "vendas.pdv_offline"
+      ]
+    },
+    {
+      "key": "cash.consolidated",
+      "label": "Caixa: ver, registrar e revogar o fechamento consolidado do dia/período (todos os caixas por filial e forma de pagamento)",
+      "classification": "permission",
+      "governedBy": [
+        "caixa.operacao"
       ]
     },
     {
