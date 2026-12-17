@@ -141,7 +141,8 @@
           "/administracao/integracoes/email",
           "/administracao/modulos",
           "/administracao/teste-real",
-          "/administracao/piloto"
+          "/administracao/piloto",
+          "/administracao/conferencia-permissoes"
         ],
         "apis": [
           "/api/export",
@@ -169,7 +170,8 @@
           "admin.integrations",
           "data.export",
           "homologacao.view",
-          "homologacao.pilot"
+          "homologacao.pilot",
+          "platform.permission_audit"
         ]
       },
       "deactivation": {
@@ -5233,6 +5235,14 @@
     {
       "key": "homologacao.pilot",
       "label": "Modo piloto: ligar unidades ainda não vendáveis numa empresa só para o teste real (plataforma)",
+      "classification": "permission",
+      "governedBy": [
+        "plataforma.administracao"
+      ]
+    },
+    {
+      "key": "platform.permission_audit",
+      "label": "Conferência de permissões sem equivalência, em todas as empresas (plataforma, só leitura)",
       "classification": "permission",
       "governedBy": [
         "plataforma.administracao"
