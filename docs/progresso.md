@@ -671,3 +671,16 @@ as lojas que já usam o PDV continuam exatamente como antes até alguém ligar.
 - Catálogo: 2.8.1 → 2.8.2-proposta; 0 novos, 8 alterados (06.23, 13.07, 13.09, 14.04, 23.16, 47.05 → OP; 23.01 → EXT;
   07.01 ganha as permissões `pdv.counter` e `sales.policies`), 0 removidos; 73 unidades, vendáveis sem mudança.
 - Testes: `tests/etapa7-grupo2.test.ts`.
+
+## Conferência de permissões sem equivalência, catálogo 2.8.3-proposta (17/12/2026)
+
+- Pedido do titular (segurança): entre 11h33 e 14h48 de 17/12 (PR #38 no ar, até o PR #39), a sincronização do
+  modelo padrão gravou as 5 permissões do Financeiro parte 1 nos perfis de sistema cujo modelo as tinha (Financeiro,
+  Sócio/Administrador e Financeiro do escritório, Administrador e Financeiro do parceiro, Administrador), a cada acesso
+  de usuário (`toCtxUser`), na tela de perfis e na rotina `admin.roles`. O PR #39 trocou a regra pela equivalência,
+  mas não retirou o que já tinha sido gravado.
+- Tela só de leitura `/administracao/conferencia-permissoes` (só o administrador da plataforma, permissão própria
+  `platform.permission_audit`, fora de todos os modelos de perfil): empresa, perfil, permissões sem "Autorizar
+  contas a pagar", quantos usuários usam o perfil e quando a auditoria registrou a gravação. Nada é alterado.
+- Catálogo 2.8.2 → 2.8.3-proposta: só a permissão nova; nenhum item com situação mudada.
+- Testes: `tests/conferencia-permissoes.test.ts`.
