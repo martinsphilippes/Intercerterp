@@ -271,3 +271,19 @@ describe("superfícies, permissões e catálogo", () => {
     expect(node("07.24")?.devStatus).toBe("PARC");
   });
 });
+
+describe("perfis já gravados não recebem as permissões novas do grupo 2", () => {
+  it("a sincronização do modelo não grava balcão nem políticas comerciais em perfil existente", async () => {
+    const { templateSyncPlan, ACTIONS_NOT_SYNCED } = await import("@/lib/auth/role-sync");
+    const { ROLE_TEMPLATES } = await import("@/lib/permissions");
+    expect(ACTIONS_NOT_SYNCED).toEqual(expect.arrayContaining(["pdv.counter", "sales.policies"]));
+    for (const t of ROLE_TEMPLATES) {
+      const old = (t.actions as string[]).filter((a) => !ACTIONS_NOT_SYNCED.includes(a));
+      for (const applied of [old, []]) {
+        const plan = templateSyncPlan({ id: "r", system: true, key: t.key, actions: old, templateActions: applied });
+        expect(plan?.missing ?? []).not.toEqual(expect.arrayContaining(["pdv.counter"]));
+        expect(plan?.missing ?? []).not.toEqual(expect.arrayContaining(["sales.policies"]));
+      }
+    }
+  });
+});

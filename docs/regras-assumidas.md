@@ -1444,3 +1444,5 @@ cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/f
   preços "em uso" com contato nos últimos 10 minutos.
 - Conector: a chamada `POST /print` sai do navegador do caixa (o servidor nunca acessa a URL do conector); o conector
   precisa aceitar a chamada do endereço do ERP (CORS).
+- Permissões novas `pdv.counter` e `sales.policies`: perfis criados depois as recebem do modelo; perfis já gravados não
+  as recebem sozinhos (`ACTIONS_NOT_SYNCED` em `src/lib/auth/role-sync.ts`) — o administrador marca na tela de perfis.

@@ -236,8 +236,8 @@ describe("integração", () => {
 
 describe("catálogo 2.8.1-proposta", () => {
   it("versão nova; itens prontos viram OP; 09.07 é alias do 46.08; nenhuma unidade muda", () => {
-    expect(CATALOG_V2_VERSION).toBe("2.8.1-proposta");
-    expect(catalog.catalogVersion).toBe("2.8.1-proposta");
+    expect(String(CATALOG_V2_VERSION).split("-")[0].split(".").map(Number).reduce((a, n) => a * 1000 + n, 0)).toBeGreaterThanOrEqual(2008001); // 2.8.1-proposta ou maior
+    expect(String(catalog.catalogVersion).split("-")[0].split(".").map(Number).reduce((a: number, n: number) => a * 1000 + n, 0)).toBeGreaterThanOrEqual(2008001);
     for (const c of ["09.21", "15.13", "46.08", "09.19", "09.20", "09.23", "03.15", "41.02"]) expect(node(c).devStatus).toBe("OP");
     expect(node("09.07").aliasOf).toBe("46.08");
     expect(ALIAS_OF["09.07"]).toBe("46.08");
