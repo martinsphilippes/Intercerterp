@@ -1338,3 +1338,14 @@ cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/f
   DANFE e detalhe da nota mostram o IPI. NF-e gerada de venda do PDV, pedido on-line ou pedido de venda traz os
   pagamentos da origem (sem IPI): a pendência explica, e “Usar o total da nota” ajusta. Ainda não há apuração do IPI
   (registros E500–E530 do SPED) — necessária para indústria; fica para uma próxima entrega.
+
+## 58. Fechamento consolidado do caixa [Regra assumida, 17/12/2026]
+
+- Gravar (registrar e revogar) exige filial ativa; o contexto "todas as filiais" é só consulta. Trava `lockKey` evita registro duplo.
+- O consolidado só lê o que cada fechamento de caixa gravou (previsto, informado, diferença vinculante e totais do
+  histórico "closed"); nunca recalcula a diferença. Caixas abertos ficam fora das somas (o previsto deles muda e pode
+  estar oculto pela conferência cega).
+- Período pelo dia de abertura do caixa (fuso da loja), como a lista de caixas. Registro só por filial, só com todos os
+  caixas do período fechados, só para dias que já chegaram, e sem sobrepor outro registro ativo da mesma filial.
+- Caixa reaberto depois do registro marca o registro como desatualizado (não bloqueia a reabertura, para não mudar
+  o fluxo existente); o gerente revoga com motivo e registra de novo.

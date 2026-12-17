@@ -511,3 +511,21 @@ produto, 11/12, "Arquivos no banco exigem o armazenamento Postgres" — investig
   `src/domain/fiscal/ipi.ts`, testes em `tests/fiscal-ipi.test.ts`. Status no catálogo: EXT (falta teste real). Catálogo 2.7.1-proposta.
 - Próximo pedido do titular: completar os itens que faltam em PDV (07), Estoque (10), Financeiro (18), Compras (05),
   Trocas (08) e Notas de entrada (03) — um PR por área, com triagem (o que depende de terceiros fica como EXT).
+
+### Área PDV (07) — 17/12/2026
+
+- **07.20 consulta rápida de preço (OP)**: tecla **F3** (ou botão "Consultar preço" no topo do PDV) abre um quadro
+  que lê o código ou a descrição e mostra preço da tabela do atendimento, atacado e disponível — o item NÃO entra na
+  venda. Usa a mesma busca do PDV (`/api/pdv/products`), mesma permissão. `src/app/(app)/pdv/price-check-dialog.tsx`.
+- **07.19 fechamento consolidado (OP)**: tela `/caixa/consolidado` (menu Vendas e caixa) junta todos os caixas fechados
+  do período por filial e forma de pagamento (esperado, informado e a diferença gravada no fechamento de cada caixa —
+  na conferência cega vale a da apuração). Caixas abertos ficam fora das somas e bloqueiam o registro. "Registrar
+  fechamento consolidado" grava um retrato (`cash_day_closings`) com auditoria (`day_closing.create`); revogar exige
+  motivo (`day_closing.revoke`). Se um caixa for reaberto depois, o registro aparece como "Desatualizado". Permissão
+  nova `cash.consolidated` (administrador e gerente nos perfis padrão; empresas já existentes: o administrador concede
+  em Usuários e permissões). Regras: `src/domain/cash-consolidated-calc.ts` e `cash-consolidated.ts`; testes em
+  `tests/cash-consolidated.test.ts`. Nada do fechamento de cada caixa mudou.
+- **07.24 PDV no celular (continua PARC)**: no celular os itens viram cartões (preço, total, +/−, editar e remover
+  visíveis; antes a tabela larga escondia isso). Falta o smart POS (depende do SDK da maquininha escolhida).
+- Fica para serviço externo: 07.12 TEF e 07.13 Pix. Sugerido adiar: 07.23 autoatendimento.
+- Catálogo 2.7.2-proposta.

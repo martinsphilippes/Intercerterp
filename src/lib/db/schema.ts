@@ -475,6 +475,16 @@ export const COLLECTIONS: CollectionDef[] = [
     indexes: [k("i_session", "sessionId"), u("u_idem", "idemKey")],
   },
   {
+    // fechamento consolidado do caixa (07.19): retrato de todas as sessões fechadas da filial no período, por forma de pagamento
+    id: "cash_day_closings",
+    label: "Fechamentos consolidados do caixa",
+    fields: {
+      ...ctx, periodFrom: date, periodTo: date, status: s(20), sessionIds: json, sessionVersions: json, sessionCount: int, byMethod: json, totals: json,
+      difference: money, sessionsWithDiff: int, notes: s(500), closedBy: id(), closedAt: dt, revokedAt: dt, revokedBy: id(), revokeReason: s(300), lockKey: s(160),
+    },
+    indexes: [k("i_branch_period", "branchId", "periodFrom"), u("u_lock", "lockKey")],
+  },
+  {
     id: "carts",
     label: "Atendimentos / pré-vendas",
     fields: {

@@ -32,6 +32,7 @@ inventories	10.09	estoque.inventario	inventários
 inventory_counts	10.09	estoque.inventario	contagens
 cash_sessions	07.02	caixa.operacao	sessões de caixa
 cash_movements	07.04	caixa.operacao	sangria/suprimento/recebimentos
+cash_day_closings	07.19	caixa.operacao	fechamento consolidado do caixa por filial e período (retrato auditado, revogável)
 carts	07.01	vendas.pdv	atendimentos (pré-venda)
 sales	06.14	vendas.pdv	vendas
 sales_documents	06.01	vendas.documentos	orçamentos e pedidos de venda

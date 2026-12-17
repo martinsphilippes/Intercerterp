@@ -32,6 +32,7 @@ export const NAV: NavGroup[] = [
       { href: "/vendas/vendedores", label: "Vendedores", module: "sales", icon: "UserCheck" },
       { href: "/vendas/comissoes", label: "Comissões", module: "sales", icon: "HandCoins", action: "sales.commissions", feature: "comissoes" },
       { href: "/caixa", label: "Caixa (abertura, movimentos, fechamento)", module: "cash", icon: "Wallet" },
+      { href: "/caixa/consolidado", label: "Fechamento consolidado", module: "cash", icon: "ListChecks", action: "cash.consolidated" },
     ],
   },
   {

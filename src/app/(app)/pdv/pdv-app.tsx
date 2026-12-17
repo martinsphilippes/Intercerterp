@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle, ArrowLeftRight, BadgePercent, Ban, CheckCircle2, ClipboardList, CloudOff, CreditCard, FileInput, HandCoins, LogOut, Minus, Monitor, Pencil, Plus, RefreshCcw, Save, ShoppingCart, Trash2, UserRound, Wallet,
+  AlertTriangle, ArrowLeftRight, BadgePercent, Ban, CheckCircle2, ClipboardList, CloudOff, CreditCard, FileInput, HandCoins, LogOut, Minus, Monitor, Pencil, Plus, RefreshCcw, Save, ShoppingCart, Tag, Trash2, UserRound, Wallet,
 } from "lucide-react";
 import { Dialog, Drawer } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +23,7 @@ import { OverdueAlert } from "./overdue-alert";
 import { cancelCartAction, importDocumentAction, parkCartAction, removeCartItemAction, resumeCartAction, saveCartAction, startExchangeAction, type PlainCart } from "./actions";
 import { ImportDocumentDialog } from "./import-document-dialog";
 import { ReceivablesDialog, type ReceiveMethod } from "./receivables-dialog";
+import { PriceCheckDialog } from "./price-check-dialog";
 
 type Line = CartItem & { key?: string };
 
@@ -78,7 +79,7 @@ export function PdvApp(props: PdvProps) {
   const [customer, setCustomer] = useState<CustomerInfo | null>(props.customer);
   const [selected, setSelected] = useState(props.cart.items.length ? props.cart.items.length - 1 : -1);
   const [saveState, setSaveState] = useState<{ state: "saved" | "saving" | "error"; at?: string; error?: string }>({ state: "saved", at: props.cart.updatedAt });
-  const [dialog, setDialog] = useState<null | "customer" | "discount" | "line" | "park" | "cancel" | "new" | "parked" | "receive" | "import" | "remove">(props.salesDocs?.importId ? "import" : null);
+  const [dialog, setDialog] = useState<null | "customer" | "discount" | "line" | "park" | "cancel" | "new" | "parked" | "receive" | "import" | "remove" | "price">(props.salesDocs?.importId ? "import" : null);
   // §44: item já registrado a remover que exige autorização do supervisor; atendimento/pré-venda a cancelar
   const [removal, setRemoval] = useState<{ index: number; skuId: string; name: string; qty: number; removedQty: number; unitCode?: string; error?: string; after?: () => void } | null>(null);
   const [cancelTarget, setCancelTarget] = useState<{ id: string; total: number; parked: boolean } | null>(null);
@@ -345,6 +346,13 @@ export function PdvApp(props: PdvProps) {
         searchRef.current?.focus();
         return;
       }
+      if (e.key === "F3") {
+        // 07.20: consulta rápida de preço sem lançar o item
+        e.preventDefault();
+        // não troca um diálogo aberto (item, recebimento, autorização do supervisor) pela consulta
+        if (!dialog) setDialog("price");
+        return;
+      }
       if (e.key === "F4") {
         e.preventDefault();
         setDialog("customer");
@@ -501,6 +509,9 @@ export function PdvApp(props: PdvProps) {
               <FileInput className="size-4" /> <span className="hidden sm:inline">Importar orçamento/pedido</span>
             </button>
           )}
+          <button type="button" onClick={() => setDialog("price")} className="flex items-center gap-1 rounded px-2 py-1 hover:bg-brand-800" title="Consultar preço sem lançar o item (F3)">
+            <Tag className="size-4" /> <span className="hidden sm:inline">Consultar preço</span> <kbd className="hidden rounded border border-white/30 px-1 text-[10px] lg:inline">F3</kbd>
+          </button>
           <button type="button" onClick={() => setDialog("parked")} className="flex items-center gap-1 rounded px-2 py-1 hover:bg-brand-800">
             <ClipboardList className="size-4" /> Pré-vendas{props.parked.length ? <span className="rounded-full bg-accent-500 px-1.5 text-xs">{props.parked.length}</span> : null}
           </button>
@@ -563,7 +574,54 @@ export function PdvApp(props: PdvProps) {
                 <p className="text-sm">Leia o código de barras ou pesquise o produto (F2). Use 3*código para lançar quantidade.</p>
               </div>
             ) : (
-              <table className="w-full min-w-[720px] text-sm">
+              <>
+              {/* 07.24: no celular, cada item vira um cartão (a tabela larga escondia preço, total e ações) */}
+              <ul className="divide-y divide-line sm:hidden" aria-label="Itens (celular)">
+                {items.map((l, i) => {
+                  const calc = totals.items[i];
+                  const short = !l.service && l.available != null && qtyInCart(l.skuId) > l.available;
+                  const disc = calc ? calc.itemDiscount + calc.globalDiscount : 0;
+                  return (
+                    <li key={`m-${l.skuId}-${i}`} onClick={() => setSelected(i)} aria-current={i === selected ? "true" : undefined} className={cn("p-3", i === selected && "bg-brand-50")}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-medium text-ink">{i + 1}. {l.name ?? l.sku}</p>
+                          <p className="font-mono text-xs text-slate-500">{[l.sku, ...Object.values(l.attributes ?? {}), l.unitCode].filter(Boolean).join(" • ")} · {formatMoney(effectiveUnitPrice(l))}</p>
+                          <p className="flex flex-wrap gap-1 text-xs">
+                            {short && <Badge tone="warn">sem saldo ({formatQty(l.available)})</Badge>}
+                            {totals.promos[i]?.promoName && <Badge tone="good">{totals.promos[i].promoName}</Badge>}
+                            {l.scale && <Badge tone="info">balança</Badge>}
+                            {l.lotControl && <Badge tone={l.lot ? "brand" : "neutral"}>{l.lot ? `lote ${l.lot}` : "lote: vence primeiro"}</Badge>}
+                            {disc > 0 && <span className="text-red-700">desconto −{formatMoney(disc)}</span>}
+                            {calc && calc.surcharge > 0 && <span className="text-emerald-700">acréscimo +{formatMoney(calc.surcharge)}</span>}
+                          </p>
+                        </div>
+                        <p className="tabular shrink-0 text-base font-semibold">{formatMoney(calc?.total ?? 0)}</p>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between">
+                        <div className="flex items-center gap-1">
+                          <button type="button" aria-label="Diminuir quantidade" className="focus-ring rounded border border-line p-2 hover:bg-slate-100" onClick={(e) => { e.stopPropagation(); setQty(i, l.qty - QTY); }}>
+                            <Minus className="size-4" />
+                          </button>
+                          <span className="tabular min-w-[56px] text-center text-base font-semibold">{formatQty(l.qty)}</span>
+                          <button type="button" aria-label="Aumentar quantidade" className="focus-ring rounded border border-line p-2 hover:bg-slate-100" onClick={(e) => { e.stopPropagation(); setQty(i, l.qty + QTY); }}>
+                            <Plus className="size-4" />
+                          </button>
+                        </div>
+                        <div className="flex gap-1">
+                          <button type="button" aria-label="Editar item" className="focus-ring rounded p-2 text-slate-500 hover:bg-slate-100 hover:text-ink" onClick={(e) => { e.stopPropagation(); setSelected(i); setDialog("line"); }}>
+                            <Pencil className="size-4" />
+                          </button>
+                          <button type="button" aria-label="Remover item" className="focus-ring rounded p-2 text-slate-500 hover:bg-red-50 hover:text-red-700" onClick={(e) => { e.stopPropagation(); removeLine(i); }}>
+                            <Trash2 className="size-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <table className="hidden w-full min-w-[720px] text-sm sm:table">
                 <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-3 py-2">#</th>
@@ -645,6 +703,7 @@ export function PdvApp(props: PdvProps) {
                   })}
                 </tbody>
               </table>
+              </>
             )}
           </div>
           <p className="text-xs text-slate-500" aria-live="polite">
@@ -735,11 +794,13 @@ export function PdvApp(props: PdvProps) {
       </div>
 
       <footer className="hidden flex-wrap gap-x-4 gap-y-1 border-t border-line bg-white px-3 py-1.5 text-xs text-slate-500 md:flex" aria-label="Atalhos de teclado">
-        {[["F2", "Buscar"], ["F4", "Cliente"], ["F6", "Pré-venda"], ["F8", "Desconto"], ...(props.receivables ? [["F9", "Receber parcelas"]] : []), ["F10", "Pagamento"], ["↑↓", "Selecionar item"], ["Enter", "Editar item"], ["+ / −", "Quantidade"], ["Del", "Remover item"], ["Esc", "Fechar"]].map(([k, l]) => (
+        {[["F2", "Buscar"], ["F3", "Consultar preço"], ["F4", "Cliente"], ["F6", "Pré-venda"], ["F8", "Desconto"], ...(props.receivables ? [["F9", "Receber parcelas"]] : []), ["F10", "Pagamento"], ["↑↓", "Selecionar item"], ["Enter", "Editar item"], ["+ / −", "Quantidade"], ["Del", "Remover item"], ["Esc", "Fechar"]].map(([k, l]) => (
           <span key={k}><kbd className="rounded border border-line bg-slate-50 px-1 font-mono">{k}</kbd> {l}</span>
         ))}
         <span className="ml-auto">Leitor: {props.terminal.scannerMode === "keyboard_wedge" ? "teclado (emulação)" : (props.terminal.scannerMode ?? "—")} · Impressão: {props.terminal.printerMode === "browser" ? "navegador" : (props.terminal.printerMode ?? "—")}</span>
       </footer>
+
+      <PriceCheckDialog open={dialog === "price"} onClose={() => setDialog(null)} priceTableId={cart.priceTableId} />
 
       <CustomerPicker
         open={dialog === "customer"}
