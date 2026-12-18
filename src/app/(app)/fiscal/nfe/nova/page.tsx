@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Notice } from "@/components/ui/empty";
 import { lookups } from "@/lib/server/lookups";
 import { getFiscalConfig, DOC_STATUS_LABEL } from "@/domain/fiscal/service";
-import { docToInput, loadOrigin, partyRecipient, type NfeInput, type NfeOriginType } from "@/domain/fiscal/nfe";
+import { DERIVED_REF, docToInput, loadOrigin, partyRecipient, type NfeInput, type NfeOriginType } from "@/domain/fiscal/nfe";
 import { BusinessError } from "@/lib/core/errors";
 import { NfeWizard } from "./nfe-wizard";
 import { featureOn } from "@/lib/server/features";
@@ -68,7 +68,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
       draftId = d.id;
       draftStatus = d.status;
       savedAt = d.updatedAt;
-      effectsLocked = ["sale", "transfer", "return"].includes(d.originType);
+      effectsLocked = ["sale", "transfer", "return"].includes(d.originType) || DERIVED_REF.test(String(d.ref ?? ""));
       if (d.originType !== "manual") {
         const o = await loadOrigin(s.ctx, d.originType as NfeOriginType, d.originId, branchId).catch(() => null);
         if (o) {

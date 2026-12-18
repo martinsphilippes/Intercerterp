@@ -1501,3 +1501,11 @@ cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/f
   ainda não autorizadas, com destaque a partir de 20 horas (prazo usual de 24 horas; confirmar o do estado).
 - 04.06 (devolução) e 04.07 (transferência) já estavam prontas; continuam EXT. Tudo o que depende de certificado ou
   credencial real fica EXT até o teste final.
+- (Complemento, 18/12/2026) O rascunho de complementar/ajuste criado pelo botão nunca aceita efeitos de estoque ou
+  financeiro: o servidor força "sem efeitos" mesmo se a edição no assistente pedir (o assistente mostra os efeitos
+  bloqueados). Vale só para essas referências (`nfe-complementar-…`, `nfe-ajuste-…`); as outras NF-e não mudam.
+- Estoque das remessas: a NF-e de remessa só baixa estoque se, no assistente, "Movimentar estoque" for marcado (vem
+  desmarcado). Na volta, o estoque entra por um destes caminhos de hoje: (a) Recebimento da nota de retorno emitida
+  por quem estava com a mercadoria (XML ou chave), com entrada no estoque na confirmação; ou (b) NF-e de entrada própria
+  com a natureza "Retorno de mercadoria remetida para conserto" e "Movimentar estoque" marcado. Marcar "retornou" na
+  tela de Remessas não mexe em estoque. Só dar entrada na volta se a saída foi baixada.
