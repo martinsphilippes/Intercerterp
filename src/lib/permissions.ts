@@ -113,6 +113,12 @@ export const SPECIAL_ACTIONS = [
   { key: "carriers.manage", label: "Transportadoras: marcar fornecedor como transportadora, RNTRC e veículos" },
   { key: "finance.due_change", label: "Contas a receber: prorrogar o vencimento de todas as parcelas do título e avisar o cliente" },
   { key: "finance.collection_rule", label: "Régua de cobrança: configurar, ligar e desligar os lembretes automáticos" },
+  // etapa 7, grupo 4 (fiscal): complementar/ajuste (04.15/04.16), remessas (04.08), DF-e e manifestação (03.03/03.04) e contingência (04.13)
+  { key: "fiscal.derived_nfe", label: "NF-e complementar e de ajuste: criar o rascunho a partir da NF-e autorizada" },
+  { key: "fiscal.shipments", label: "Remessas: ver as remessas e registrar ou desfazer o retorno" },
+  { key: "fiscal.dfe", label: "Notas recebidas: consultar no provedor e abrir o recebimento pela chave" },
+  { key: "fiscal.dfe_manifest", label: "Notas recebidas: manifestar (ciência, confirmação, desconhecimento, operação não realizada)" },
+  { key: "fiscal.contingency_monitor", label: "Monitor de contingência da NFC-e: ver as notas pendentes por contingência" },
   // fechamento consolidado do caixa (07.19): todas as sessões do dia/período por filial e forma de pagamento
   { key: "cash.consolidated", label: "Caixa: ver, registrar e revogar o fechamento consolidado do dia/período (todos os caixas por filial e forma de pagamento)" },
   // análises de estoque (10.18/10.25/10.26/10.30) e endereçamento (10.19)

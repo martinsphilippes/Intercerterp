@@ -1,7 +1,7 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.8.5-proposta",
-  "status": "Proposta 2.8.5 (18/12/2026, etapa 7 grupo 3 — clientes, fornecedores e contas a receber): viram OP 01.17 contatos, 01.18 endereços (busca pelo CEP), 06.22 carteira de clientes, 24.22 consentimentos, 01.10 transportadoras, 19.15 alteração de vencimento e 38.01 régua de cobrança (e-mail com consentimento e aviso na tela; WhatsApp automático continua EXT, depende do provedor; só para quem tem o 18.41). Tudo atrás de recurso desligado. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.4 (18/12/2026, ajustes pedidos pelo INTEROS): as 4 permissões de plataforma (network.manage, certification.operate, homologacao.pilot, platform.permission_audit) saem da lista de permissões servida (não valem para empresa cliente); 09.07 fica OP como o 46.08, do qual é alias; rotina de manutenção admin.finance_p1_cleanup (limpeza autorizada, uma vez por empresa). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.3 (17/12/2026, conferência de permissões): permissão nova de plataforma platform.permission_audit (tela só de leitura /administracao/conferencia-permissoes). Nenhum item com situação mudada; nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.2 (17/12/2026, etapa 7 grupo 2 — PDV): viram OP 47.05 venda por grade, 14.04 balcão (pré-venda sem caixa), 06.23 políticas comerciais, 13.07 confirmação de pedido pelo WhatsApp, 13.09 envio da nota por link (DANFE e XML) e 23.16 monitoramento de equipamentos; 23.01 impressora térmica vira EXT (recibo pelo conector pronto, depende do teste com a impressora); 07.24 continua PARC (falta SDK de maquininha). Tudo atrás de recurso desligado ou opção do terminal. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.1 (17/12/2026, etapa 7 grupo 1 — produtos e recebimento): viram OP 09.21 código de barras da embalagem (PDV, sem internet e consulta de preços), 15.13 conversão de unidade na entrada pela nota com aviso, 46.08 compra fechada e venda fracionada, 09.19 características, 09.20 dimensões, 09.23 ciclo de vida, 03.15 conferência fiscal da nota (NCM, CEST, origem) e 41.02 mapa de endereços; 09.07 vira alias do 46.08 (mesmo recurso). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
+  "catalogVersion": "2.8.6-proposta",
+  "status": "Proposta 2.8.6 (18/12/2026, etapa 7 grupo 4 — fiscal): viram EXT (código pronto; emissão e provedor dependem de certificado/credencial real, até o teste final) 04.15 NF-e complementar e 04.16 NF-e de ajuste a partir da NF-e autorizada, 04.08 remessas com controle do retorno, 03.03 consulta de notas recebidas (DF-e) e 03.04 manifestação do destinatário — o 03.04 passa a vir dentro do 05.06, junto do 03.03 —, e 04.13 contingência, que passa a vir dentro do 04.02 (NFC-e) com monitor das pendentes; 04.06 e 04.07 continuam EXT. Tudo atrás de recurso desligado; a emissão de hoje não muda. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.5 (18/12/2026, etapa 7 grupo 3 — clientes, fornecedores e contas a receber): viram OP 01.17 contatos, 01.18 endereços (busca pelo CEP), 06.22 carteira de clientes, 24.22 consentimentos, 01.10 transportadoras, 19.15 alteração de vencimento e 38.01 régua de cobrança (e-mail com consentimento e aviso na tela; WhatsApp automático continua EXT, depende do provedor; só para quem tem o 18.41). Tudo atrás de recurso desligado. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.4 (18/12/2026, ajustes pedidos pelo INTEROS): as 4 permissões de plataforma (network.manage, certification.operate, homologacao.pilot, platform.permission_audit) saem da lista de permissões servida (não valem para empresa cliente); 09.07 fica OP como o 46.08, do qual é alias; rotina de manutenção admin.finance_p1_cleanup (limpeza autorizada, uma vez por empresa). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.3 (17/12/2026, conferência de permissões): permissão nova de plataforma platform.permission_audit (tela só de leitura /administracao/conferencia-permissoes). Nenhum item com situação mudada; nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.2 (17/12/2026, etapa 7 grupo 2 — PDV): viram OP 47.05 venda por grade, 14.04 balcão (pré-venda sem caixa), 06.23 políticas comerciais, 13.07 confirmação de pedido pelo WhatsApp, 13.09 envio da nota por link (DANFE e XML) e 23.16 monitoramento de equipamentos; 23.01 impressora térmica vira EXT (recibo pelo conector pronto, depende do teste com a impressora); 07.24 continua PARC (falta SDK de maquininha). Tudo atrás de recurso desligado ou opção do terminal. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.1 (17/12/2026, etapa 7 grupo 1 — produtos e recebimento): viram OP 09.21 código de barras da embalagem (PDV, sem internet e consulta de preços), 15.13 conversão de unidade na entrada pela nota com aviso, 46.08 compra fechada e venda fracionada, 09.19 características, 09.20 dimensões, 09.23 ciclo de vida, 03.15 conferência fiscal da nota (NCM, CEST, origem) e 41.02 mapa de endereços; 09.07 vira alias do 46.08 (mesmo recurso). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
     "name": "ERP Intercert",
@@ -38,9 +38,9 @@
     "submodules": 1020,
     "resources": 0,
     "operational": 356,
-    "partial": 184,
-    "external": 41,
-    "future": 439,
+    "partial": 180,
+    "external": 46,
+    "future": 438,
     "commercialUnits": 73,
     "aliases": 38,
     "audited": 1020
@@ -927,6 +927,46 @@
       "classification": "PERMISSAO",
       "units": [
         "18.02"
+      ]
+    },
+    {
+      "key": "fiscal.derived_nfe",
+      "label": "NF-e complementar e de ajuste: criar o rascunho a partir da NF-e autorizada",
+      "classification": "PERMISSAO",
+      "units": [
+        "04.01"
+      ]
+    },
+    {
+      "key": "fiscal.shipments",
+      "label": "Remessas: ver as remessas e registrar ou desfazer o retorno",
+      "classification": "PERMISSAO",
+      "units": [
+        "04.01"
+      ]
+    },
+    {
+      "key": "fiscal.dfe",
+      "label": "Notas recebidas: consultar no provedor e abrir o recebimento pela chave",
+      "classification": "PERMISSAO",
+      "units": [
+        "05.06"
+      ]
+    },
+    {
+      "key": "fiscal.dfe_manifest",
+      "label": "Notas recebidas: manifestar (ciência, confirmação, desconhecimento, operação não realizada)",
+      "classification": "PERMISSAO",
+      "units": [
+        "05.06"
+      ]
+    },
+    {
+      "key": "fiscal.contingency_monitor",
+      "label": "Monitor de contingência da NFC-e: ver as notas pendentes por contingência",
+      "classification": "PERMISSAO",
+      "units": [
+        "04.02"
       ]
     },
     {
@@ -3172,13 +3212,17 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/compras/recebimentos/dfe"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/domain/receipts.ts:848"
+        "src/domain/fiscal/dfe.ts:63",
+        "src/app/(app)/compras/recebimentos/dfe/page.tsx",
+        "tests/etapa7-grupo4.test.ts"
       ],
-      "notes": "Só baixa XML por chave via Focus; sem lista DF-e",
+      "notes": "Notas recebidas: consulta sob demanda na Focus (sem chamada automática) e recebimento pela chave; recurso consultaDfe; depende de credencial real (teste final)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -3193,17 +3237,19 @@
       "description": "Manifestação do destinatário",
       "parent": "03",
       "origin": "taxonomia",
-      "devStatus": "PLAN",
-      "devStatusLabel": "Planejado",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
-      "commercialClass": "RECURSO_FUTURO",
-      "technicalClass": "future",
+      "commercialClass": "MODULO_COMERCIAL",
+      "technicalClass": "commercial",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
-      "v1Keys": [],
+      "v1Keys": [
+        "compras.recebimento"
+      ],
       "commercialUnit": null,
-      "includedIn": null,
+      "includedIn": "05.06",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -3213,9 +3259,11 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "docs/evolucao/04-ausentes.md:176"
+        "src/domain/fiscal/dfe.ts:120",
+        "src/app/(app)/compras/recebimentos/dfe/manifest-form.tsx",
+        "tests/etapa7-grupo4.test.ts"
       ],
-      "notes": "Manifestação do destinatário planejada",
+      "notes": "Manifestação do destinatário (ciência, confirmação, desconhecimento, operação não realizada) só gravada com confirmação do provedor; dentro do 05.06 com o 03.03; depende de credencial real (teste final)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -3865,11 +3913,14 @@
         "optional": []
       },
       "routes": [
-        "/fiscal/nfe"
+        "/fiscal/nfe",
+        "/fiscal/remessas"
       ],
       "apis": [],
       "permissions": [
-        "fiscal.issue"
+        "fiscal.issue",
+        "fiscal.derived_nfe",
+        "fiscal.shipments"
       ],
       "evidence": [
         "src/domain/fiscal/nfe.ts:446",
@@ -3919,7 +3970,8 @@
       ],
       "apis": [],
       "permissions": [
-        "fiscal.issue"
+        "fiscal.issue",
+        "fiscal.contingency_monitor"
       ],
       "evidence": [
         "src/domain/fiscal/service.ts:1114",
@@ -4187,8 +4239,8 @@
       "description": "Nota fiscal de remessa",
       "parent": "04",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
@@ -4205,14 +4257,18 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/fiscal/remessas"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
+        "src/domain/fiscal/shipments.ts:18",
+        "src/app/(app)/fiscal/remessas/page.tsx",
         "src/domain/fiscal/tax-complete-codes.ts:171",
-        "src/app/(app)/fiscal/nfe/nova/nfe-wizard.tsx:417"
+        "tests/etapa7-grupo4.test.ts"
       ],
-      "notes": "Remessa só por NF-e manual",
+      "notes": "Remessas (conserto, demonstração, consignação, bonificação, outras) pelo assistente com a natureza e controle do retorno; recurso controleRemessas; emissão depende de certificado (teste final)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -4387,19 +4443,19 @@
       "description": "Emissão em contingência",
       "parent": "04",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
-      "commercialClass": "RECURSO_COMPARTILHADO",
-      "technicalClass": "shared",
+      "commercialClass": "MODULO_COMERCIAL",
+      "technicalClass": "commercial",
       "aliasOf": null,
       "aliases": [],
       "reuses": null,
       "v1Keys": [
-        "tec.fiscal"
+        "fiscal.nfce"
       ],
       "commercialUnit": null,
-      "includedIn": null,
+      "includedIn": "04.02",
       "dependencies": {
         "required": [],
         "requiredAnyOf": [],
@@ -4409,10 +4465,11 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/domain/fiscal/service.ts:971",
-        "src/domain/fiscal/service.ts:1721"
+        "src/domain/fiscal/service.ts:1015",
+        "src/domain/fiscal/contingency-monitor.ts:20",
+        "src/app/(app)/fiscal/_components/contingency-monitor.tsx"
       ],
-      "notes": "Fila retida NFC-e e contingência Focus; sem EPEC",
+      "notes": "Contingência da NFC-e (fila retida, offline do provedor, tpEmis 9 no SEFAZ direto) e monitor das pendentes; dentro do 04.02; sem EPEC nem contingência de NF-e; depende de certificado (teste final)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -4466,8 +4523,8 @@
       "description": "Nota fiscal complementar",
       "parent": "04",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
@@ -4488,10 +4545,11 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/app/(app)/fiscal/nfe/nova/nfe-wizard.tsx:218",
-        "src/domain/fiscal/service.ts:795"
+        "src/domain/fiscal/derived-nfe.ts:56",
+        "src/app/(app)/fiscal/_components/derived-panel.tsx",
+        "tests/etapa7-grupo4.test.ts"
       ],
-      "notes": "Complementar só como finalidade 2 manual",
+      "notes": "NF-e complementar a partir da NF-e autorizada (rascunho com a chave referenciada, sem pagamento nem efeitos); recurso notasDerivadas; emissão depende de certificado (teste final)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -4506,8 +4564,8 @@
       "description": "Nota fiscal de ajuste",
       "parent": "04",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
@@ -4528,10 +4586,11 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/app/(app)/fiscal/nfe/nova/nfe-wizard.tsx:218",
-        "src/domain/fiscal/service.ts:795"
+        "src/domain/fiscal/derived-nfe.ts:56",
+        "src/app/(app)/fiscal/_components/derived-panel.tsx",
+        "tests/etapa7-grupo4.test.ts"
       ],
-      "notes": "Ajuste só como finalidade 3 manual",
+      "notes": "NF-e de ajuste a partir da NF-e autorizada (rascunho com a chave referenciada, sem pagamento nem efeitos); recurso notasDerivadas; emissão depende de certificado (teste final)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -5298,7 +5357,9 @@
       ],
       "apis": [],
       "permissions": [
-        "purchase.receive"
+        "purchase.receive",
+        "fiscal.dfe",
+        "fiscal.dfe_manifest"
       ],
       "evidence": [
         "src/domain/receipts.ts:516",

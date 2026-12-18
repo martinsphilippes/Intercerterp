@@ -119,6 +119,7 @@ export const NAV: NavGroup[] = [
       { href: "/compras/pedidos", label: "Pedidos de compra", module: "purchases", icon: "ShoppingCart" },
       { href: "/compras/aprovacoes", label: "Aprovação de compras", module: "purchases", icon: "BadgeCheck" },
       { href: "/compras/recebimentos", label: "Recebimento de mercadorias", module: "purchases", icon: "PackageCheck" },
+      { href: "/compras/recebimentos/dfe", label: "Notas recebidas (DF-e)", module: "purchases", icon: "Receipt", feature: "consultaDfe", action: "fiscal.dfe" },
       { href: "/compras/aguardando-nota", label: "Compras aguardando nota", module: "purchases", icon: "FileClock", feature: "notaAConfirmar" },
       { href: "/compras/cte", label: "CT-e de frete (entrada)", module: "purchases", icon: "Truck", feature: "cteEntrada" },
       { href: "/compras/precificacao", label: "Precificação após a entrada", module: "purchases", icon: "BadgePercent", action: "purchase.pricing", feature: "precificacaoEntrada" },
@@ -129,6 +130,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/fiscal/nfe", label: "NF-e", module: "fiscal", icon: "FileText" },
       { href: "/fiscal/nfce", label: "NFC-e", module: "fiscal", icon: "FileCheck2" },
+      { href: "/fiscal/remessas", label: "Remessas", module: "fiscal", icon: "Package", feature: "controleRemessas", action: "fiscal.shipments" },
       { href: "/fiscal/nfse", label: "NFS-e", module: "fiscal", icon: "FileSignature" },
       { href: "/transporte/mdfe", label: "MDF-e (transporte)", module: "fiscal", icon: "Truck" },
       { href: "/transporte/cte", label: "CT-e (frete)", module: "fiscal", icon: "Truck" },

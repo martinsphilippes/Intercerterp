@@ -45,8 +45,8 @@
 02.24	PLAN	docs/evolucao/04-ausentes.md:183	iMendes/IBPT planejado
 03.01	OP	src/domain/receipts.ts:768; src/app/(app)/compras/recebimentos/novo/new-receipt.tsx; tests/receipts-sem-pedido.test.ts	Recebimento manual, com ou sem pedido [compras.recebimento]
 03.02	OP	src/domain/receipts.ts:516; src/domain/nfe-xml.ts:178; tests/purchases.test.ts	Importa XML NF-e [compras.recebimento]
-03.03	EXT	src/domain/receipts.ts:848	Só baixa XML por chave via Focus; sem lista DF-e [compras.recebimento]
-03.04	PLAN	docs/evolucao/04-ausentes.md:176	Manifestação do destinatário planejada
+03.03	EXT	src/domain/fiscal/dfe.ts:63; src/app/(app)/compras/recebimentos/dfe/page.tsx; tests/etapa7-grupo4.test.ts	Notas recebidas: consulta sob demanda na Focus (sem chamada automática) e recebimento pela chave; recurso consultaDfe; depende de credencial real (teste final) [compras.recebimento]
+03.04	EXT	src/domain/fiscal/dfe.ts:120; src/app/(app)/compras/recebimentos/dfe/manifest-form.tsx; tests/etapa7-grupo4.test.ts	Manifestação do destinatário (ciência, confirmação, desconhecimento, operação não realizada) só gravada com confirmação do provedor; dentro do 05.06 com o 03.03; depende de credencial real (teste final) [compras.recebimento]
 03.05	OP	src/domain/receipts.ts:302; src/app/(app)/compras/recebimentos/[id]/conference.tsx	Conferência item a item com divergências [compras.recebimento]
 03.06	OP	src/domain/receipts.ts:1257	Entrada no estoque ao confirmar [compras.recebimento]
 03.07	OP	src/domain/receipts.ts:447; src/domain/receipts.ts:459	Título a pagar pelas duplicatas ou condição [compras.recebimento]
@@ -66,15 +66,15 @@
 04.05	EXT	src/domain/transport/mdfe.ts:1; src/domain/transport/mdfe-xml.ts:1; src/domain/transport/mdfe-provider.ts:1	MDF-e 3.00b carga própria (rodoviário): Simulação e SEFAZ direto SVRS só homologação; produção após teste real [fiscal.mdfe_carga_propria]
 04.06	EXT	src/domain/fiscal/service.ts:1153; src/domain/fiscal/nfe.ts:313; src/domain/supplier-returns.ts:209	Devoluções prontas; autorização via Focus [fiscal.nfe]
 04.07	EXT	src/domain/fiscal/nfe.ts:256; src/domain/fiscal/service.ts:238	NF-e de transferência entre filiais [fiscal.nfe]
-04.08	PARC	src/domain/fiscal/tax-complete-codes.ts:171; src/app/(app)/fiscal/nfe/nova/nfe-wizard.tsx:417	Remessa só por NF-e manual [fiscal.nfe]
+04.08	EXT	src/domain/fiscal/shipments.ts:18; src/app/(app)/fiscal/remessas/page.tsx; src/domain/fiscal/tax-complete-codes.ts:171; tests/etapa7-grupo4.test.ts	Remessas (conserto, demonstração, consignação, bonificação, outras) pelo assistente com a natureza e controle do retorno; recurso controleRemessas; emissão depende de certificado (teste final) [fiscal.nfe]
 04.09	EXT	src/domain/fiscal/service.ts:1743; src/domain/fiscal/service.ts:1732	Cancelamento no prazo legal [tec.fiscal]
 04.10	EXT	src/domain/fiscal/service.ts:1828; src/domain/fiscal/providers.ts:150	CC-e via Focus [tec.fiscal]
 04.11	EXT	src/domain/fiscal/service.ts:1854; src/domain/fiscal/service.ts:1939	Inutilização e detecção de lacunas [tec.fiscal]
 04.12	OP	src/domain/fiscal/service.ts:1356; src/domain/fiscal/service.ts:1365	XML autorizado guardado em arquivos [tec.fiscal]
-04.13	PARC	src/domain/fiscal/service.ts:971; src/domain/fiscal/service.ts:1721	Fila retida NFC-e e contingência Focus; sem EPEC [tec.fiscal]
+04.13	EXT	src/domain/fiscal/service.ts:1015; src/domain/fiscal/contingency-monitor.ts:20; src/app/(app)/fiscal/_components/contingency-monitor.tsx	Contingência da NFC-e (fila retida, offline do provedor, tpEmis 9 no SEFAZ direto) e monitor das pendentes; dentro do 04.02; sem EPEC nem contingência de NF-e; depende de certificado (teste final) [fiscal.nfce]
 04.14	EXT	src/domain/fiscal/service.ts:1951	Envio por e-mail depende de Resend [tec.fiscal]
-04.15	PARC	src/app/(app)/fiscal/nfe/nova/nfe-wizard.tsx:218; src/domain/fiscal/service.ts:795	Complementar só como finalidade 2 manual [fiscal.nfe]
-04.16	PARC	src/app/(app)/fiscal/nfe/nova/nfe-wizard.tsx:218; src/domain/fiscal/service.ts:795	Ajuste só como finalidade 3 manual [fiscal.nfe]
+04.15	EXT	src/domain/fiscal/derived-nfe.ts:56; src/app/(app)/fiscal/_components/derived-panel.tsx; tests/etapa7-grupo4.test.ts	NF-e complementar a partir da NF-e autorizada (rascunho com a chave referenciada, sem pagamento nem efeitos); recurso notasDerivadas; emissão depende de certificado (teste final) [fiscal.nfe]
+04.16	EXT	src/domain/fiscal/derived-nfe.ts:56; src/app/(app)/fiscal/_components/derived-panel.tsx; tests/etapa7-grupo4.test.ts	NF-e de ajuste a partir da NF-e autorizada (rascunho com a chave referenciada, sem pagamento nem efeitos); recurso notasDerivadas; emissão depende de certificado (teste final) [fiscal.nfe]
 04.17	PLAN	docs/evolucao/04-ausentes.md:128	Exportação planejada
 04.18	PLAN	docs/evolucao/04-ausentes.md:128	Importação (DI) planejada
 04.19	PARC	src/domain/fiscal/service.ts:1700	Só retransmissão em lote [tec.fiscal]

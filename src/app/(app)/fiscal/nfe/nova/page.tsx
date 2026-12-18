@@ -11,6 +11,7 @@ import { BusinessError } from "@/lib/core/errors";
 import { NfeWizard } from "./nfe-wizard";
 import { featureOn } from "@/lib/server/features";
 import { listNatures } from "@/domain/fiscal/tax-complete";
+import { SHIPMENT_KEYS } from "@/domain/fiscal/shipments";
 
 export const metadata = { title: "Emitir NF-e" };
 
@@ -19,7 +20,7 @@ const isCarrier = (c: Record<string, any>) => Boolean(c.isCarrier) || /transport
 
 const NATURES = ["Venda de mercadoria", "Venda de mercadoria adquirida de terceiros", "Devolução de venda", "Devolução de mercadoria ao fornecedor", "Transferência de mercadoria entre filiais", "Remessa para conserto", "Remessa em bonificação", "Entrada de mercadoria", "Outras saídas"];
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ origem?: string; rascunho?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ origem?: string; rascunho?: string; natureza?: string }> }) {
   const s = await requireSession("fiscal", "create");
   const sp = await searchParams;
   if (!s.branch)
@@ -77,6 +78,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
         }
       }
     }
+  } else if (sp.natureza && SHIPMENT_KEYS.includes(sp.natureza) && (await featureOn(s, "controleRemessas"))) {
+    // 04.08: atalho "Nova remessa" (recurso controleRemessas) — só pré-preenche a natureza da NF-e avulsa; o CFOP
+    // automático continua vindo das naturezas de operação, quando ligadas. A emissão é a mesma de hoje.
+    const nat = (await listNatures(s.ctx.store, s.ctx.companyId, branchId)).find((n) => n.key === sp.natureza && n.active !== false);
+    if (nat) initial = { ...initial, nature: nat.label, operationType: nat.operationType, purpose: nat.purpose, ...((await featureOn(s, "naturezasOperacao")) ? { operationKey: nat.key } : {}) };
   } else if (sp.origem) {
     const [type, id] = sp.origem.split(":");
     try {

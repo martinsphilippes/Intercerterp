@@ -738,3 +738,16 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Roda uma vez no sistema inteiro (tabela `maintenance_markers`, só da plataforma).
 - O catálogo servido (2.8.5) não muda.
 - Testes: `tests/empresa-plataforma.test.ts`.
+
+## Etapa 7, grupo 4 — Fiscal (18/12/2026, catálogo 2.8.6-proposta)
+
+- 04.15 NF-e complementar e 04.16 NF-e de ajuste: botões na NF-e autorizada (`feature.notasDerivadas`, permissão
+  `fiscal.derived_nfe`). Criam um rascunho com a chave referenciada e abrem o assistente de hoje.
+- 04.08 Remessas: Fiscal › Remessas (`feature.controleRemessas`, permissão `fiscal.shipments`). Atalhos para o
+  assistente com a natureza da remessa e controle do retorno (tabela `shipment_returns`).
+- 03.03 Notas recebidas e 03.04 Manifestação, dentro do 05.06: Compras › Notas recebidas (`feature.consultaDfe`,
+  permissões `fiscal.dfe` e `fiscal.dfe_manifest`, tabela `dfe_documents`).
+- 04.13 Contingência, dentro do 04.02: monitor na tela de NFC-e (`feature.monitorContingencia`, permissão
+  `fiscal.contingency_monitor`). Não há contingência de NF-e (EPEC).
+- 04.06 e 04.07 já prontas. Todos os itens do grupo ficam EXT até o teste final com certificado e provedor.
+- Testes: `tests/etapa7-grupo4.test.ts`.
