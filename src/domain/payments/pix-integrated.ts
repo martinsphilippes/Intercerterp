@@ -297,3 +297,15 @@ export async function recheckReference(ctx: Ctx, reference: string): Promise<Pix
   return (await applyProviderCharge(ctx, { ...charge, reference: charge.reference ?? reference }, "query")).outcome;
 }
 
+
+// ───────────────────────────── Pix recebidos na conta da loja (Pix da venda feita sem internet — pix-offline.ts)
+
+/**
+ * Pix aprovados no Mercado Pago da loja num intervalo, só com a credencial da PRÓPRIA loja guardada no cofre (nunca a
+ * de variável de ambiente do vínculo antigo, que pode não ser da loja). `null` = sem credencial da loja no cofre: não
+ * há onde procurar. Falha do provedor: lança o erro.
+ */
+export async function storeReceivedPix(store: Store, companyId: string, branchId: string | null, range: { from: string; to: string }) {
+  const provider = await vaultPixProvider(store, companyId, branchId);
+  return provider instanceof MercadoPagoProvider ? provider.listApprovedPix(range) : null;
+}

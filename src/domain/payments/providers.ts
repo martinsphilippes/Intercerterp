@@ -165,6 +165,32 @@ export class MercadoPagoProvider implements PaymentProvider {
       return { ok: false, message: e.message };
     }
   }
+
+  /**
+   * Pix aprovados recebidos na conta da loja num intervalo — para casar o Pix da venda feita sem internet
+   * (pix-offline.ts). Devolve só o identificador, o valor, o horário e os códigos da transação (para conferir o
+   * comprovante informado no caixa); nada do pagador. Falha do provedor: lança o erro (quem chama decide).
+   */
+  async listApprovedPix(range: { from: string; to: string }, maxPages = 10): Promise<ReceivedPix[]> {
+    const out: ReceivedPix[] = [];
+    const mpDate = (d: string) => new Date(d).toISOString().replace("Z", "-00:00");
+    const code = (x: unknown) => String(x ?? "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+    for (let page = 0; page < maxPages; page++) {
+      const q = new URLSearchParams({ sort: "date_created", criteria: "asc", range: "date_created", begin_date: mpDate(range.from), end_date: mpDate(range.to), limit: "50", offset: String(page * 50) });
+      const r = await this.call(`/v1/payments/search?${q}`);
+      const rows: any[] = Array.isArray(r?.results) ? r.results : [];
+      for (const p of rows) {
+        if (p?.status !== "approved" || typeof p.transaction_amount !== "number" || p.id == null) continue;
+        if (p.payment_method_id !== "pix" && p.payment_type_id !== "bank_transfer") continue;
+        const td = p.point_of_interaction?.transaction_data ?? {};
+        const det = p.transaction_details ?? {};
+        const refs = [p.id, p.external_reference, td.e2e_id, td.transaction_id, td.bank_transfer_id, det.transaction_id, det.bank_transfer_id, det.payment_method_reference_id, det.acquirer_reference].map(code).filter((x) => x.length >= 6);
+        out.push({ providerId: String(p.id), amount: Math.round(p.transaction_amount * 100), at: String(p.date_approved ?? p.date_created ?? ""), refs: [...new Set(refs)] });
+      }
+      if (rows.length < 50 || (page + 1) * 50 >= Number(r?.paging?.total ?? 0)) break;
+    }
+    return out;
+  }
 }
 
 /**
@@ -249,4 +275,12 @@ export function pixProviderFrom(integration: Record<string, any> | null): Paymen
   }
   if (integration.provider === "simulated") return simulatedPix();
   return null;
+}
+
+/** Pix aprovado recebido na conta da loja (sem dado do pagador): identificador, valor em centavos, horário e códigos. */
+export interface ReceivedPix {
+  providerId: string;
+  amount: number;
+  at: string;
+  refs: string[];
 }

@@ -4,7 +4,7 @@ import { runAction, fopt, fstr } from "@/lib/server/action";
 import { requireFeature } from "@/lib/server/features";
 import { ensurePixEndpoint, removePixSecret, revokePixEndpoint, savePixSecret, type PixSecretKind } from "@/domain/payments/pix-integrated";
 import { recheckPending } from "@/domain/payments/pix-reconcile";
-import { confirmOfflinePix } from "@/domain/payments/pix-offline";
+import { confirmOfflinePix, recheckOfflinePixNow } from "@/domain/payments/pix-offline";
 import { cancelPixCharge, checkPixCharge, createInstallmentPixCharge } from "@/domain/payments/pix-charges";
 
 const KINDS: PixSecretKind[] = ["pix_access_token", "pix_webhook_secret"];
@@ -59,6 +59,15 @@ export async function confirmOfflinePixAction(id: string, fd: FormData) {
     await requireFeature(s, "pixIntegrado");
     await confirmOfflinePix(s.ctx, id, fopt(fd, "reason"));
     return { ok: true as const, message: "Pix marcado como conferido. O aviso foi encerrado." };
+  });
+}
+
+/** Pix de venda feita sem internet: procura já no Mercado Pago da loja e no extrato (antes das 24 h não avisa ninguém). */
+export async function recheckOfflinePixNowAction(_fd?: FormData) {
+  return runAction({ entitlement: "tec.pagamentos", action: "recheckOfflinePixNowAction", module: "finance", op: "edit", revalidate: ["/financeiro/pix", "/dashboard", "/celular"] }, async (s) => {
+    await requireFeature(s, "pixIntegrado");
+    const r = await recheckOfflinePixNow(s.ctx);
+    return { ok: true as const, message: r.checked ? `${r.checked} Pix em aberto procurado(s): ${r.matched} casou(aram).` : "Nenhum Pix em aberto." };
   });
 }
 

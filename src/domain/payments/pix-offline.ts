@@ -9,15 +9,15 @@ import { enqueue, registerJob } from "@/lib/core/jobs";
 import { notify, resolveOccurrence, type NotifyInput } from "@/lib/core/notify";
 import { canDo } from "@/lib/permissions";
 import { registerRoutine } from "../scheduler";
-import { PIX_FEATURE, pixOn } from "./pix-integrated";
+import { PIX_FEATURE, pixOn, storeReceivedPix } from "./pix-integrated";
 
 /**
  * Pix de venda feita sem internet (pedido do titular, 18/12/2026). Além de aparecer na conciliação Pix como "manual",
- * se em 24 horas o Pix não casar com um recebimento — o lançamento da venda conciliado com o extrato do banco —, o
- * gerente é avisado: no painel do gestor, na Central de notificações e no celular (app do gestor; o aviso do celular
- * não leva dado de cliente). O aviso se resolve sozinho quando o lançamento é conciliado, quando a venda é cancelada
- * ou quando quem confere o Pix marca "conferido" (com observação, na auditoria). Só com o Pix integrado ligado — é ele
- * que registra o Pix da venda sem internet (pix-manual.ts).
+ * se em 24 horas o Pix não casar com um recebimento, o gerente é avisado: no painel do gestor, na Central de
+ * notificações e no celular (sem dado de cliente). Recebimento = um Pix aprovado do mesmo valor no Mercado Pago da loja
+ * perto do horário da venda (cada Pix casa com uma venda só) ou o lançamento da venda conciliado com o extrato do banco.
+ * O aviso se resolve sozinho quando casa, quando a venda é cancelada ou quando quem confere o Pix marca "conferido"
+ * (com observação, na auditoria). Só com o Pix integrado ligado — é ele que registra o Pix da venda sem internet.
  */
 
 export const OFFLINE_PIX_WINDOW_H = 24;
@@ -76,6 +76,18 @@ async function outcomeOf(store: Store, c: Doc): Promise<"bank" | "cancelled" | n
 
 /** Tarefa "pix.offline_check" (no vencimento das 24 h) e conferência diária das pendentes. */
 export async function checkOfflinePix(store: Store, companyId: string, checkId: string, now = Date.now()) {
+  return runCheck(store, companyId, checkId, now, {});
+}
+
+/** Janela, em horas, em torno do horário da venda para procurar o Pix no Mercado Pago da loja (o relógio do caixa varia). */
+export const OFFLINE_PIX_MATCH_WINDOW_H = 2;
+/** Depois do aviso, a conferência diária ainda procura no Mercado Pago por estes dias (depois, só o extrato). */
+const PROVIDER_RECHECK_DAYS = 7;
+
+type CheckOpts = { retryOnProviderError?: boolean; early?: boolean };
+type ProviderMatch = "matched" | "not_found" | "no_provider" | "error" | "skipped";
+
+async function runCheck(store: Store, companyId: string, checkId: string, now: number, opts: CheckOpts) {
   const c = await store.get("pix_offline_checks", checkId);
   if (!c || c.companyId !== companyId) return { skipped: "não encontrado" };
   if (c.status !== "pending" && c.status !== "alerted") return { status: c.status };
@@ -85,19 +97,88 @@ export async function checkOfflinePix(store: Store, companyId: string, checkId: 
     if (c.status === "alerted") await resolveOccurrence(store, occKey(c.id));
     return { status: out === "bank" ? "matched" : "cancelled" };
   }
+  const due = Date.parse(c.dueAt) <= now;
+  if (c.status === "pending" && !due && !opts.early) return { status: "pending" };
+  if (!(await pixOn(store, companyId, c.branchId ?? null, PIX_FEATURE))) return c.status === "alerted" ? { status: "alerted" } : { skipped: "recurso desligado" };
+  const tooOld = !opts.early && c.status === "alerted" && now - Date.parse(c.occurredAt) > PROVIDER_RECHECK_DAYS * 86400_000;
+  const mp: ProviderMatch = tooOld ? "skipped" : await matchOnProvider(store, companyId, c);
+  if (mp === "matched") {
+    if (c.status === "alerted") await resolveOccurrence(store, occKey(c.id));
+    return { status: "matched", via: "provider" };
+  }
   if (c.status === "alerted") return { status: "alerted" };
-  if (Date.parse(c.dueAt) > now) return { status: "pending" };
-  if (!(await pixOn(store, companyId, c.branchId ?? null, PIX_FEATURE))) return { skipped: "recurso desligado" };
+  if (!due) return { status: "pending" };
+  // provedor fora do ar no vencimento: a tarefa tenta de novo mais tarde (se continuar assim, a conferência diária avisa)
+  if (mp === "error" && opts.retryOnProviderError) throw new Error("Consulta ao Mercado Pago da loja falhou: nova tentativa mais tarde.");
+  const why =
+    mp === "not_found" ? "não há Pix aprovado desse valor no Mercado Pago da loja perto do horário da venda, e o lançamento da venda não foi conciliado com o extrato do banco"
+    : mp === "error" ? "a consulta ao Mercado Pago da loja falhou, e o lançamento da venda não foi conciliado com o extrato do banco"
+    : "o lançamento da venda não foi conciliado com o extrato do banco";
+  const what = mp === "no_provider" ? "Confira no extrato: se o dinheiro entrou, concilie ou marque como conferido em Financeiro › Pix." : "Confira no Mercado Pago da loja ou no extrato: se o dinheiro entrou, concilie ou marque como conferido em Financeiro › Pix.";
   const base: Omit<NotifyInput, "audience"> = {
     companyId, branchId: c.branchId ?? null, type: "pix_offline", priority: "high",
     title: `Pix de venda sem internet sem recebimento em 24 h — venda nº ${c.saleNumber}`,
-    body: `Pix de ${formatMoney(c.amount)} registrado no caixa sem internet em ${formatDateTime(c.occurredAt)} ainda não casou com um recebimento (o lançamento da venda não foi conciliado com o extrato do banco). Confira no extrato: se o dinheiro entrou, concilie ou marque como conferido em Financeiro › Pix.`,
+    body: `Pix de ${formatMoney(c.amount)} registrado no caixa sem internet em ${formatDateTime(c.occurredAt)} ainda não casou com um recebimento (${why}). ${what}`,
     link: "/financeiro/pix", originType: "pix_offline_check", originId: c.id, occurrenceKey: occKey(c.id),
   };
   // o gerente do Pix e quem concilia o Pix (a mesma pessoa recebe um aviso só)
   const notified = (await notify(store, { ...base, audience: { action: "pix.manual_confirm" } })) + (await notify(store, { ...base, audience: { action: "pix.reconcile" } }));
   await store.update("pix_offline_checks", c.id, { status: "alerted", alertedAt: nowIso(), notified });
   return { status: "alerted", notified };
+}
+
+const txCode = (x: unknown) => String(x ?? "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+
+/**
+ * Procura no Mercado Pago da loja (credencial do cofre) um Pix aprovado do mesmo valor perto do horário da venda — o
+ * comprovante informado no caixa, se bater com o código da transação, tem preferência; depois, o mais perto no horário —
+ * e o reserva para esta venda. Cada Pix do provedor casa com uma venda só e nunca com um Pix já usado pelo ERP
+ * (cobrança do caixa ou de título). Nada do pagador é lido nem gravado.
+ */
+async function matchOnProvider(store: Store, companyId: string, c: Doc): Promise<ProviderMatch> {
+  const t = Date.parse(c.occurredAt);
+  const win = OFFLINE_PIX_MATCH_WINDOW_H * 3600_000;
+  let list: Awaited<ReturnType<typeof storeReceivedPix>>;
+  try {
+    list = await storeReceivedPix(store, companyId, c.branchId ?? null, { from: new Date(t - win).toISOString(), to: new Date(t + win).toISOString() });
+  } catch (e) {
+    const http = /Mercado Pago (\d{3})/.exec(e instanceof Error ? e.message : "")?.[1];
+    console.error(`[pix_offline] consulta ao Mercado Pago da loja falhou${http ? ` (HTTP ${http})` : ""}`);
+    return "error";
+  }
+  if (!list) return "no_provider";
+  const typed = txCode((await store.get("sale_payments", c.salePaymentId))?.providerRef);
+  const cands = list
+    .filter((p) => p.amount === c.amount)
+    .map((p) => ({ p, ref: typed.length >= 6 && p.refs.includes(typed), dist: Math.abs((Date.parse(p.at) || t) - t) }))
+    .sort((a, b) => Number(b.ref) - Number(a.ref) || a.dist - b.dist);
+  for (const { p } of cands) {
+    if (await usedByErp(store, companyId, p.providerId)) continue;
+    if (!(await claimProviderPix(store, companyId, p.providerId, c.id))) continue;
+    await store.update("pix_offline_checks", c.id, { status: "matched", matchedVia: "provider", matchedAt: nowIso(), providerPaymentId: p.providerId });
+    return "matched";
+  }
+  return "not_found";
+}
+
+/** Pix do provedor já usado pelo ERP (cobrança Pix do caixa ou de título): não é o Pix da venda feita sem internet. */
+async function usedByErp(store: Store, companyId: string, providerId: string) {
+  for (const coll of ["payment_intents", "pix_charges"] as const) {
+    if ((await listAll(store, coll, { filters: [["eq", "companyId", companyId], ["eq", "providerId", providerId]] })).length) return true;
+  }
+  return false;
+}
+
+/** Reserva do Pix do provedor para esta conferência — chave única por Pix: o mesmo Pix nunca casa com duas vendas. */
+async function claimProviderPix(store: Store, companyId: string, providerId: string, checkId: string) {
+  const id = detId("pixoffuse", companyId, providerId);
+  try {
+    await store.create("operations", { companyId, type: "pix_offline_match", status: "done", entityType: "pix_offline_check", entityId: checkId, result: { providerId } }, id);
+    return true;
+  } catch (e) {
+    if (!isConflict(e)) throw e;
+    return (await store.get("operations", id))?.entityId === checkId; // a mesma conferência de novo (ex.: falhou depois de reservar)
+  }
 }
 
 /** Conferência diária: registra o que faltou (rede de segurança) e confere as pendentes e as já avisadas. */
@@ -146,7 +227,13 @@ export interface OfflinePixRow {
   status: OfflinePixStatus;
   note: string | null;
   confirmedByName: string | null;
+  /** como casou: extrato do banco, Mercado Pago da loja (com o número do pagamento lá) ou conferido à mão */
+  matchedVia: "bank" | "provider" | "manual" | null;
+  providerPaymentId: string | null;
 }
+
+/** Como o Pix casou (tela Financeiro › Pix). */
+export const OFFLINE_PIX_VIA_LABEL: Record<"bank" | "provider" | "manual", string> = { bank: "Conciliado com o extrato", provider: "Recebido no Mercado Pago da loja", manual: "Conferido à mão" };
 
 /** Lista da tela Financeiro › Pix (as abertas primeiro). */
 export async function listOfflinePix(ctx: Ctx, opts: { sinceDays?: number } = {}): Promise<OfflinePixRow[]> {
@@ -159,7 +246,7 @@ export async function listOfflinePix(ctx: Ctx, opts: { sinceDays?: number } = {}
   const rows = [...open, ...recent].filter((c) => !ctx.branchId || !c.branchId || c.branchId === ctx.branchId);
   const rank: Record<string, number> = { alerted: 0, pending: 1, confirmed: 2, matched: 3, cancelled: 4 };
   return rows
-    .map((c) => ({ id: c.id, saleId: c.saleId, saleNumber: String(c.saleNumber ?? ""), amount: c.amount, occurredAt: c.occurredAt, dueAt: c.dueAt, status: c.status as OfflinePixStatus, note: c.note ?? null, confirmedByName: c.confirmedByName ?? null }))
+    .map((c) => ({ id: c.id, saleId: c.saleId, saleNumber: String(c.saleNumber ?? ""), amount: c.amount, occurredAt: c.occurredAt, dueAt: c.dueAt, status: c.status as OfflinePixStatus, note: c.note ?? null, confirmedByName: c.confirmedByName ?? null, matchedVia: (c.matchedVia ?? null) as OfflinePixRow["matchedVia"], providerPaymentId: c.providerPaymentId ?? null }))
     .sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9) || String(b.occurredAt).localeCompare(String(a.occurredAt)));
 }
 
@@ -176,5 +263,29 @@ export async function offlinePixOpen(store: Store, companyId: string, branchIds:
   return { count, amount };
 }
 
-registerJob("pix.offline_check", (ctx, payload) => checkOfflinePix(ctx.store, ctx.companyId, String(payload.checkId ?? "")));
+/**
+ * "Procurar agora" (Financeiro › Pix): confere já — antes das 24 h, se preciso — os Pix em aberto no Mercado Pago da
+ * loja e no extrato. Antes das 24 h não avisa ninguém. Quem confere o Pix; fica na auditoria.
+ */
+export async function recheckOfflinePixNow(ctx: Ctx) {
+  if (!canHandleOfflinePix(ctx.user)) throw new BusinessError("Sem permissão para conferir o Pix.", "forbidden");
+  if (!(await pixOn(ctx.store, ctx.companyId, ctx.branchId, PIX_FEATURE))) throw new BusinessError("Pix integrado desligado em Administração › Parâmetros › Recursos.", "feature_off");
+  const open = (await listAll(ctx.store, "pix_offline_checks", { filters: [["eq", "companyId", ctx.companyId], ["eq", "status", ["pending", "alerted"]]] }))
+    .filter((c) => !ctx.branchId || !c.branchId || c.branchId === ctx.branchId)
+    .sort((a, b) => String(a.occurredAt).localeCompare(String(b.occurredAt)))
+    .slice(0, 30);
+  let matched = 0;
+  for (const c of open) {
+    const r = await runCheck(ctx.store, ctx.companyId, c.id, Date.now(), { early: true });
+    if ("status" in r && r.status === "matched") matched++;
+  }
+  await audit(ctx, {
+    module: "finance", action: "pix.offline_recheck", entityType: "pix_offline", entityId: nowIso().slice(0, 10),
+    summary: `Pix de venda sem internet: ${open.length} em aberto procurado(s) agora no Mercado Pago da loja e no extrato — ${matched} casou(aram)`,
+    after: { checked: open.length, matched },
+  });
+  return { checked: open.length, matched };
+}
+
+registerJob("pix.offline_check", (ctx, payload) => runCheck(ctx.store, ctx.companyId, String(payload.checkId ?? ""), Date.now(), { retryOnProviderError: true }));
 registerRoutine("pix.offline_recheck", (store, companyId) => recheckOfflinePix(store, companyId));
