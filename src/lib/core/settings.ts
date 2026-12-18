@@ -92,6 +92,12 @@ export const FEATURE_DEFAULTS: Record<string, boolean> = {
   controleRemessas: false,
   consultaDfe: false,
   monitorContingencia: false,
+  // Etapa 7, grupo 5 (composição): tudo nasce desligado — inclusive a perda da ficha técnica, que baixa insumo a mais
+  combos: false,
+  fichaTecnica: false,
+  composicaoMultinivel: false,
+  simulacaoCustos: false,
+  composicaoVariavel: false,
 };
 
 /**

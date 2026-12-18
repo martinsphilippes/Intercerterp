@@ -56,7 +56,7 @@ export interface ComponentInfo {
   qty: number;
   /** custo do cadastro (fallback quando o depósito ainda não tem custo médio) */
   costTotal: number;
-  parentSkuId: string | null;
+  parentSkuId: string | null; /** perda da ficha técnica (pontos-base, 15.03) */ lossBps?: number;
 }
 
 export function compositionOf(p: Doc | null | undefined): Composition | null {
@@ -89,7 +89,7 @@ export async function componentRows(store: Store, productId: string): Promise<Do
 
 /** Linhas que valem para um SKU do pai: as gerais (sem variação) + as específicas da variação. */
 export function rowsForSku(rows: Doc[], skuId: string) {
-  return rows.filter((r) => !r.parentSkuId || r.parentSkuId === skuId);
+  return applyVariantOverrides(rows, skuId);
 }
 
 /** Componentes (com SKU e produto) de vários SKUs pai. */
@@ -112,7 +112,7 @@ export async function componentsForSkus(store: Store, parentSkus: Array<{ id: st
       const sku = skus.get(r.componentSkuId);
       if (!sku) continue;
       const p = products.get(sku.productId);
-      list.push({ rowId: r.id, skuId: sku.id, productId: sku.productId, sku: sku.sku, name: sku.name ?? p?.name ?? sku.sku, unitCode: sku.unitCode ?? p?.unitCode ?? "UN", qty: r.qty, costTotal: sku.costTotal ?? 0, parentSkuId: r.parentSkuId ?? null });
+      list.push({ rowId: r.id, skuId: sku.id, productId: sku.productId, sku: sku.sku, name: sku.name ?? p?.name ?? sku.sku, unitCode: sku.unitCode ?? p?.unitCode ?? "UN", qty: r.qty, costTotal: sku.costTotal ?? 0, lossBps: r.lossBps ?? 0, parentSkuId: r.parentSkuId ?? null });
     }
     out.set(ps.id, list);
   }
@@ -265,13 +265,13 @@ export async function saveComponent(ctx: Ctx, input: { productId: string; parent
   if (compositionOf(cp) === "composite") {
     const theirs = await componentRows(ctx.store, cp.id);
     const mySkus = new Set((await listAll(ctx.store, "skus", { filters: [["eq", "productId", p.id]] })).map((s) => s.id));
-    assert(!theirs.some((r) => mySkus.has(r.componentSkuId)), `${cp.name} já usa este produto como componente (composição circular).`);
+    assert(!theirs.some((r) => mySkus.has(r.componentSkuId)), `${cp.name} já usa este produto como componente (composição circular).`); await (await import("./composition-plus")).assertNoCycle(ctx.store, p.id, cp.id);
   }
   const rows = await componentRows(ctx.store, p.id);
   const id = detId("pcomp", p.id, parentSkuId ?? "*", sku.id);
   const existing = rows.find((r) => r.id === id);
   // o mesmo componente não entra duas vezes para a mesma variação (geral + específica somariam em dobro)
-  const dup = rows.find((r) => r.id !== id && r.componentSkuId === sku.id && (!r.parentSkuId || !parentSkuId || r.parentSkuId === parentSkuId));
+  const dup = rows.find((r) => !r.override && r.id !== id && r.componentSkuId === sku.id && (!r.parentSkuId || !parentSkuId || r.parentSkuId === parentSkuId));
   assert(!dup, `${sku.sku} já é componente ${dup?.parentSkuId ? "de uma variação" : "de todas as variações"} deste produto; altere a quantidade na linha existente.`);
   if (!existing) assert(rows.length < MAX_COMPONENTS, `Máximo de ${MAX_COMPONENTS} componentes por produto.`);
   const data = { qty: input.qty, notes: input.notes?.trim().slice(0, 300) || null };
@@ -297,7 +297,7 @@ export async function removeComponent(ctx: Ctx, id: string) {
   requirePerm(ctx, "products", "edit");
   const row = await ctx.store.getOrThrow("product_components", id);
   assert(row.companyId === ctx.companyId, "Componente de outra empresa.");
-  await ctx.store.delete("product_components", id);
+  await ctx.store.delete("product_components", id); if (!row.override && !row.parentSkuId) await purgeOverrides(ctx, row);
   const sku = await ctx.store.get("skus", row.componentSkuId);
   await audit(ctx, { module: "products", action: "product.component_remove", entityType: "product", entityId: row.productId, summary: `Componente ${sku?.sku ?? row.componentSkuId} removido (${formatQty(row.qty)} por unidade)`, related: [`sku:${row.componentSkuId}`] });
 }
@@ -353,7 +353,7 @@ export async function planAssembly(ctx: Ctx, input: Omit<AssemblyInput, "idemKey
   assert(sku.companyId === ctx.companyId, "SKU de outra empresa.");
   const product = await ctx.store.getOrThrow("products", sku.productId);
   assert(compositionOf(product) === "composite", compositionOf(product) === "kit" ? "Kits não são montados: os componentes são baixados na venda. Use um produto composto para manter estoque montado." : `${product.name} não é um produto composto (defina em Produtos › ${product.name} › Componentes).`);
-  const comps = (await componentsForSkus(ctx.store, [{ id: sku.id, productId: product.id }])).get(sku.id) ?? [];
+  const loss = input.direction === "assemble" && (await (await import("./composition-plus")).techSheetOn(ctx)); const comps = (await componentsForSkus(ctx.store, [{ id: sku.id, productId: product.id }])).get(sku.id) ?? [];
   assert(comps.length > 0, `O composto ${product.name} não tem componentes cadastrados.`);
   const balOf = async (skuId: string) => ctx.store.get("stock_balances", balanceId(wh.id, skuId));
   const own = await balOf(sku.id);
@@ -361,7 +361,7 @@ export async function planAssembly(ctx: Ctx, input: Omit<AssemblyInput, "idemKey
   const lines = [] as Array<ComponentInfo & { moveQty: number; unitCost: number; totalCost: number; physical: number; available: number }>;
   for (const c of comps) {
     const b = await balOf(c.skuId);
-    lines.push({ ...c, moveQty: scaleQty(input.qty, c.qty), unitCost: b?.avgCost ?? c.costTotal ?? 0, totalCost: 0, physical: b?.physical ?? 0, available: (b?.physical ?? 0) - (b?.reserved ?? 0) });
+    lines.push({ ...c, moveQty: loss ? lossQty(scaleQty(input.qty, c.qty), c.lossBps ?? 0) : scaleQty(input.qty, c.qty), unitCost: b?.avgCost ?? c.costTotal ?? 0, totalCost: 0, physical: b?.physical ?? 0, available: (b?.physical ?? 0) - (b?.reserved ?? 0) });
   }
   assert(lines.every((l) => l.moveQty > 0), "Quantidade pequena demais: algum componente ficaria com quantidade zero.");
   let totalCost: number;
@@ -442,4 +442,36 @@ export async function listAssemblies(store: Store, branchId: string, limit = 50)
   const ops = await listAll(store, "operations", { filters: [["eq", "id", ids]] });
   const byId = new Map(ops.map((o) => [o.id, o.result as AssemblyResult]));
   return ids.map((i) => byId.get(i)).filter(Boolean) as AssemblyResult[];
+}
+
+
+// ───────────────────────────── Etapa 7, grupo 5 (aditivo; sem ajustes gravados nada muda)
+
+/**
+ * Linhas que valem para um SKU com os ajustes por variação (15.19): a linha geral do componente recebe a quantidade do
+ * ajuste da variação ou sai dela (`excluded`). Sem linhas de ajuste o resultado é o mesmo de antes.
+ */
+function applyVariantOverrides(rows: Doc[], skuId: string): Doc[] {
+  const base = rows.filter((r) => !r.override && (!r.parentSkuId || r.parentSkuId === skuId));
+  const ov = rows.filter((r) => r.override && r.parentSkuId === skuId);
+  if (!ov.length) return base;
+  const out: Doc[] = [];
+  for (const r of base) {
+    const o = r.parentSkuId ? null : ov.find((x) => x.componentSkuId === r.componentSkuId);
+    if (!o) out.push(r);
+    else if (!o.excluded) out.push({ ...r, qty: o.qty });
+  }
+  return out;
+}
+
+/** Remover o componente geral remove também os ajustes dele nas variações. */
+async function purgeOverrides(ctx: Ctx, row: Doc) {
+  for (const o of await listAll(ctx.store, "product_components", { filters: [["eq", "productId", row.productId]] })) {
+    if (o.override && o.componentSkuId === row.componentSkuId) await ctx.store.delete("product_components", o.id);
+  }
+}
+
+/** Quantidade com a perda da ficha técnica (15.03), arredondada para cima: nunca falta insumo. */
+function lossQty(qty: number, lossBps: number) {
+  return lossBps > 0 ? Math.ceil((qty * (10000 + lossBps)) / 10000) : qty;
 }

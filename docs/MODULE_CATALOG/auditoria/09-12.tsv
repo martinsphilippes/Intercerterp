@@ -7,7 +7,7 @@
 09.06	OP	src/domain/scale-barcode.ts:14; src/app/(app)/produtos/balanca/page.tsx	EAN prefixo 2, PLU, carga [produtos.balanca]
 09.07	OP	src/domain/packaging.ts:71; src/domain/receipts.ts:287; src/domain/sku-lookup.ts:27	Alias do 46.08: compra fechada e venda fracionada pela embalagem (qtd em milésimos) [cadastros.produtos]
 09.08	OP	src/domain/product-components.ts:150; src/domain/product-components.ts:217	Kit baixa componentes [produtos.kits]
-09.09	PARC	src/domain/seed/modules/kits.ts:13; src/domain/promotions.ts:104	Combo só como kit ou leve-pague [produtos.kits]
+09.09	EXT	src/domain/composition-plus.ts:117; src/domain/composition-plus.ts:87; src/domain/composition-plus.ts:46; src/app/(app)/produtos/[id]/composicao/page.tsx; tests/etapa7-grupo5.test.ts	Combo na NF-e/NFC-e em componentes (NCM de cada um, preço rateado com total exato, estoque baixando cada componente) ou kit com NCM próprio quando a empresa cadastra; recurso combos desligado por padrão; emissão real depende de certificado (teste final) [produtos.kits]
 09.10	OP	src/domain/product-components.ts:346; src/app/(app)/estoque/montagem/page.tsx	Composto com montagem/desmembramento [produtos.kits]
 09.11	NAO	-	Sem produto personalizável
 09.12	OP	src/app/(app)/produtos/actions.ts:130; src/lib/db/schema.ts:223	1 foto no ERP; até 6 no anúncio [cadastros.produtos]

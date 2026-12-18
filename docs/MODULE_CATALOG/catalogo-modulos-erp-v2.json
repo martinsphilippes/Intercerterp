@@ -1,7 +1,7 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.8.6-proposta",
-  "status": "Proposta 2.8.6 (18/12/2026, etapa 7 grupo 4 — fiscal): viram EXT (código pronto; emissão e provedor dependem de certificado/credencial real, até o teste final) 04.15 NF-e complementar e 04.16 NF-e de ajuste a partir da NF-e autorizada, 04.08 remessas com controle do retorno, 03.03 consulta de notas recebidas (DF-e) e 03.04 manifestação do destinatário — o 03.04 passa a vir dentro do 05.06, junto do 03.03 —, e 04.13 contingência, que passa a vir dentro do 04.02 (NFC-e) com monitor das pendentes; 04.06 e 04.07 continuam EXT. Tudo atrás de recurso desligado; a emissão de hoje não muda. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.5 (18/12/2026, etapa 7 grupo 3 — clientes, fornecedores e contas a receber): viram OP 01.17 contatos, 01.18 endereços (busca pelo CEP), 06.22 carteira de clientes, 24.22 consentimentos, 01.10 transportadoras, 19.15 alteração de vencimento e 38.01 régua de cobrança (e-mail com consentimento e aviso na tela; WhatsApp automático continua EXT, depende do provedor; só para quem tem o 18.41). Tudo atrás de recurso desligado. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.4 (18/12/2026, ajustes pedidos pelo INTEROS): as 4 permissões de plataforma (network.manage, certification.operate, homologacao.pilot, platform.permission_audit) saem da lista de permissões servida (não valem para empresa cliente); 09.07 fica OP como o 46.08, do qual é alias; rotina de manutenção admin.finance_p1_cleanup (limpeza autorizada, uma vez por empresa). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.3 (17/12/2026, conferência de permissões): permissão nova de plataforma platform.permission_audit (tela só de leitura /administracao/conferencia-permissoes). Nenhum item com situação mudada; nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.2 (17/12/2026, etapa 7 grupo 2 — PDV): viram OP 47.05 venda por grade, 14.04 balcão (pré-venda sem caixa), 06.23 políticas comerciais, 13.07 confirmação de pedido pelo WhatsApp, 13.09 envio da nota por link (DANFE e XML) e 23.16 monitoramento de equipamentos; 23.01 impressora térmica vira EXT (recibo pelo conector pronto, depende do teste com a impressora); 07.24 continua PARC (falta SDK de maquininha). Tudo atrás de recurso desligado ou opção do terminal. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.1 (17/12/2026, etapa 7 grupo 1 — produtos e recebimento): viram OP 09.21 código de barras da embalagem (PDV, sem internet e consulta de preços), 15.13 conversão de unidade na entrada pela nota com aviso, 46.08 compra fechada e venda fracionada, 09.19 características, 09.20 dimensões, 09.23 ciclo de vida, 03.15 conferência fiscal da nota (NCM, CEST, origem) e 41.02 mapa de endereços; 09.07 vira alias do 46.08 (mesmo recurso). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
+  "catalogVersion": "2.8.7-proposta",
+  "status": "Proposta 2.8.7 (18/12/2026, etapa 7 grupo 5 — composição): viram OP 15.03 ficha técnica, 15.04 composição multinível, 15.16 simulação de custos e 15.19 composição por variação; 09.09 combos vira EXT (combo na nota em componentes com o NCM de cada um e preço rateado, ou kit com NCM próprio quando a empresa cadastrar; emissão real no teste final). Tudo dentro de produtos.kits, com recursos desligados por padrão e permissões próprias. Antes: proposta 2.8.6 (18/12/2026, etapa 7 grupo 4 — fiscal): viram EXT (código pronto; emissão e provedor dependem de certificado/credencial real, até o teste final) 04.15 NF-e complementar e 04.16 NF-e de ajuste a partir da NF-e autorizada, 04.08 remessas com controle do retorno, 03.03 consulta de notas recebidas (DF-e) e 03.04 manifestação do destinatário — o 03.04 passa a vir dentro do 05.06, junto do 03.03 —, e 04.13 contingência, que passa a vir dentro do 04.02 (NFC-e) com monitor das pendentes; 04.06 e 04.07 continuam EXT. Tudo atrás de recurso desligado; a emissão de hoje não muda. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.5 (18/12/2026, etapa 7 grupo 3 — clientes, fornecedores e contas a receber): viram OP 01.17 contatos, 01.18 endereços (busca pelo CEP), 06.22 carteira de clientes, 24.22 consentimentos, 01.10 transportadoras, 19.15 alteração de vencimento e 38.01 régua de cobrança (e-mail com consentimento e aviso na tela; WhatsApp automático continua EXT, depende do provedor; só para quem tem o 18.41). Tudo atrás de recurso desligado. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.4 (18/12/2026, ajustes pedidos pelo INTEROS): as 4 permissões de plataforma (network.manage, certification.operate, homologacao.pilot, platform.permission_audit) saem da lista de permissões servida (não valem para empresa cliente); 09.07 fica OP como o 46.08, do qual é alias; rotina de manutenção admin.finance_p1_cleanup (limpeza autorizada, uma vez por empresa). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.3 (17/12/2026, conferência de permissões): permissão nova de plataforma platform.permission_audit (tela só de leitura /administracao/conferencia-permissoes). Nenhum item com situação mudada; nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.2 (17/12/2026, etapa 7 grupo 2 — PDV): viram OP 47.05 venda por grade, 14.04 balcão (pré-venda sem caixa), 06.23 políticas comerciais, 13.07 confirmação de pedido pelo WhatsApp, 13.09 envio da nota por link (DANFE e XML) e 23.16 monitoramento de equipamentos; 23.01 impressora térmica vira EXT (recibo pelo conector pronto, depende do teste com a impressora); 07.24 continua PARC (falta SDK de maquininha). Tudo atrás de recurso desligado ou opção do terminal. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.1 (17/12/2026, etapa 7 grupo 1 — produtos e recebimento): viram OP 09.21 código de barras da embalagem (PDV, sem internet e consulta de preços), 15.13 conversão de unidade na entrada pela nota com aviso, 46.08 compra fechada e venda fracionada, 09.19 características, 09.20 dimensões, 09.23 ciclo de vida, 03.15 conferência fiscal da nota (NCM, CEST, origem) e 41.02 mapa de endereços; 09.07 vira alias do 46.08 (mesmo recurso). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
     "name": "ERP Intercert",
@@ -37,9 +37,9 @@
     "modules": 53,
     "submodules": 1020,
     "resources": 0,
-    "operational": 356,
-    "partial": 180,
-    "external": 46,
+    "operational": 360,
+    "partial": 175,
+    "external": 47,
     "future": 438,
     "commercialUnits": 73,
     "aliases": 38,
@@ -967,6 +967,46 @@
       "classification": "PERMISSAO",
       "units": [
         "04.02"
+      ]
+    },
+    {
+      "key": "products.combo_fiscal",
+      "label": "Combos: escolher como o kit sai na nota fiscal (componentes ou NCM próprio)",
+      "classification": "PERMISSAO",
+      "units": [
+        "15.01"
+      ]
+    },
+    {
+      "key": "products.tech_sheet",
+      "label": "Ficha técnica: rendimento, tempo e modo de preparo e perda por componente",
+      "classification": "PERMISSAO",
+      "units": [
+        "15.01"
+      ]
+    },
+    {
+      "key": "products.structure",
+      "label": "Composição multinível: ver a estrutura explodida e a necessidade de insumos",
+      "classification": "PERMISSAO",
+      "units": [
+        "15.01"
+      ]
+    },
+    {
+      "key": "products.cost_simulation",
+      "label": "Simulação de custos da composição (não grava)",
+      "classification": "PERMISSAO",
+      "units": [
+        "15.01"
+      ]
+    },
+    {
+      "key": "products.variable_composition",
+      "label": "Composição por variação: trocar a quantidade ou tirar um componente numa variação",
+      "classification": "PERMISSAO",
+      "units": [
+        "15.01"
       ]
     },
     {
@@ -9451,8 +9491,8 @@
       "description": "Combos de produtos",
       "parent": "09",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
+      "devStatus": "EXT",
+      "devStatusLabel": "Dependente de integração externa",
       "availability": "indisponivel",
       "commercialClass": "ADD_ON",
       "technicalClass": "addon",
@@ -9471,14 +9511,19 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/produtos/[id]/composicao"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/domain/seed/modules/kits.ts:13",
-        "src/domain/promotions.ts:104"
+        "src/domain/composition-plus.ts:117",
+        "src/domain/composition-plus.ts:87",
+        "src/domain/composition-plus.ts:46",
+        "src/app/(app)/produtos/[id]/composicao/page.tsx",
+        "tests/etapa7-grupo5.test.ts"
       ],
-      "notes": "Combo só como kit ou leve-pague",
+      "notes": "Combo na NF-e/NFC-e em componentes (NCM de cada um, preço rateado com total exato, estoque baixando cada componente) ou kit com NCM próprio quando a empresa cadastra; recurso combos desligado por padrão; emissão real depende de certificado (teste final)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -15829,7 +15874,13 @@
         "/estoque/montagem"
       ],
       "apis": [],
-      "permissions": [],
+      "permissions": [
+        "products.combo_fiscal",
+        "products.tech_sheet",
+        "products.structure",
+        "products.cost_simulation",
+        "products.variable_composition"
+      ],
       "evidence": [
         "src/domain/product-components.ts:217"
       ],
@@ -15892,9 +15943,9 @@
       "description": "Ficha técnica",
       "parent": "15",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "ADD_ON",
       "technicalClass": "addon",
       "aliasOf": null,
@@ -15912,13 +15963,18 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/produtos/[id]/composicao"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/lib/db/schema.ts:241"
+        "src/domain/composition-plus.ts:152",
+        "src/domain/product-components.ts:475",
+        "src/app/(app)/produtos/[id]/composicao/page.tsx",
+        "tests/etapa7-grupo5.test.ts"
       ],
-      "notes": "product_components: qtd e notas, sem processo produtos.kits",
+      "notes": "Ficha técnica: rendimento, tempo e modo de preparo, perda por componente; a perda só entra na baixa da montagem com o recurso fichaTecnica (desligado por padrão)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -15933,9 +15989,9 @@
       "description": "Composição multinível",
       "parent": "15",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "ADD_ON",
       "technicalClass": "addon",
       "aliasOf": null,
@@ -15951,13 +16007,18 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/produtos/[id]/composicao"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/domain/product-components.ts:265"
+        "src/domain/composition-plus.ts:257",
+        "src/domain/composition-plus.ts:303",
+        "src/app/(app)/produtos/[id]/composicao/page.tsx",
+        "tests/etapa7-grupo5.test.ts"
       ],
-      "notes": "Composto pode conter composto; kit não produtos.kits",
+      "notes": "Estrutura explodida até a matéria-prima com necessidade de insumos e custo por nível; composição circular recusada em qualquer nível; recurso composicaoMultinivel",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -16390,9 +16451,9 @@
       "description": "Simulação de custos",
       "parent": "15",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "ADD_ON",
       "technicalClass": "addon",
       "aliasOf": null,
@@ -16408,13 +16469,17 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/produtos/[id]/composicao"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/domain/product-components.ts:346"
+        "src/domain/composition-plus.ts:337",
+        "src/app/(app)/produtos/[id]/composicao/page.tsx",
+        "tests/etapa7-grupo5.test.ts"
       ],
-      "notes": "planAssembly mostra prévia de custo produtos.kits",
+      "notes": "Simulação de custos com valores hipotéticos e preço sugerido pela margem, sem gravar; recurso simulacaoCustos",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"
@@ -16499,9 +16564,9 @@
       "description": "Composição variável",
       "parent": "15",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "ADD_ON",
       "technicalClass": "addon",
       "aliasOf": null,
@@ -16517,13 +16582,18 @@
         "requiredAnyOf": [],
         "optional": []
       },
-      "routes": [],
+      "routes": [
+        "/produtos/[id]/composicao"
+      ],
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/lib/db/schema.ts:245"
+        "src/domain/composition-plus.ts:191",
+        "src/domain/product-components.ts:454",
+        "src/app/(app)/produtos/[id]/composicao/page.tsx",
+        "tests/etapa7-grupo5.test.ts"
       ],
-      "notes": "Componentes por variação (parentSkuId) produtos.kits",
+      "notes": "Por variação: trocar a quantidade de um componente geral ou tirá-lo da variação; sem ajustes, igual a antes; recurso composicaoVariavel",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"

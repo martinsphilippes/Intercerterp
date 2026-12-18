@@ -1509,3 +1509,34 @@ cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/f
   por quem estava com a mercadoria (XML ou chave), com entrada no estoque na confirmação; ou (b) NF-e de entrada própria
   com a natureza "Retorno de mercadoria remetida para conserto" e "Movimentar estoque" marcado. Marcar "retornou" na
   tela de Remessas não mexe em estoque. Só dar entrada na volta se a saída foi baixada.
+
+## 68. Composição: combos na nota, ficha técnica, multinível, simulação e variações [Regra assumida, 18/12/2026]
+
+Tudo dentro de `produtos.kits`, em Produto › Componentes › “Composição avançada” (`/produtos/[id]/composicao`). Cada
+parte tem recurso próprio (desligado em todas as empresas) e permissão própria (fora da sincronização por tipo de
+perfil). Código: `src/domain/composition-plus.ts`.
+
+- **09.09 Combos** (`feature.combos`, permissão `products.combo_fiscal`):
+  - Ligado, por padrão o kit sai na NF-e e na NFC-e como os seus componentes: cada um com o próprio NCM.
+  - O preço do kit é rateado pelo preço de tabela dos componentes (sem preço, pelo custo; sem custo, pela
+    quantidade). O total do item é exatamente o do kit (o centavo do arredondamento vai para o desconto da linha).
+  - O estoque baixa cada componente (como na venda de kit de hoje; na NF-e avulsa com estoque, cada componente).
+  - O kit sai como um item só se a empresa cadastrar assim: NCM do kit preenchido e escolha “NCM próprio”.
+  - Linha de pedido de venda (xPed) e linha com lote não são divididas. A natureza (CFOP) escolhida vale para os
+    componentes; grupo tributário e CST vêm do cadastro de cada componente.
+  - Desligado: o kit sai como hoje (um item). Fica EXT até a emissão real no teste final.
+- **15.03 Ficha técnica** (`feature.fichaTecnica`, permissão `products.tech_sheet`): rendimento, tempo e modo de
+  preparo e perda por componente (0% a 50%). Com o recurso ligado, a montagem baixa o insumo com a perda (arredondada
+  para cima). Desmembramento e venda de kit não usam a perda. Desligado: a montagem baixa como hoje.
+- **15.04 Multinível** (`feature.composicaoMultinivel`, permissão `products.structure`): estrutura aberta até a
+  matéria-prima (até 6 níveis), necessidade de insumos somada e custo por nível. Só consulta. Composição circular é
+  recusada no cadastro em qualquer nível (antes só o ciclo direto era recusado).
+- **15.16 Simulação de custos** (`feature.simulacaoCustos`, permissão `products.cost_simulation`): custo com valores
+  hipotéticos (custo e quantidade de cada insumo) e preço sugerido = custo ÷ (1 − margem). Não grava nem audita.
+- **15.19 Composição por variação** (`feature.composicaoVariavel`, permissão `products.variable_composition`): numa
+  variação, trocar a quantidade de um componente geral ou tirá-lo. Ajuste = linha `override` em
+  `product_components`. Remover o componente geral remove os ajustes dele. Sem ajustes, tudo igual a antes.
+- Campos novos (só acrescentados): `products.kitFiscalMode`, `products.techSheet`, `product_components.lossBps`,
+  `product_components.override`, `product_components.excluded`.
+- O recurso antigo `feature.kits` (venda de kit baixando componentes, 15.01) continua ligado por padrão como sempre;
+  não foi mexido.

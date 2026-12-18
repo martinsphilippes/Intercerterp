@@ -372,7 +372,7 @@ export interface DocItem {
   xPed?: string | null;
   nItemPed?: number | null;
   /** rastreabilidade do lote (EST-02): nLote, qLote (milésimos), dFab e dVal (AAAA-MM-DD) */
-  rastro?: FiscalRastro[] | null;
+  rastro?: FiscalRastro[] | null; /** combo em componentes (09.09): SKU do kit de origem */ kitOf?: string | null;
   /** reforma tributária (FIS-19): IBS/CBS/IS do item — presente SOMENTE com a adesão vigente e o grupo com CST do IBS/CBS */
   ibsCbs?: ItemReform | null;
   /**
@@ -433,7 +433,7 @@ export interface ItemLine {
   xPed?: string | null;
   nItemPed?: number | null;
   /** lotes que saíram no item (produto com controle de lote) */
-  rastro?: FiscalRastro[] | null;
+  rastro?: FiscalRastro[] | null; /** combo em componentes (09.09): SKU do kit de origem */ kitOf?: string | null;
 }
 
 /** Destinatário para a tributação completa (UF, indicador de IE e consumidor final). */
@@ -463,7 +463,7 @@ export async function buildItems(
     operationType?: "saida" | "entrada";
   },
 ): Promise<DocItem[]> {
-  const company = await ctx.store.getOrThrow("companies", ctx.companyId);
+  lines = await (await import("../composition-plus")).expandComboLines(ctx, lines, opts.branchId); const company = await ctx.store.getOrThrow("companies", ctx.companyId);
   const cfg = await getFiscalConfig(ctx.store, ctx.companyId, opts.branchId);
   const simplesCo = ["simples", "mei"].includes(company.regime);
   // tributação completa (FIS-12/13/16) e naturezas (FIS-11/07): recursos desligados por padrão — sem eles, nada muda
@@ -584,7 +584,7 @@ export async function buildItems(
       approxTax: tax.approxTaxBps ? pct(net, tax.approxTaxBps) : 0,
       overrides,
       ...(l.xPed ? { xPed: String(l.xPed).slice(0, 15), nItemPed: l.nItemPed ?? null } : {}),
-      ...(l.rastro?.length ? { rastro: l.rastro.slice(0, 500) } : {}),
+      ...(l.rastro?.length ? { rastro: l.rastro.slice(0, 500) } : {}), ...(l.kitOf ? { kitOf: l.kitOf } : {}),
       // IBS/CBS/IS (função separada, depois de ICMS/PIS/COFINS — que não mudam): só com a adesão vigente
       ...(reformOn && tax.reform ? { ibsCbs: computeItemReform({ total: net, icms, pis, cofins }, tax.reform) } : {}),
       ...(tc ? { tc } : {}),

@@ -290,7 +290,7 @@ export const COLLECTIONS: CollectionDef[] = [
       ibsCbsCst: s(5), cClassTrib: s(10),
       // ficha complementar (opcionais, 09.19/09.20/09.23): características livres [{ name, value }], dimensões da
       // embalagem de venda em milímetros e etapa do ciclo de vida (ausente = regular, como sempre foi)
-      characteristics: json, heightMm: int, widthMm: int, lengthMm: int, lifecycle: s(20),
+      characteristics: json, heightMm: int, widthMm: int, lengthMm: int, lifecycle: s(20), kitFiscalMode: s(20), techSheet: json,
     },
     indexes: [k("i_company", "companyId"), u("u_code", "companyId", "code"), k("i_category", "categoryId"), u("u_plu", "companyId", "plu")],
   },
@@ -301,7 +301,7 @@ export const COLLECTIONS: CollectionDef[] = [
       // produto pai (kit ou composto); parentSkuId ausente = vale para todas as variações do pai
       ...ctx, productId: id(true), parentSkuId: id(), componentSkuId: id(true), componentProductId: id(),
       // quantidade do componente por 1 unidade do pai (milésimos) e ordem de exibição
-      qty: qty, seq: int, notes: s(300),
+      qty: qty, seq: int, notes: s(300), lossBps: int, override: bool, excluded: bool,
     },
     indexes: [k("i_product", "productId"), k("i_component", "componentSkuId")],
   },

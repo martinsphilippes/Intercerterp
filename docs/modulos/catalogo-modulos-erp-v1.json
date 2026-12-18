@@ -858,10 +858,23 @@
           "/estoque/montagem"
         ],
         "features": [
-          "kits"
+          "kits",
+          "combos",
+          "fichaTecnica",
+          "composicaoMultinivel",
+          "simulacaoCustos",
+          "composicaoVariavel"
+        ],
+        "permissions": [
+          "products.combo_fiscal",
+          "products.tech_sheet",
+          "products.structure",
+          "products.cost_simulation",
+          "products.variable_composition"
         ],
         "embedded": [
-          "Produto › aba Componentes"
+          "Produto › aba Componentes",
+          "Produto › Composição avançada"
         ]
       },
       "deactivation": {
@@ -5246,6 +5259,46 @@
       "classification": "permission",
       "governedBy": [
         "fiscal.nfce"
+      ]
+    },
+    {
+      "key": "products.combo_fiscal",
+      "label": "Combos: escolher como o kit sai na nota fiscal (componentes ou NCM próprio)",
+      "classification": "permission",
+      "governedBy": [
+        "produtos.kits"
+      ]
+    },
+    {
+      "key": "products.tech_sheet",
+      "label": "Ficha técnica: rendimento, tempo e modo de preparo e perda por componente",
+      "classification": "permission",
+      "governedBy": [
+        "produtos.kits"
+      ]
+    },
+    {
+      "key": "products.structure",
+      "label": "Composição multinível: ver a estrutura explodida e a necessidade de insumos",
+      "classification": "permission",
+      "governedBy": [
+        "produtos.kits"
+      ]
+    },
+    {
+      "key": "products.cost_simulation",
+      "label": "Simulação de custos da composição (não grava)",
+      "classification": "permission",
+      "governedBy": [
+        "produtos.kits"
+      ]
+    },
+    {
+      "key": "products.variable_composition",
+      "label": "Composição por variação: trocar a quantidade ou tirar um componente numa variação",
+      "classification": "permission",
+      "governedBy": [
+        "produtos.kits"
       ]
     },
     {

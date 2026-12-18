@@ -56,8 +56,8 @@
 14.35	NAO	-	Inexistente
 15.01	OP	src/domain/product-components.ts:217	Kit e composto, até 20 componentes produtos.kits
 15.02	PARC	src/domain/products.ts:26	Sem tipo matéria-prima; só produto ou serviço cadastros.produtos
-15.03	PARC	src/lib/db/schema.ts:241	product_components: qtd e notas, sem processo produtos.kits
-15.04	PARC	src/domain/product-components.ts:265	Composto pode conter composto; kit não produtos.kits
+15.03	OP	src/domain/composition-plus.ts:152; src/domain/product-components.ts:475; src/app/(app)/produtos/[id]/composicao/page.tsx; tests/etapa7-grupo5.test.ts	Ficha técnica: rendimento, tempo e modo de preparo, perda por componente; a perda só entra na baixa da montagem com o recurso fichaTecnica (desligado por padrão) [produtos.kits]
+15.04	OP	src/domain/composition-plus.ts:257; src/domain/composition-plus.ts:303; src/app/(app)/produtos/[id]/composicao/page.tsx; tests/etapa7-grupo5.test.ts	Estrutura explodida até a matéria-prima com necessidade de insumos e custo por nível; composição circular recusada em qualquer nível; recurso composicaoMultinivel [produtos.kits]
 15.05	OP	(app)/produtos/[id]/page.tsx:468	Custo somado dos componentes produtos.kits
 15.06	OP	src/domain/product-components.ts:388	runAssembly, /estoque/montagem produtos.kits
 15.07	OP	src/domain/product-components.ts:313	Desmembramento rateia o custo produtos.kits
@@ -69,10 +69,10 @@
 15.13	OP	src/domain/packaging.ts:99; src/domain/receipts.ts:585	Entrada pela nota converte a unidade (conversão marcada para a entrada) e avisa quando difere cadastros.produtos
 15.14	NAO	-	Inexistente
 15.15	NAO	-	Só auditoria das alterações
-15.16	PARC	src/domain/product-components.ts:346	planAssembly mostra prévia de custo produtos.kits
+15.16	OP	src/domain/composition-plus.ts:337; src/app/(app)/produtos/[id]/composicao/page.tsx; tests/etapa7-grupo5.test.ts	Simulação de custos com valores hipotéticos e preço sugerido pela margem, sem gravar; recurso simulacaoCustos [produtos.kits]
 15.17	NAO	-	Inexistente
 15.18	NAO	-	Inexistente
-15.19	PARC	src/lib/db/schema.ts:245	Componentes por variação (parentSkuId) produtos.kits
+15.19	OP	src/domain/composition-plus.ts:191; src/domain/product-components.ts:454; src/app/(app)/produtos/[id]/composicao/page.tsx; tests/etapa7-grupo5.test.ts	Por variação: trocar a quantidade de um componente geral ou tirá-lo da variação; sem ajustes, igual a antes; recurso composicaoVariavel [produtos.kits]
 15.20	NAO	-	Inexistente
 16.01	NAO	-	Inexistente (sem ordem de produção, MRP ou apontamento)
 16.02	NAO	-	Inexistente (sem ordem de produção, MRP ou apontamento)
