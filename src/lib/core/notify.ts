@@ -81,7 +81,7 @@ export async function notify(store: Store, input: NotifyInput): Promise<number> 
 async function notifyCompany(store: Store, input: NotifyInput): Promise<number> {
   const userIds = await withoutMuted(store, input, await resolveAudience(store, input));
   const occ = input.occurrenceKey ?? `${input.type}:${input.originType ?? ""}:${input.originId ?? ""}:${Date.now()}`;
-  let created = 0;
+  let created = 0; const pushed: Array<{ id: string; userId: string; type: string; priority: string }> = [];
   for (const userId of userIds) {
     const dedupeKey = `${occ}|${userId}`;
     try {
@@ -105,12 +105,13 @@ async function notifyCompany(store: Store, input: NotifyInput): Promise<number> 
         },
         detId("notif", dedupeKey),
       );
-      created++;
+      created++; pushed.push({ id: detId("notif", dedupeKey), userId, type: input.type, priority: input.priority ?? "normal" });
     } catch (e) {
       if (!isConflict(e)) throw e;
     }
   }
-  return created;
+  // app do gestor (37.05): com os avisos no celular ligados, enfileira o envio (nunca falha a notificação)
+  if (pushed.length) await (await import("@/domain/mobile/devices")).queueMobilePush(store, input.companyId, input.branchId ?? null, pushed).catch(() => undefined); return created;
 }
 
 /** Marca a ocorrência como resolvida na origem (as notificações deixam de ser pendência). */

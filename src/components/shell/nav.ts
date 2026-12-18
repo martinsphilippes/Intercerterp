@@ -19,7 +19,7 @@ export interface NavGroup {
 
 /** Navegação por grupos funcionais (9 grupos da referência + comércio digital). */
 export const NAV: NavGroup[] = [
-  { label: "Gestão", items: [{ href: "/dashboard", label: "Painel do gestor", module: "dashboard", icon: "LayoutDashboard" }] },
+  { label: "Gestão", items: [{ href: "/dashboard", label: "Painel do gestor", module: "dashboard", icon: "LayoutDashboard" }, { href: "/celular", label: "App do gestor (celular)", module: "dashboard", icon: "Smartphone", action: "mobile.use", feature: "appGestor" }] },
   {
     label: "Vendas e caixa",
     items: [
@@ -156,7 +156,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/administracao/usuarios", label: "Usuários e permissões", module: "admin", icon: "ShieldCheck" },
       { href: "/administracao/empresas", label: "Empresas e filiais", module: "admin", icon: "Building2" },
-      { href: "/administracao/terminais", label: "Terminais do PDV", module: "admin", icon: "Monitor" },
+      { href: "/administracao/terminais", label: "Terminais do PDV", module: "admin", icon: "Monitor" }, { href: "/administracao/celulares", label: "Celulares (app do gestor)", module: "admin", icon: "Smartphone", action: "mobile.devices", feature: "appGestor" },
       { href: "/administracao/integracoes", label: "Central de integrações", module: "admin", icon: "Plug" },
       { href: "/administracao/backups", label: "Backup e restauração", module: "admin", icon: "DatabaseBackup" },
       { href: "/administracao/importacao", label: "Importação de cadastros e saldos", module: "admin", icon: "FileInput", feature: "importacaoCadastros" },

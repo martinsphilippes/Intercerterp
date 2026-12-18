@@ -124,7 +124,7 @@
 37.02	PLAN	docs/evolucao/04-ausentes.md:91	VEN-15 força de vendas ausente
 37.03	NAO	-	Inexistente (grep sem ocorrência)
 37.04	NAO	-	Inexistente (grep sem ocorrência)
-37.05	PARC	src/app/manifest.ts:4	PWA com atalho do painel plataforma.painel
+37.05	EXT	src/domain/mobile/approvals.ts:87; src/domain/mobile/devices.ts:94; src/domain/mobile/devices.ts:143; src/domain/mobile/web-push.ts:107; src/domain/mobile/panel.ts:13	App do gestor no celular: painel do dia, aprovações com senha ou PIN de novo (auditoria com o aparelho), avisos sem dado de cliente (chave dos avisos no cofre) e desconexão de celular perdido; atrás de recurso desligado; vira unidade só depois do teste final em celular real plataforma.painel
 37.06	PARC	src/app/loja/[store]/pedido/[token]/page.tsx:1	acompanhamento do pedido na loja ecommerce.loja
 37.07	NAO	-	Inexistente (grep sem ocorrência)
 37.08	NAO	-	sem portal do fornecedor

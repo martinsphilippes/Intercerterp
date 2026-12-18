@@ -129,7 +129,7 @@ export const SPECIAL_ACTIONS = [
   { key: "pix.configure", label: "Pix integrado: gravar a credencial da loja (cifrada) e o endereço dos avisos" },
   { key: "pix.manual_confirm", label: "Pix: dar Pix como pago sem a confirmação do provedor (gerente) — no caixa ou autorizando com login e senha" },
   { key: "pix.charge", label: "Cobrança Pix de títulos: criar, consultar e cancelar" },
-  { key: "pix.reconcile", label: "Conciliação Pix: ver e consultar as pendentes no provedor" },
+  { key: "pix.reconcile", label: "Conciliação Pix: ver e consultar as pendentes no provedor" }, /* app do gestor no celular (Etapa 7, grupo 7 — 37.05): */ { key: "mobile.use", label: "App do gestor no celular: painel, aprovações e avisos (dentro do app valem as permissões de sempre; aprovar pede a senha ou o PIN de novo)" }, { key: "mobile.devices", label: "Celulares: ver os aparelhos de todos e desconectar um celular perdido (encerra a sessão do aparelho)" },
   // fechamento consolidado do caixa (07.19): todas as sessões do dia/período por filial e forma de pagamento
   { key: "cash.consolidated", label: "Caixa: ver, registrar e revogar o fechamento consolidado do dia/período (todos os caixas por filial e forma de pagamento)" },
   // análises de estoque (10.18/10.25/10.26/10.30) e endereçamento (10.19)

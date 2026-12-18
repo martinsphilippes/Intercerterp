@@ -266,7 +266,9 @@
         "routes": [
           "/dashboard",
           "/notificacoes",
-          "/ajuda"
+          "/ajuda",
+          "/celular",
+          "/administracao/celulares"
         ],
         "apis": [
           "/api/search",
@@ -276,8 +278,17 @@
           "notifications",
           "support.tickets"
         ],
+        "jobs": [
+          "mobile.push"
+        ],
         "permissions": [
-          "support.manage"
+          "support.manage",
+          "mobile.use",
+          "mobile.devices"
+        ],
+        "features": [
+          "appGestor",
+          "avisosCelular"
         ]
       },
       "deactivation": {
@@ -5344,6 +5355,22 @@
       "classification": "permission",
       "governedBy": [
         "tec.pagamentos"
+      ]
+    },
+    {
+      "key": "mobile.use",
+      "label": "App do gestor no celular: painel, aprovações e avisos (dentro do app valem as permissões de sempre; aprovar pede a senha ou o PIN de novo)",
+      "classification": "permission",
+      "governedBy": [
+        "plataforma.painel"
+      ]
+    },
+    {
+      "key": "mobile.devices",
+      "label": "Celulares: ver os aparelhos de todos e desconectar um celular perdido (encerra a sessão do aparelho)",
+      "classification": "permission",
+      "governedBy": [
+        "plataforma.painel"
       ]
     },
     {

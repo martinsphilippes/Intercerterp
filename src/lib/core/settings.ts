@@ -102,6 +102,9 @@ export const FEATURE_DEFAULTS: Record<string, boolean> = {
   pixIntegrado: false,
   cobrancaPix: false,
   conciliacaoPix: false,
+  // Etapa 7, grupo 7 (app do gestor no celular): tudo nasce desligado
+  appGestor: false,
+  avisosCelular: false,
 };
 
 /**

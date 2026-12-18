@@ -48,7 +48,7 @@ export const MODULES_CATALOG: ModuleDef[] = [
   {
     key: "plataforma.painel", name: "Painel, notificações e suporte", family: "plataforma", version: V, classification: "platform", availability: "available", kinds: [...ALL],
     description: "Painel do gestor (cartões condicionados aos módulos habilitados), central de notificações, ajuda e chamados.",
-    surfaces: { routes: ["/dashboard", "/notificacoes", "/ajuda"], apis: ["/api/search", "/api/jobs"], exports: ["notifications", "support.tickets"], permissions: ["support.manage"] },
+    surfaces: { routes: ["/dashboard", "/notificacoes", "/ajuda", "/celular", "/administracao/celulares"], apis: ["/api/search", "/api/jobs"], exports: ["notifications", "support.tickets"], jobs: ["mobile.push"], permissions: ["support.manage", "mobile.use", "mobile.devices"], features: ["appGestor", "avisosCelular"] },
     deactivation: never, existing: "exists",
   },
   {
