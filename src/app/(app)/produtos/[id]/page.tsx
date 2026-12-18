@@ -465,7 +465,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           const avail = ctx.branchId ? await availableMap(ctx.store, ctx.branchId, [...compSku.keys(), ...activeSkus.map((x) => x.id)]) : new Map();
           const costOf = (skuId: string) => avail.get(skuId)?.avgCost ?? compSku.get(skuId)?.costTotal ?? 0;
           const availNum = new Map([...avail].map(([k, v]) => [k, v.available as number]));
-          const rows = compRows.map((r) => {
+          const rows = compRows.filter((r) => !r.override).map((r) => {
             const k = compSku.get(r.componentSkuId);
             return { id: r.id, skuId: r.componentSkuId, sku: k?.sku ?? "—", name: k?.name ?? "—", unitCode: k?.unitCode ?? "UN", qty: r.qty, parentSkuId: r.parentSkuId ?? null, parentSku: r.parentSkuId ? (skuById.get(r.parentSkuId)?.sku ?? "—") : null, unitCost: costOf(r.componentSkuId), available: ctx.branchId ? (availNum.get(r.componentSkuId) ?? 0) : null, notes: r.notes ?? null };
           });
@@ -481,6 +481,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <ComponentsPanel productId={id} unitCode={p.unitCode ?? "UN"} composition={composition} canEdit={canEdit && kitsOn} parentSkus={activeSkus.map((x) => ({ id: x.id, sku: x.sku }))} rows={rows} summary={summary} branchSelected={Boolean(ctx.branchId)} />
               {composition === "composite" && kitsOn && can(s.user, "stock") && (
                 <p className="text-sm"><Link className="text-brand-700 hover:underline" href={`/estoque/montagem?sku=${activeSkus[0]?.id ?? ""}`}>Montar ou desmembrar este produto →</Link></p>
+              )}
+              {composition && (await Promise.all((["combos", "fichaTecnica", "composicaoMultinivel", "simulacaoCustos", "composicaoVariavel"] as const).map((k) => featureOn(s, k)))).some(Boolean) && (
+                <p className="text-sm"><Link className="text-brand-700 hover:underline" href={`${base}/composicao`}>Composição avançada (combo na nota, ficha técnica, estrutura, simulação, variações) →</Link></p>
               )}
             </div>
           );

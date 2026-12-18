@@ -119,6 +119,12 @@ export const SPECIAL_ACTIONS = [
   { key: "fiscal.dfe", label: "Notas recebidas: consultar no provedor e abrir o recebimento pela chave" },
   { key: "fiscal.dfe_manifest", label: "Notas recebidas: manifestar (ciência, confirmação, desconhecimento, operação não realizada)" },
   { key: "fiscal.contingency_monitor", label: "Monitor de contingência da NFC-e: ver as notas pendentes por contingência" },
+  // composição (Etapa 7, grupo 5)
+  { key: "products.combo_fiscal", label: "Combos: escolher como o kit sai na nota fiscal (componentes ou NCM próprio)" },
+  { key: "products.tech_sheet", label: "Ficha técnica: rendimento, tempo e modo de preparo e perda por componente" },
+  { key: "products.structure", label: "Composição multinível: ver a estrutura explodida e a necessidade de insumos" },
+  { key: "products.cost_simulation", label: "Simulação de custos da composição (não grava)" },
+  { key: "products.variable_composition", label: "Composição por variação: trocar a quantidade ou tirar um componente numa variação" },
   // fechamento consolidado do caixa (07.19): todas as sessões do dia/período por filial e forma de pagamento
   { key: "cash.consolidated", label: "Caixa: ver, registrar e revogar o fechamento consolidado do dia/período (todos os caixas por filial e forma de pagamento)" },
   // análises de estoque (10.18/10.25/10.26/10.30) e endereçamento (10.19)

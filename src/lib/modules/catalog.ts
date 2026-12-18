@@ -135,7 +135,7 @@ export const MODULES_CATALOG: ModuleDef[] = [
   {
     key: "produtos.kits", name: "Kits e composição", family: "cadastros", version: V, classification: "optional_function", availability: "available", kinds: [...RETAIL], parent: "cadastros.produtos",
     description: "Componentes do produto, venda de kit com baixa dos componentes e montagem/desmembramento.",
-    surfaces: { routes: ["/estoque/montagem"], features: ["kits"], embedded: ["Produto › aba Componentes"] },
+    surfaces: { routes: ["/estoque/montagem"], features: ["kits", "combos", "fichaTecnica", "composicaoMultinivel", "simulacaoCustos", "composicaoVariavel"], permissions: ["products.combo_fiscal", "products.tech_sheet", "products.structure", "products.cost_simulation", "products.variable_composition"], embedded: ["Produto › aba Componentes", "Produto › Composição avançada"] },
     deactivation: immediate({ obligations: ["Cancelamento e devolução de vendas de kit anteriores continuam estornando os componentes."] }), existing: "exists",
   },
   {

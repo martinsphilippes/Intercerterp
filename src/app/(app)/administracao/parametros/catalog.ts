@@ -410,6 +410,32 @@ export const PARAMS: ParamDef[] = [
     help: "Único para toda a instalação (todas as empresas e filiais): define o dia de cada movimento nos recortes de período, o horário das rotinas e a agenda de backup. Para alterar, o responsável técnico define a variável de ambiente APP_TIMEZONE no servidor (ex.: America/Manaus) e reinicia a aplicação.",
     usedBy: "Relatórios, rotinas e backup (toda a instalação)",
   },
+  // Etapa 7, grupo 5 — composição (tudo nasce desligado; aparece em Produto › Componentes › Composição avançada)
+  {
+    key: "feature.combos", group: "Recursos", label: "Combos na nota fiscal em componentes", type: "bool", scopes: ["company", "branch"], default: false,
+    help: "Ligado, o kit (combo) sai na NF-e e na NFC-e como os seus componentes: cada um com o próprio NCM e o preço do kit rateado entre eles (total igual ao do kit). O estoque baixa cada componente, como já acontece na venda de kit. Para um kit sair como um item com NCM próprio, cadastre o NCM no kit e escolha “NCM próprio” na Composição avançada (permissão “Combos”). Desligado, o kit sai como hoje.",
+    usedBy: "Produtos (kits), Fiscal (NF-e e NFC-e)",
+  },
+  {
+    key: "feature.fichaTecnica", group: "Recursos", label: "Ficha técnica (rendimento, preparo e perda)", type: "bool", scopes: ["company", "branch"], default: false,
+    help: "Ficha técnica do produto com composição: rendimento, tempo e modo de preparo e perda por componente. Ligado, a perda entra na baixa dos insumos na montagem (baixa a mais, arredondada para cima). Desligado, a montagem baixa como hoje.",
+    usedBy: "Produtos (composição), Estoque (montagem)",
+  },
+  {
+    key: "feature.composicaoMultinivel", group: "Recursos", label: "Composição multinível (estrutura explodida)", type: "bool", scopes: ["company", "branch"], default: false,
+    help: "Mostra a estrutura do produto aberta em todos os níveis (compostos dentro de compostos) até a matéria-prima, com a necessidade de insumos e o custo somado. Só consulta. Composição circular é sempre recusada no cadastro.",
+    usedBy: "Produtos (composição)",
+  },
+  {
+    key: "feature.simulacaoCustos", group: "Recursos", label: "Simulação de custos da composição", type: "bool", scopes: ["company", "branch"], default: false,
+    help: "Simula o custo do produto com custos e quantidades hipotéticos dos insumos e sugere o preço pela margem desejada. Não grava nada.",
+    usedBy: "Produtos (composição)",
+  },
+  {
+    key: "feature.composicaoVariavel", group: "Recursos", label: "Composição por variação", type: "bool", scopes: ["company", "branch"], default: false,
+    help: "Permite, numa variação do produto, trocar a quantidade de um componente geral ou tirá-lo daquela variação. Sem ajustes, todas as variações usam os componentes gerais (como hoje).",
+    usedBy: "Produtos (composição), Vendas (baixa dos componentes do kit)",
+  },
 ];
 
 export const PARAM_MAP: Record<string, ParamDef> = Object.fromEntries(PARAMS.map((p) => [p.key, p]));

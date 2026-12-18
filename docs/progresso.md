@@ -754,3 +754,12 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Testes complementares (pedido do titular, PR próprio): `tests/etapa7-grupo4-regras.test.ts`, uma regra principal
   por item (04.15, 04.16, 04.08, 03.03, 03.04, 04.06, 04.07, 04.13), com emissão pelo provedor de simulação. Reforço
   no servidor: rascunho de complementar/ajuste nunca aceita efeitos de estoque/financeiro.
+
+## Etapa 7, grupo 5 — Composição (18/12/2026, catálogo 2.8.7-proposta)
+
+- Tela nova: Produto › Componentes › Composição avançada (`/produtos/[id]/composicao`).
+- 09.09 Combos na nota em componentes (EXT até a emissão real), 15.03 ficha técnica, 15.04 multinível, 15.16
+  simulação de custos e 15.19 composição por variação (OP). Tudo dentro de `produtos.kits`.
+- Recursos novos, todos desligados: `combos`, `fichaTecnica`, `composicaoMultinivel`, `simulacaoCustos`,
+  `composicaoVariavel`. Permissões novas fora da sincronização por tipo de perfil.
+- Regras: regras-assumidas §68. Testes: `tests/etapa7-grupo5.test.ts` (8).
