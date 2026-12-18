@@ -48,6 +48,7 @@
     "fiscal.obligations",
     "admin.backup",
     "admin.roles",
+    "admin.finance_p1_cleanup",
     "modules.maintenance",
     "licenses.maintenance",
     "interos.reconcile"
@@ -161,6 +162,7 @@
         ],
         "routines": [
           "admin.roles",
+          "admin.finance_p1_cleanup",
           "modules.maintenance",
           "licenses.maintenance",
           "interos.reconcile"

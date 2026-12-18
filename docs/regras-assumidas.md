@@ -1446,3 +1446,13 @@ cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/f
   precisa aceitar a chamada do endereço do ERP (CORS).
 - Permissões novas `pdv.counter` e `sales.policies`: perfis criados depois as recebem do modelo; perfis já gravados não
   as recebem sozinhos (`ACTIONS_NOT_SYNCED` em `src/lib/auth/role-sync.ts`) — o administrador marca na tela de perfis.
+
+## 65. Limpeza do Financeiro parte 1 e permissões de plataforma fora do catálogo servido [Regra assumida, 18/12/2026]
+
+- A limpeza só considera a janela 14h33–17h49 UTC de 17/12/2026 (11h33–14h48 em Brasília, com folga de 1 minuto no
+  fim) e só auditorias `role.template_sync`. "Editado por uma pessoa" = qualquer auditoria `role.*` de usuário que
+  não seja o sistema depois da primeira sincronização da janela: esse perfil fica como está.
+- Uso das funções = auditorias de recorrência, empréstimo, orçamento e rateio de títulos desde 11h33; a tesouraria é
+  só consulta e não gera auditoria, por isso não entra na contagem.
+- A lista `permissions` do catálogo servido não traz as permissões de plataforma (`PLATFORM_ACTIONS`); elas continuam
+  no código e só valem na empresa da plataforma.

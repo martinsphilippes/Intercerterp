@@ -684,3 +684,16 @@ as lojas que já usam o PDV continuam exatamente como antes até alguém ligar.
   contas a pagar", quantos usuários usam o perfil e quando a auditoria registrou a gravação. Nada é alterado.
 - Catálogo 2.8.2 → 2.8.3-proposta: só a permissão nova; nenhum item com situação mudada.
 - Testes: `tests/conferencia-permissoes.test.ts`.
+
+## Limpeza autorizada do Financeiro parte 1 e catálogo 2.8.4-proposta (18/12/2026)
+
+- Autorização do titular (17/12): rotina `admin.finance_p1_cleanup` (`src/domain/maintenance/finance-p1-cleanup.ts`)
+  retira as 5 permissões do Financeiro parte 1 só dos perfis que as receberam pela sincronização automática
+  (`role.template_sync`) entre 11h33 e 14h48 de 17/12 e que não têm "Autorizar contas a pagar". Não mexe em perfil
+  editado por uma pessoa depois da sincronização nem em permissão dada à mão. Cada retirada vai para a auditoria
+  (`role.finance_p1_cleanup`, antes e depois). Roda uma vez por empresa (marca `maintenance.financeP1Cleanup`); rodar
+  de novo não retira nada. O registro do servidor recebe só contagens (`[finance_p1_cleanup]`: perfis, usuários e uso
+  das 5 funções desde 11h33 por tipo de ação), sem nomes.
+- Catálogo 2.8.3 → 2.8.4-proposta: as 4 permissões de plataforma saem da lista servida ao INTEROS; 09.07 fica OP
+  como o 46.08 (é alias dele); a rotina entra no módulo de administração da plataforma.
+- Testes: `tests/limpeza-financeiro.test.ts`.

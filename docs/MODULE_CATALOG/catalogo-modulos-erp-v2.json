@@ -1,7 +1,7 @@
 {
   "catalog": "catalogo-modulos-erp-v2",
-  "catalogVersion": "2.8.3-proposta",
-  "status": "Proposta 2.8.3 (17/12/2026, conferência de permissões): permissão nova de plataforma platform.permission_audit (tela só de leitura /administracao/conferencia-permissoes). Nenhum item com situação mudada; nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.2 (17/12/2026, etapa 7 grupo 2 — PDV): viram OP 47.05 venda por grade, 14.04 balcão (pré-venda sem caixa), 06.23 políticas comerciais, 13.07 confirmação de pedido pelo WhatsApp, 13.09 envio da nota por link (DANFE e XML) e 23.16 monitoramento de equipamentos; 23.01 impressora térmica vira EXT (recibo pelo conector pronto, depende do teste com a impressora); 07.24 continua PARC (falta SDK de maquininha). Tudo atrás de recurso desligado ou opção do terminal. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.1 (17/12/2026, etapa 7 grupo 1 — produtos e recebimento): viram OP 09.21 código de barras da embalagem (PDV, sem internet e consulta de preços), 15.13 conversão de unidade na entrada pela nota com aviso, 46.08 compra fechada e venda fracionada, 09.19 características, 09.20 dimensões, 09.23 ciclo de vida, 03.15 conferência fiscal da nota (NCM, CEST, origem) e 41.02 mapa de endereços; 09.07 vira alias do 46.08 (mesmo recurso). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
+  "catalogVersion": "2.8.4-proposta",
+  "status": "Proposta 2.8.4 (18/12/2026, ajustes pedidos pelo INTEROS): as 4 permissões de plataforma (network.manage, certification.operate, homologacao.pilot, platform.permission_audit) saem da lista de permissões servida (não valem para empresa cliente); 09.07 fica OP como o 46.08, do qual é alias; rotina de manutenção admin.finance_p1_cleanup (limpeza autorizada, uma vez por empresa). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.3 (17/12/2026, conferência de permissões): permissão nova de plataforma platform.permission_audit (tela só de leitura /administracao/conferencia-permissoes). Nenhum item com situação mudada; nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.2 (17/12/2026, etapa 7 grupo 2 — PDV): viram OP 47.05 venda por grade, 14.04 balcão (pré-venda sem caixa), 06.23 políticas comerciais, 13.07 confirmação de pedido pelo WhatsApp, 13.09 envio da nota por link (DANFE e XML) e 23.16 monitoramento de equipamentos; 23.01 impressora térmica vira EXT (recibo pelo conector pronto, depende do teste com a impressora); 07.24 continua PARC (falta SDK de maquininha). Tudo atrás de recurso desligado ou opção do terminal. Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.1 (17/12/2026, etapa 7 grupo 1 — produtos e recebimento): viram OP 09.21 código de barras da embalagem (PDV, sem internet e consulta de preços), 15.13 conversão de unidade na entrada pela nota com aviso, 46.08 compra fechada e venda fracionada, 09.19 características, 09.20 dimensões, 09.23 ciclo de vida, 03.15 conferência fiscal da nota (NCM, CEST, origem) e 41.02 mapa de endereços; 09.07 vira alias do 46.08 (mesmo recurso). Nenhuma unidade nova, removida ou com regra de venda mudada. Antes: proposta 2.8.0 (17/12/2026, aprovada na etapa 4): 11.01 Catálogo público vira unidade própria, vendável e de varejo (exige 01.04; inclui 11.03 a 11.07 e 11.12, com 11.07 compartilhar e 11.12 pedido pelo WhatsApp agora OP; entra na área comercio_digital); 12.01 Loja virtual passa a exigir 11.01 (quem já tem a 12.01 continua com a vitrine, sem ação); 12.14 sai do 04.01 para o 12.01; 20.01, 20.02, 20.10, 20.18 e 21.22 saem do 01.02 para o 20.03; 15.02, 39.01, 23.07, 36.03, 41.01, 15.08, 15.10, 16.15, 16.16, 16.18, 14.29, 46.07, 46.09 e 14.20 ficam sem unidade; 18.36 vira OP; rotas e permissões do 18.03 e do 18.18 ficam oficiais. Nenhum item removido. Antes: propostas 2.2.0 a 2.6.0 (15/12/2026): unidades novas, não vendáveis até o teste real (2.6.0: tela “Teste real” na administração, sem liberar unidade) — 46.11 Consulta de preços em loja; 07.18 PDV sem internet e sincronização; 04.05 MDF-e de carga própria; 04.04 CT-e (exige 04.05); 04.27 Geração de CIOT (adicional, exige 04.05). Base validada pelo titular em 11/12/2026 (2.0.0: 67 de 67 unidades)",
   "product": {
     "code": "ERP",
     "name": "ERP Intercert",
@@ -37,8 +37,8 @@
     "modules": 53,
     "submodules": 1020,
     "resources": 0,
-    "operational": 348,
-    "partial": 192,
+    "operational": 349,
+    "partial": 191,
     "external": 41,
     "future": 439,
     "commercialUnits": 73,
@@ -696,18 +696,6 @@
       ]
     },
     {
-      "key": "certification.operate",
-      "label": "Operar a certificação digital (equipe de certificação Intercert)",
-      "classification": "PERMISSAO",
-      "units": []
-    },
-    {
-      "key": "network.manage",
-      "label": "Gerir toda a rede de certificação (plataforma Intercert: criar, mover, suspender e encerrar parceiros)",
-      "classification": "PERMISSAO",
-      "units": []
-    },
-    {
       "key": "network.children",
       "label": "Cadastrar parceiros abaixo do próprio nó da rede de certificação",
       "classification": "PERMISSAO",
@@ -1000,18 +988,6 @@
     {
       "key": "homologacao.view",
       "label": "Teste real: ver o que falta para homologar as entregas novas",
-      "classification": "PERMISSAO",
-      "units": []
-    },
-    {
-      "key": "homologacao.pilot",
-      "label": "Modo piloto: ligar unidades ainda não vendáveis numa empresa só para o teste real (plataforma)",
-      "classification": "PERMISSAO",
-      "units": []
-    },
-    {
-      "key": "platform.permission_audit",
-      "label": "Conferência de permissões sem equivalência, em todas as empresas (plataforma, só leitura)",
       "classification": "PERMISSAO",
       "units": []
     }
@@ -9273,9 +9249,9 @@
       "description": "Produtos fracionados",
       "parent": "09",
       "origin": "taxonomia",
-      "devStatus": "PARC",
-      "devStatusLabel": "Implementado parcialmente",
-      "availability": "indisponivel",
+      "devStatus": "OP",
+      "devStatusLabel": "Implementado e operacional",
+      "availability": "disponivel",
       "commercialClass": "MODULO_COMERCIAL",
       "technicalClass": "commercial",
       "aliasOf": "46.08",
@@ -9295,10 +9271,11 @@
       "apis": [],
       "permissions": [],
       "evidence": [
-        "src/lib/db/schema.ts:216",
-        "src/app/(app)/produtos/cadastros/aux-forms.tsx:62"
+        "src/domain/packaging.ts:71",
+        "src/domain/receipts.ts:287",
+        "src/domain/sku-lookup.ts:27"
       ],
-      "notes": "Qtd em milésimos; casas decimais não validadas na venda · Vender fracionado o que se compra fechado: mesma embalagem/conversão do 46.08 (uma implementação só)",
+      "notes": "Alias do 46.08: compra fechada e venda fracionada pela embalagem (qtd em milésimos) · Vender fracionado o que se compra fechado: mesma embalagem/conversão do 46.08 (uma implementação só)",
       "version": "2.0.0",
       "createdAt": "2026-11-26",
       "updatedAt": "2026-11-26"

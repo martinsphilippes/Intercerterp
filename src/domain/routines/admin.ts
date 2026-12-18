@@ -11,3 +11,6 @@ registerRoutine("admin.backup", (store, companyId) => scheduleDailyBackup(store,
 
 /** admin.roles: perfis de sistema recebem as operações novas dos modelos padrão (idempotente, auditado). */
 registerRoutine("admin.roles", (store, companyId) => syncSystemRoles(store, companyId));
+
+/** admin.finance_p1_cleanup: limpeza única autorizada pelo titular em 18/12/2026 (ver domain/maintenance/finance-p1-cleanup). */
+registerRoutine("admin.finance_p1_cleanup", async (store, companyId) => (await import("../maintenance/finance-p1-cleanup")).runFinanceP1Cleanup(store, companyId));

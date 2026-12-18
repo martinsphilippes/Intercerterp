@@ -5,7 +5,7 @@
 09.04	OP	src/domain/products.ts:212; src/app/(app)/produtos/variants-editor.tsx:55	SKU por combinação de eixos, saldo próprio [cadastros.produtos]
 09.05	OP	src/lib/db/schema.ts:255; src/app/(app)/produtos/variants-editor.tsx:103	Código de barras por variação [cadastros.produtos]
 09.06	OP	src/domain/scale-barcode.ts:14; src/app/(app)/produtos/balanca/page.tsx	EAN prefixo 2, PLU, carga [produtos.balanca]
-09.07	PARC	src/lib/db/schema.ts:216; src/app/(app)/produtos/cadastros/aux-forms.tsx:62	Qtd em milésimos; casas decimais não validadas na venda [cadastros.produtos]
+09.07	OP	src/domain/packaging.ts:71; src/domain/receipts.ts:287; src/domain/sku-lookup.ts:27	Alias do 46.08: compra fechada e venda fracionada pela embalagem (qtd em milésimos) [cadastros.produtos]
 09.08	OP	src/domain/product-components.ts:150; src/domain/product-components.ts:217	Kit baixa componentes [produtos.kits]
 09.09	PARC	src/domain/seed/modules/kits.ts:13; src/domain/promotions.ts:104	Combo só como kit ou leve-pague [produtos.kits]
 09.10	OP	src/domain/product-components.ts:346; src/app/(app)/estoque/montagem/page.tsx	Composto com montagem/desmembramento [produtos.kits]
