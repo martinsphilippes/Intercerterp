@@ -16,7 +16,7 @@ import { bestLevel, modulesForRoutine } from "@/lib/modules/surfaces";
 type Routine = (store: Store, companyId: string) => Promise<unknown>;
 const routines = new Map<string, Routine>();
 /** Rotinas da plataforma: rodam também com a empresa suspensa (não operam o negócio do cliente). */
-export const PLATFORM_ROUTINES = new Set(["licenses.maintenance", "interos.reconcile", "modules.maintenance"]);
+export const PLATFORM_ROUTINES = new Set(["licenses.maintenance", "interos.reconcile", "modules.maintenance", "admin.finance_p1_cleanup"]);
 
 export function registerRoutine(key: string, fn: Routine) {
   routines.set(key, fn);
