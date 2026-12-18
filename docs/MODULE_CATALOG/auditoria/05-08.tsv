@@ -38,7 +38,7 @@
 06.19	PARC	src/domain/fiscal/tax-complete-codes.ts:175	Só natureza fiscal 5917 [fiscal.tributacao_avancada]
 06.20	NAO	-	Sem venda sob encomenda
 06.21	PARC	src/domain/sellers.ts:100; src/app/(app)/vendas/vendedores/page.tsx:136	Representante sem acesso com comissão [vendas.comissoes]
-06.22	PARC	src/lib/db/schema.ts:189; src/app/(app)/clientes/queries.ts:14	Vendedor responsável no cliente [cadastros.clientes]
+06.22	OP	src/domain/customer-wallet.ts:33; src/app/(app)/clientes/carteira/page.tsx:18	Carteira por vendedor (sem comprar, em aberto, em atraso) e transferência com motivo e auditoria; recurso carteiraClientes [cadastros.clientes]
 06.23	OP	src/domain/commercial-policies.ts; src/domain/sales.ts:325; src/app/(app)/vendas/politicas/page.tsx	Cadastro de políticas (desconto máximo, formas de pagamento, pedido mínimo) vinculadas ao cliente e conferidas na venda [vendas.pdv]
 06.24	NAO	-	Sem pedido recorrente
 06.25	PARC	src/lib/db/schema.ts:1321; src/app/(app)/comercio-digital/pedidos/page.tsx:75	Central só da loja virtual [ecommerce.loja]

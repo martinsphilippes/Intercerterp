@@ -254,6 +254,8 @@ export const COLLECTIONS: CollectionDef[] = [
       category: s(60), statusReason: s(300),
       // transportadora (CAD-03): fornecedor marcado como transportador aparece no passo Transporte da NF-e
       isCarrier: bool, rntrc: s(20),
+      // cadastro de transportadoras (01.10): veículos [{ plate, uf, kind }]
+      carrierVehicles: json,
     },
     indexes: [k("i_company", "companyId"), u("u_doc", "companyId", "doc")],
   },
@@ -704,6 +706,27 @@ export const COLLECTIONS: CollectionDef[] = [
     label: "Links de documento fiscal",
     fields: { ...ctx, fiscalDocumentId: id(true), saleId: id(), tokenHash: s(80, true), expiresAt: dt, revokedAt: dt, revokedBy: id(), views: int, lastViewAt: dt },
     indexes: [u("u_token", "tokenHash"), k("i_doc", "fiscalDocumentId")],
+  },
+  {
+    // consentimentos do cliente (24.22): aceite/recusa por finalidade e canal; vale o mais recente; nada é apagado
+    id: "customer_consents",
+    label: "Consentimentos de clientes",
+    fields: { ...ctx, customerId: id(true), purpose: s(30, true), channel: s(20, true), granted: bool, source: s(30), note: s(300), at: dt, userId: id() },
+    indexes: [k("i_customer", "companyId", "customerId")],
+  },
+  {
+    // régua de cobrança (38.01): uma por empresa (id determinístico)
+    id: "collection_rules",
+    label: "Régua de cobrança",
+    fields: { ...ctx, active: bool, steps: json, consentMode: s(20), emailSubject: s(150), emailMessage: s(1000), updatedBy: id() },
+    indexes: [k("i_company", "companyId")],
+  },
+  {
+    // passos executados da régua (38.01): um por parcela × passo × canal (id determinístico = não repete)
+    id: "collection_events",
+    label: "Régua de cobrança — envios",
+    fields: { ...ctx, installmentId: id(true), titleId: id(), customerId: id(), step: int, channel: s(20), status: s(20), message: s(200), at: dt, refDate: date },
+    indexes: [k("i_company_at", "companyId", "at"), k("i_installment", "installmentId")],
   },
   {
     id: "fin_categories",

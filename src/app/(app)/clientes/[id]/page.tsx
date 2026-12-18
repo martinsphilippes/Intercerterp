@@ -29,6 +29,8 @@ import { WhatsAppCollectButton } from "../../financeiro/_components/whatsapp-col
 import { CustomerPolicyForm } from "../../vendas/politicas/policy-form";
 import { describePolicy } from "@/domain/commercial-policies";
 import { canDo } from "@/lib/permissions";
+import { ConsentForm } from "./consent-card";
+import { CONSENT_CHANNELS, CONSENT_PURPOSES, CONSENT_SOURCES, consentHistory, consentState } from "@/domain/consents";
 import { LOYALTY_MOVE_LABEL, loyaltyBalance, loyaltyEnabled, loyaltyStatement } from "@/domain/loyalty";
 
 export const metadata = { title: "Cliente" };
@@ -58,6 +60,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const policyList = policiesOn ? (await listAll(s.ctx.store, "commercial_policies", { filters: [["eq", "companyId", s.ctx.companyId]], orderBy: [{ field: "name" }] })) : [];
   const currentPolicy = c.policyId ? policyList.find((p) => p.id === c.policyId) : undefined;
   const canPolicy = policiesOn && can(s.user, "customers", "edit") && canDo(s.user, "sales.policies");
+  // consentimentos (24.22): só com o recurso ligado
+  const consentsOn = await isFeatureOn(s.ctx.store, s.ctx.companyId, s.ctx.branchId, "consentimentos", false);
+  const consents = consentsOn && tab === "resumo" ? await consentHistory(s.ctx.store, s.ctx.companyId, id) : [];
+  const canConsent = consentsOn && can(s.user, "customers", "edit") && canDo(s.user, "customers.consent");
   const titles = waContext ? new Map((await listAll(s.ctx.store, "titles", { filters: [["eq", "id", [...new Set(openInsts.map((i) => i.titleId))]]] })).map((x) => [x.id, x])) : new Map();
   return (
     <>
@@ -160,6 +166,34 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 {currentPolicy ? <><span className="font-medium text-ink">{currentPolicy.name}</span>{currentPolicy.active === false ? " (inativa — não vale)" : ""}: {describePolicy(currentPolicy)}</> : "Sem política: vende como sempre."}
               </p>
               {canPolicy && <CustomerPolicyForm customerId={c.id} current={c.policyId ?? null} policies={policyList.filter((p) => p.active !== false).map((p) => ({ value: p.id, label: p.name }))} />}
+            </Card>
+          )}
+          {consentsOn && (
+            <Card title="Consentimentos (LGPD)">
+              <table className="table-base mb-3 w-full text-sm">
+                <thead><tr><th>Finalidade</th><th>Canal</th><th>Situação</th><th>Desde</th></tr></thead>
+                <tbody>
+                  {consentState(consents).map((st) => (
+                    <tr key={`${st.purpose}:${st.channel}`}>
+                      <td>{CONSENT_PURPOSES.find((p) => p.value === st.purpose)?.label}</td>
+                      <td>{CONSENT_CHANNELS.find((p) => p.value === st.channel)?.label}</td>
+                      <td>{st.granted === null ? <span className="text-slate-500">Não registrado</span> : <Badge tone={st.granted ? "good" : "bad"}>{st.granted ? "Aceitou" : "Recusou"}</Badge>}</td>
+                      <td>{st.at ? formatDateTime(st.at) : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {consents.length > 0 && (
+                <details className="mb-3 text-xs text-slate-600">
+                  <summary className="cursor-pointer">Histórico ({consents.length})</summary>
+                  <ul className="mt-2 space-y-1">
+                    {consents.map((h) => (
+                      <li key={h.id}>{formatDateTime(h.at)} — {h.granted ? "aceite" : "recusa"}: {CONSENT_PURPOSES.find((p) => p.value === h.purpose)?.label} por {CONSENT_CHANNELS.find((p) => p.value === h.channel)?.label} ({CONSENT_SOURCES.find((p) => p.value === h.source)?.label ?? h.source}) por {users.get(h.userId) ?? "—"}{h.note ? ` — ${h.note}` : ""}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {canConsent && <ConsentForm customerId={c.id} purposes={[...CONSENT_PURPOSES]} channels={[...CONSENT_CHANNELS]} sources={[...CONSENT_SOURCES]} />}
             </Card>
           )}
         </div>

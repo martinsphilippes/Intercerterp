@@ -104,7 +104,7 @@
 24.19	NAO	-	Sem dispositivos confiáveis
 24.20	OP	src/domain/backup.ts:168	Backup, verificação e restauração plataforma.backup
 24.21	PARC	src/domain/ecommerce/store.ts:237	Texto de privacidade; sem direitos do titular ecommerce.loja
-24.22	PARC	src/lib/db/schema.ts:189	Opt-in de promoções cadastros.clientes
+24.22	OP	src/domain/consents.ts:79; src/app/(app)/clientes/[id]/page.tsx:64	Aceite/recusa por finalidade e canal com origem e histórico; régua de cobrança respeita; recurso consentimentos [cadastros.clientes]
 24.23	OP	src/domain/integrations.ts:9	Credenciais por referência; segredos cifrados plataforma.administracao
 24.24	OP	src/domain/notifications.ts:177	Silenciar tipos por usuário plataforma.painel
 24.25	PARC	src/domain/accounting/link.ts:36	Acesso externo só do escritório e do Interos integracao.contabilidade

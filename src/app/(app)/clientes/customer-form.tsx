@@ -12,10 +12,11 @@ import { useToast } from "@/components/ui/toast";
 import Link from "@/components/ui/link";
 import { saveCustomerAction, checkDocAction } from "./actions";
 import type { Address } from "@/domain/customers";
+import { CepButton } from "@/components/cep-button";
 
 type Opt = { value: string; label: string };
 
-export function CustomerForm({ customer, sellers, priceTables, terms, canGrantCredit = false }: { customer?: Record<string, any> | null; sellers: Opt[]; priceTables: Opt[]; terms: Opt[]; canGrantCredit?: boolean }) {
+export function CustomerForm({ customer, sellers, priceTables, terms, canGrantCredit = false, cepLookup = false }: { customer?: Record<string, any> | null; sellers: Opt[]; priceTables: Opt[]; terms: Opt[]; canGrantCredit?: boolean; cepLookup?: boolean }) {
   const c = customer ?? {};
   const [personType, setPersonType] = useState<"PF" | "PJ">(c.personType ?? "PF");
   const [addresses, setAddresses] = useState<Address[]>(c.addresses?.length ? c.addresses : [{ type: "principal" }]);
@@ -191,7 +192,7 @@ export function CustomerForm({ customer, sellers, priceTables, terms, canGrantCr
                     )}
                   </div>
                   <FormGrid cols={6}>
-                    <Field label="CEP"><Input value={a.zip ?? ""} onChange={(e) => setAddr(i, { zip: e.target.value })} inputMode="numeric" /></Field>
+                    <Field label="CEP"><Input value={a.zip ?? ""} onChange={(e) => setAddr(i, { zip: e.target.value })} inputMode="numeric" />{cepLookup && <CepButton zip={a.zip} onFound={(r) => setAddr(i, { zip: r.zip, ...(r.street ? { street: r.street } : {}), ...(r.district ? { district: r.district } : {}), ...(r.cityName ? { cityName: r.cityName } : {}), ...(r.cityCode ? { cityCode: r.cityCode } : {}), ...(r.uf ? { uf: r.uf } : {}) })} />}</Field>
                     <Field label="Logradouro" className="sm:col-span-2 lg:col-span-3"><Input value={a.street ?? ""} onChange={(e) => setAddr(i, { street: e.target.value })} /></Field>
                     <Field label="Número"><Input value={a.number ?? ""} onChange={(e) => setAddr(i, { number: e.target.value })} /></Field>
                     <Field label="Complemento"><Input value={a.complement ?? ""} onChange={(e) => setAddr(i, { complement: e.target.value })} /></Field>

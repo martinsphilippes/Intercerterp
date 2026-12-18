@@ -902,8 +902,17 @@
         "exports": [
           "customers"
         ],
+        "features": [
+          "cadastroContatos",
+          "buscaCep",
+          "carteiraClientes",
+          "consentimentos"
+        ],
         "permissions": [
-          "customer.credit_limit"
+          "customer.credit_limit",
+          "contacts.manage",
+          "customers.wallet",
+          "customers.consent"
         ]
       },
       "deactivation": {
@@ -1002,6 +1011,12 @@
         ],
         "exports": [
           "suppliers"
+        ],
+        "features": [
+          "cadastroTransportadoras"
+        ],
+        "permissions": [
+          "carriers.manage"
         ]
       },
       "deactivation": {
@@ -2618,11 +2633,18 @@
           "fin-receivables"
         ],
         "routines": [
-          "finance.due"
+          "finance.due",
+          "finance.collection_rule"
+        ],
+        "features": [
+          "alteracaoVencimento",
+          "reguaCobranca"
         ],
         "permissions": [
           "finance.settle",
-          "finance.reverse"
+          "finance.reverse",
+          "finance.due_change",
+          "finance.collection_rule"
         ]
       },
       "deactivation": {
@@ -5120,6 +5142,54 @@
       "classification": "permission",
       "governedBy": [
         "vendas.pdv"
+      ]
+    },
+    {
+      "key": "contacts.manage",
+      "label": "Contatos: incluir, alterar e remover contatos de clientes e fornecedores na tela de contatos",
+      "classification": "permission",
+      "governedBy": [
+        "cadastros.clientes"
+      ]
+    },
+    {
+      "key": "customers.wallet",
+      "label": "Carteira de clientes: transferir clientes entre vendedores",
+      "classification": "permission",
+      "governedBy": [
+        "cadastros.clientes"
+      ]
+    },
+    {
+      "key": "customers.consent",
+      "label": "Consentimentos: registrar aceite ou recusa de mensagens do cliente (LGPD)",
+      "classification": "permission",
+      "governedBy": [
+        "cadastros.clientes"
+      ]
+    },
+    {
+      "key": "carriers.manage",
+      "label": "Transportadoras: marcar fornecedor como transportadora, RNTRC e veículos",
+      "classification": "permission",
+      "governedBy": [
+        "cadastros.fornecedores"
+      ]
+    },
+    {
+      "key": "finance.due_change",
+      "label": "Contas a receber: prorrogar o vencimento de todas as parcelas do título e avisar o cliente",
+      "classification": "permission",
+      "governedBy": [
+        "financeiro.contas_receber"
+      ]
+    },
+    {
+      "key": "finance.collection_rule",
+      "label": "Régua de cobrança: configurar, ligar e desligar os lembretes automáticos",
+      "classification": "permission",
+      "governedBy": [
+        "financeiro.contas_receber"
       ]
     },
     {

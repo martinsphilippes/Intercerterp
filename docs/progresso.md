@@ -697,3 +697,28 @@ as lojas que já usam o PDV continuam exatamente como antes até alguém ligar.
 - Catálogo 2.8.3 → 2.8.4-proposta: as 4 permissões de plataforma saem da lista servida ao INTEROS; 09.07 fica OP
   como o 46.08 (é alias dele); a rotina entra no módulo de administração da plataforma.
 - Testes: `tests/limpeza-financeiro.test.ts`.
+
+## Etapa 7, grupo 3 — clientes, fornecedores e contas a receber, catálogo 2.8.5-proposta (18/12/2026)
+
+Tudo atrás de recurso desligado (Administração › Parâmetros › Recursos); sem ligar, nada muda. Cada ação nova tem
+permissão própria (fora da sincronização automática de perfis já gravados) e auditoria.
+
+- 01.17 Contatos: Clientes › Contatos (`feature.cadastroContatos`, permissão `contacts.manage`). Lista única de contatos
+  de clientes e fornecedores, gravando na mesma lista do cadastro; "contato de cobrança".
+- 01.18 Endereços: botão "Buscar" no CEP do cadastro de cliente e fornecedor (`feature.buscaCep`; consulta ViaCEP
+  pelo navegador, só o CEP é enviado).
+- 06.22 Carteira: Clientes › Carteira (`feature.carteiraClientes`, permissão `customers.wallet`). Resumo por vendedor
+  e transferência com motivo.
+- 24.22 Consentimentos: card na ficha do cliente (`feature.consentimentos`, permissão `customers.consent`). Aceite ou
+  recusa por finalidade e canal, origem e histórico (tabela `customer_consents`).
+- 01.10 Transportadoras: Fornecedores › Transportadoras (`feature.cadastroTransportadoras`, permissão
+  `carriers.manage`). RNTRC e veículos (`suppliers.carrierVehicles`).
+- 19.15 Alteração de vencimento: no título a receber, "Prorrogar vencimento" (`feature.alteracaoVencimento`,
+  permissão `finance.due_change`). Muda todas as parcelas em aberto, com motivo, histórico e aviso por e-mail só com
+  consentimento.
+- 38.01 Régua de cobrança: Financeiro › Contas a receber › Régua (`feature.reguaCobranca`, permissão
+  `finance.collection_rule`, rotina `finance.collection_rule`).
+  - Canais sem custo: e-mail (só com consentimento) e aviso na tela.
+  - WhatsApp só com o 18.41, como lista para envio manual; o envio automático fica EXT (provedor).
+  - Nada sai sem ligar o recurso e a régua.
+- Testes: `tests/etapa7-grupo3.test.ts`.

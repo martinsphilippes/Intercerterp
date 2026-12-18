@@ -1456,3 +1456,22 @@ cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/f
   só consulta e não gera auditoria, por isso não entra na contagem.
 - A lista `permissions` do catálogo servido não traz as permissões de plataforma (`PLATFORM_ACTIONS`); elas continuam
   no código e só valem na empresa da plataforma.
+
+## 66. Contatos, carteira, consentimentos, transportadoras, prorrogação e régua de cobrança [Regra assumida, 18/12/2026]
+
+- Contatos: o cargo continua texto livre (como no cadastro). A remoção confere o nome do contato para não apagar outro
+  se a lista mudou. O e-mail de cobrança é o do contato marcado como cobrança; sem ele, o e-mail do cliente.
+- Consentimento: vale o registro mais recente de cada finalidade × canal; nada é apagado. A finalidade "promoções"
+  mantém em dia os campos antigos `acceptsPromotions`/`promoChannels`.
+- Carteira: "sem comprar" = sem venda concluída nos últimos 90 dias. Transferir não muda vendas já feitas.
+- Transportadora: RNTRC com 8 ou 9 dígitos; placa no padrão antigo ou Mercosul; até 50 veículos. Desmarcar não apaga
+  o fornecedor.
+- Prorrogação: desloca todas as parcelas em aberto pelo mesmo número de dias (por dias, ou pela nova data da 1ª
+  parcela), até 365 dias. Usa a mesma alteração de parcela de antes (motivo e auditoria por parcela). O boleto já
+  registrado no banco não muda (é o 19.16).
+- Régua:
+  - passos de 30 dias antes a 120 dias depois do vencimento, no máximo 8;
+  - um envio por parcela × passo × canal; se a rotina falhar, o passo ainda sai nos 3 dias seguintes;
+  - e-mail: modo padrão "só para quem aceitou"; a empresa pode escolher "todos, menos quem recusou";
+  - sem canal de e-mail configurado, o envio fica como "falhou" e nunca é presumido;
+  - WhatsApp: a régua só separa a lista ("Enviar pelo WhatsApp").

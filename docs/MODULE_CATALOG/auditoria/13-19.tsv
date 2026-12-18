@@ -188,7 +188,7 @@
 19.12	NAO	-	Pagamento só por baixa manual
 19.13	PARC	src/domain/bank/cnab400.ts:43	Só layout de retorno 400 Bradesco; sem API financeiro.conciliacao
 19.14	PARC	src/domain/bank/cnab240.ts:4	FEBRABAN 240 e Itaú 400; só retorno financeiro.conciliacao
-19.15	PARC	src/domain/finance.ts:929	Vencimento alterado só localmente financeiro.contas_receber
+19.15	OP	src/domain/due-change.ts:50; src/domain/finance.ts:929	Prorrogação de todas as parcelas em aberto com motivo, histórico e aviso por e-mail com consentimento; instrução ao banco é o 19.16; recurso alteracaoVencimento financeiro.contas_receber
 19.16	NAO	-	Inexistente
 19.17	NAO	-	Inexistente
 19.18	NAO	src/domain/bank/cnab400.ts:20	Só rótulos de ocorrência

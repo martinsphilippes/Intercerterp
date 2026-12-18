@@ -79,6 +79,14 @@ export const FEATURE_DEFAULTS: Record<string, boolean> = {
   politicasComerciais: false,
   confirmacaoPedido: false,
   envioDocumentos: false,
+  /** etapa 7, grupo 3 (clientes, fornecedores e contas a receber): só aparecem quando a empresa liga */
+  cadastroContatos: false,
+  buscaCep: false,
+  carteiraClientes: false,
+  consentimentos: false,
+  cadastroTransportadoras: false,
+  alteracaoVencimento: false,
+  reguaCobranca: false,
 };
 
 /**

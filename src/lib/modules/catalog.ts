@@ -141,7 +141,7 @@ export const MODULES_CATALOG: ModuleDef[] = [
   {
     key: "cadastros.clientes", name: "Gestão de clientes", family: "cadastros", version: V, classification: "commercial", availability: "available", kinds: [...RETAIL],
     description: "Cadastro de clientes (identidade única por CPF/CNPJ), ficha, limite de crédito e histórico.",
-    surfaces: { routes: ["/clientes"], exports: ["customers"], permissions: ["customer.credit_limit"] },
+    surfaces: { routes: ["/clientes"], exports: ["customers"], features: ["cadastroContatos", "buscaCep", "carteiraClientes", "consentimentos"], permissions: ["customer.credit_limit", "contacts.manage", "customers.wallet", "customers.consent"] },
     deactivation: immediate({ obligations: ["Clientes continuam identificáveis no PDV, na loja e nas notas (identidade compartilhada)."] }), existing: "exists",
   },
   {
@@ -154,7 +154,7 @@ export const MODULES_CATALOG: ModuleDef[] = [
   {
     key: "cadastros.fornecedores", name: "Fornecedores", family: "cadastros", version: V, classification: "commercial", availability: "available", kinds: [...RETAIL],
     description: "Cadastro de fornecedores, contatos e condições.",
-    surfaces: { routes: ["/fornecedores"], exports: ["suppliers"] }, deactivation: immediate(), existing: "exists",
+    surfaces: { routes: ["/fornecedores"], exports: ["suppliers"], features: ["cadastroTransportadoras"], permissions: ["carriers.manage"] }, deactivation: immediate(), existing: "exists",
   },
 
   // ═══════════════════════════════ VENDAS E CAIXA ═══════════════════════════════
@@ -412,7 +412,7 @@ export const MODULES_CATALOG: ModuleDef[] = [
     key: "financeiro.contas_receber", name: "Contas a receber", family: "financeiro", version: V, classification: "commercial", availability: "available", kinds: [...ALL],
     description: "Títulos a receber, parcelas, baixa, estorno, renegociação, recibo e aviso de vencimento.",
     components: ["tec.financeiro"],
-    surfaces: { routes: ["/financeiro/receber"], exports: ["fin-receivables"], routines: ["finance.due"], permissions: ["finance.settle", "finance.reverse"] },
+    surfaces: { routes: ["/financeiro/receber"], exports: ["fin-receivables"], routines: ["finance.due", "finance.collection_rule"], features: ["alteracaoVencimento", "reguaCobranca"], permissions: ["finance.settle", "finance.reverse", "finance.due_change", "finance.collection_rule"] },
     deactivation: { mode: "drain", afterOff: "read_history", drainDays: 365, blockers: ["finance.open_receivables"], drainActions: ["settleAction", "reverseSettlementAction", "settleBatchAction", "previewBatchSettleAction", "cancelTitleAction", "sendNoticeAction", "uploadAttachmentAction"], obligations: ["Títulos em aberto continuam podendo ser baixados (recebimento é direito da empresa e obrigação do cliente); nenhum título novo é lançado manualmente."] },
     existing: "exists",
   },

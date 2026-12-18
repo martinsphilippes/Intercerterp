@@ -52,6 +52,9 @@ export async function notifyFinanceDue(store: Store, companyId: string, ref = to
 
 registerRoutine("finance.due", (store, companyId) => notifyFinanceDue(store, companyId));
 
+/** Régua de cobrança (38.01): nada acontece sem o recurso e a régua ligados; só contagens no retorno. */
+registerRoutine("finance.collection_rule", async (store, companyId) => (await import("../collection-rule")).runCollectionRule(store, companyId));
+
 /**
  * Clientes que ENTRARAM em inadimplência (VEN-07): uma ocorrência `delinquent:<cliente>` por cliente enquanto ele
  * atender aos critérios da política da empresa (tolerância e valor mínimo); resolvida quando deixa de atender.
