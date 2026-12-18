@@ -14,3 +14,6 @@ registerRoutine("admin.roles", (store, companyId) => syncSystemRoles(store, comp
 
 /** admin.finance_p1_cleanup: limpeza única autorizada pelo titular em 18/12/2026 (ver domain/maintenance/finance-p1-cleanup). */
 registerRoutine("admin.finance_p1_cleanup", async (store, companyId) => (await import("../maintenance/finance-p1-cleanup")).runFinanceP1Cleanup(store, companyId));
+
+/** Empresa da plataforma e contagem de empresas (autorização do titular, 18/12/2026): uma única vez no sistema. */
+registerRoutine("admin.platform_setup", async (store, companyId) => (await import("../maintenance/platform-setup")).runPlatformSetup(store, companyId));

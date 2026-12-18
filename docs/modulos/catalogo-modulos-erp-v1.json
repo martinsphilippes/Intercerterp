@@ -49,6 +49,7 @@
     "admin.backup",
     "admin.roles",
     "admin.finance_p1_cleanup",
+    "admin.platform_setup",
     "modules.maintenance",
     "licenses.maintenance",
     "interos.reconcile"
@@ -163,6 +164,7 @@
         "routines": [
           "admin.roles",
           "admin.finance_p1_cleanup",
+          "admin.platform_setup",
           "modules.maintenance",
           "licenses.maintenance",
           "interos.reconcile"

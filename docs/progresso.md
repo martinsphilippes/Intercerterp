@@ -722,3 +722,19 @@ permissão própria (fora da sincronização automática de perfis já gravados)
   - WhatsApp só com o 18.41, como lista para envio manual; o envio automático fica EXT (provedor).
   - Nada sai sem ligar o recurso e a régua.
 - Testes: `tests/etapa7-grupo3.test.ts`.
+
+## Empresa da plataforma e contagem de empresas (18/12/2026)
+
+- Autorização do titular: rotina única `admin.platform_setup` (`src/domain/maintenance/platform-setup.ts`). Cria a
+  empresa nova "Intercert (plataforma)" (sem CNPJ, sem dados de cliente), marcada como empresa da plataforma, só se
+  ainda não existir uma. Nenhuma empresa existente é marcada ou alterada; nenhum usuário recebe vínculo (só o
+  administrador da plataforma a enxerga).
+- Escreve no registro do servidor uma linha só com números (`[platform_setup]`):
+  - empresas cadastradas;
+  - empresas com acesso nos últimos 30 dias;
+  - empresas que a limpeza do Financeiro processou;
+  - número de administradores da plataforma;
+  - e-mail do primeiro deles mascarado.
+- Roda uma vez no sistema inteiro (tabela `maintenance_markers`, só da plataforma).
+- O catálogo servido (2.8.5) não muda.
+- Testes: `tests/empresa-plataforma.test.ts`.

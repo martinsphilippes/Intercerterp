@@ -35,7 +35,7 @@ export const MODULES_CATALOG: ModuleDef[] = [
       apis: ["/api/export", "/api/interos"],
       exports: ["admin.users", "admin.roles", "admin.audit", "admin.companies", "admin.branches", "integration-logs"],
       jobs: ["interos.event"],
-      routines: ["admin.roles", "admin.finance_p1_cleanup", "modules.maintenance", "licenses.maintenance", "interos.reconcile"], permissions: ["admin.users", "admin.integrations", "data.export", "homologacao.view", "homologacao.pilot", "platform.permission_audit"],
+      routines: ["admin.roles", "admin.finance_p1_cleanup", "admin.platform_setup", "modules.maintenance", "licenses.maintenance", "interos.reconcile"], permissions: ["admin.users", "admin.integrations", "data.export", "homologacao.view", "homologacao.pilot", "platform.permission_audit"],
     },
     deactivation: never, existing: "exists",
   },
@@ -698,7 +698,7 @@ export const MODULES_CATALOG: ModuleDef[] = [
  * Rotinas que rodam mesmo com o módulo desligado: liberam reservas de estoque e encerram pendências (obrigações).
  * Sem nada pendente elas não fazem nada. As demais rotinas só rodam com o módulo habilitado ou em desligamento.
  */
-export const ALWAYS_RUN_ROUTINES = new Set(["ecommerce.expire", "sales.documents_expire", "sales.presale_reservations", "fiscal.stuck", "fiscal.obligations", "admin.backup", "admin.roles", "admin.finance_p1_cleanup", "modules.maintenance", "licenses.maintenance", "interos.reconcile"]);
+export const ALWAYS_RUN_ROUTINES = new Set(["ecommerce.expire", "sales.documents_expire", "sales.presale_reservations", "fiscal.stuck", "fiscal.obligations", "admin.backup", "admin.roles", "admin.finance_p1_cleanup", "admin.platform_setup", "modules.maintenance", "licenses.maintenance", "interos.reconcile"]);
 
 export const MODULE_MAP: Map<string, ModuleDef> = new Map(MODULES_CATALOG.map((m) => [m.key, m]));
 
