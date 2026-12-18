@@ -75,8 +75,9 @@ const EQUIVALENT = Object.keys(ACTIONS_BY_EQUIVALENCE);
  * criados depois as recebem do modelo; nos existentes, o administrador marca na tela de perfis. O administrador da
  * empresa (isAdmin) já pode tudo, então nada deixa de funcionar.
  * - Etapa 7, grupo 2: balcão e políticas comerciais (o modelo "Administrador" inclui todas as operações).
+ * - Etapa 7, grupo 3: contatos, carteira, consentimentos, transportadoras, prorrogação de vencimento e régua de cobrança.
  */
-export const ACTIONS_NOT_SYNCED: string[] = ["pdv.counter", "sales.policies"];
+export const ACTIONS_NOT_SYNCED: string[] = ["pdv.counter", "sales.policies", "contacts.manage", "customers.wallet", "customers.consent", "carriers.manage", "finance.due_change", "finance.collection_rule"];
 /** Para perfis criados de agora em diante: a regra vale só para os que já existiam (o perfil novo nasce com ela avaliada). */
 export const EQUIVALENCE_DONE: string[] = [...EQUIVALENT];
 

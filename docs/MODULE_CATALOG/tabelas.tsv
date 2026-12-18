@@ -166,3 +166,6 @@ loans	18.32	financeiro.fluxo_caixa	empréstimos e financiamentos (tabela Price/S
 finance_budgets	18.30	financeiro.relatorios	orçamento anual por categoria (12 meses)
 commercial_policies	06.23	vendas.pdv	políticas comerciais por cliente (desconto máximo, formas de pagamento, pedido mínimo)
 fiscal_doc_links	13.09	vendas.pdv	links do DANFE/XML para o cliente (só o hash do token)
+customer_consents	24.22	cadastros.clientes	consentimentos do cliente por finalidade e canal (histórico)
+collection_rules	38.01	financeiro.contas_receber	régua de cobrança da empresa (passos, canais e modo de consentimento)
+collection_events	38.01	financeiro.contas_receber	passos executados da régua (um por parcela, passo e canal)

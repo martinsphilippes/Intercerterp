@@ -8,15 +8,15 @@
 01.07	OP	src/domain/products.ts:1043; src/app/(app)/produtos/cadastros/page.tsx	Marcas com ativo/inativo [cadastros.produtos]
 01.08	OP	src/domain/products.ts:1062; src/domain/products.ts:927	Unidades com casas decimais e conversões [cadastros.produtos]
 01.09	OP	src/domain/sellers.ts:100; src/app/(app)/vendas/vendedores/page.tsx; tests/commissions.test.ts	Vendedor (com ou sem login) com comissão por categoria [vendas.comissoes]
-01.10	PARC	src/lib/db/schema.ts:204; src/app/(app)/fornecedores/supplier-form.tsx:89	Só marca "É transportador" no fornecedor; sem cadastro próprio [cadastros.fornecedores]
+01.10	OP	src/domain/carriers.ts:55; src/app/(app)/fornecedores/transportadoras/page.tsx:18	Tela de transportadoras (fornecedor transportador), RNTRC e veículos; recurso cadastroTransportadoras [cadastros.fornecedores]
 01.11	NAO	-	Entregador só citado em texto da loja; sem cadastro
 01.12	OP	src/domain/finance.ts:1215; src/app/(app)/financeiro/cadastros/page.tsx:279; tests/finance-management.test.ts	Meios de pagamento com taxa, prazo, parcelas, bandeira [tec.financeiro]
 01.13	OP	src/domain/products.ts:1100; src/domain/pricing.ts:126; tests/products.test.ts	Tabelas com vigência, atacado, desconto máximo e histórico [tec.precos]
 01.14	PARC	src/domain/sellers.ts:14; src/app/(app)/vendas/vendedores/page.tsx:136	Representante = vendedor sem acesso; força externa só planejada [vendas.comissoes]
 01.15	NAO	-	Sem fabricante; só marca
 01.16	NAO	-	Sem parceiros genéricos (cert_network_nodes é só a rede)
-01.17	PARC	src/app/(app)/clientes/customer-form.tsx:22; src/app/(app)/fornecedores/supplier-form.tsx:23	Contatos como lista no cliente/fornecedor; sem cadastro próprio [cadastros.clientes]
-01.18	PARC	src/domain/customers.ts:97; src/domain/companies.ts:87	Vários endereços no cadastro; CEP só no checkout da loja [cadastros.clientes]
+01.17	OP	src/domain/contacts.ts:62; src/app/(app)/clientes/contatos/page.tsx:22	Tela única de contatos de clientes e fornecedores (mesma lista do cadastro), contato de cobrança; recurso cadastroContatos [cadastros.clientes]
+01.18	OP	src/components/cep-button.tsx:16; src/app/(app)/clientes/customer-form.tsx:195; src/domain/customers.ts:97	Vários endereços por tipo (principal, entrega, cobrança) e busca do endereço pelo CEP no cadastro; recurso buscaCep [cadastros.clientes]
 01.19	PLAN	docs/evolucao/04-ausentes.md:42	PLA-22 campos personalizados documentado; sem código
 01.20	PARC	src/domain/finance.ts:1262; src/lib/db/schema.ts:190	Condições de pagamento e limite por cliente; sem condição comercial [tec.financeiro]
 02.01	OP	src/domain/products.ts:125; src/domain/products.ts:183; src/app/(app)/produtos/[id]/panels.tsx	NCM, CEST, origem, grupo, CFOP e CST no produto [cadastros.produtos]

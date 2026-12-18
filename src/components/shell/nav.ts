@@ -83,6 +83,8 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/clientes", label: "Gestão de clientes", module: "customers", icon: "Users" },
       { href: "/clientes/fidelidade", label: "Programa de fidelidade", module: "customers", icon: "Gift", feature: "fidelidade" },
+      { href: "/clientes/contatos", label: "Contatos", module: "customers", icon: "Users", feature: "cadastroContatos" },
+      { href: "/clientes/carteira", label: "Carteira de clientes", module: "customers", icon: "UserCheck", feature: "carteiraClientes" },
     ],
   },
   {
@@ -102,6 +104,7 @@ export const NAV: NavGroup[] = [
       { href: "/relatorios/financeiros", label: "Relatórios financeiros (DRE e aging)", module: "finance", icon: "Calculator", feature: "dre" },
       { href: "/financeiro/fechamento", label: "Fechamento de período", module: "finance", icon: "LockKeyhole", feature: "fechamentoPeriodo" },
       { href: "/financeiro/cobranca/modelos", label: "Modelos de cobrança", module: "finance", icon: "MessageCircle", feature: "cobrancaWhatsapp" },
+      { href: "/financeiro/receber/regua", label: "Régua de cobrança", module: "finance", icon: "Bell", feature: "reguaCobranca" },
       { href: "/financeiro/exportacao-dominio", label: "Exportação Domínio", module: "finance", icon: "FileDown", action: "data.export", feature: "exportacaoDominio" },
       { href: "/financeiro/cadastros", label: "Cadastros financeiros", module: "finance", icon: "Settings2" },
     ],
@@ -110,6 +113,7 @@ export const NAV: NavGroup[] = [
     label: "Compras",
     items: [
       { href: "/fornecedores", label: "Fornecedores", module: "suppliers", icon: "Factory" },
+      { href: "/fornecedores/transportadoras", label: "Transportadoras", module: "suppliers", icon: "Truck", feature: "cadastroTransportadoras" },
       { href: "/compras/reposicao", label: "Planejamento de reposição", module: "purchases", icon: "TrendingDown" },
       { href: "/compras/cotacoes", label: "Cotações", module: "purchases", icon: "Scale" },
       { href: "/compras/pedidos", label: "Pedidos de compra", module: "purchases", icon: "ShoppingCart" },

@@ -106,6 +106,13 @@ export const SPECIAL_ACTIONS = [
   // etapa 7, grupo 2: atendimento de balcão (14.04) e políticas comerciais (06.23)
   { key: "pdv.counter", label: "Balcão: registrar pré-venda sem caixa aberto (o cliente paga no caixa)" },
   { key: "sales.policies", label: "Políticas comerciais: cadastrar e vincular aos clientes (desconto máximo, formas de pagamento e pedido mínimo)" },
+  // etapa 7, grupo 3: contatos (01.17), carteira (06.22), consentimentos (24.22), transportadoras (01.10), vencimento (19.15) e régua (38.01)
+  { key: "contacts.manage", label: "Contatos: incluir, alterar e remover contatos de clientes e fornecedores na tela de contatos" },
+  { key: "customers.wallet", label: "Carteira de clientes: transferir clientes entre vendedores" },
+  { key: "customers.consent", label: "Consentimentos: registrar aceite ou recusa de mensagens do cliente (LGPD)" },
+  { key: "carriers.manage", label: "Transportadoras: marcar fornecedor como transportadora, RNTRC e veículos" },
+  { key: "finance.due_change", label: "Contas a receber: prorrogar o vencimento de todas as parcelas do título e avisar o cliente" },
+  { key: "finance.collection_rule", label: "Régua de cobrança: configurar, ligar e desligar os lembretes automáticos" },
   // fechamento consolidado do caixa (07.19): todas as sessões do dia/período por filial e forma de pagamento
   { key: "cash.consolidated", label: "Caixa: ver, registrar e revogar o fechamento consolidado do dia/período (todos os caixas por filial e forma de pagamento)" },
   // análises de estoque (10.18/10.25/10.26/10.30) e endereçamento (10.19)

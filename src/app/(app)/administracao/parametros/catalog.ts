@@ -182,6 +182,41 @@ export const PARAMS: ParamDef[] = [
     usedBy: "PDV (conclusão da venda) e Vendas",
   },
   {
+    key: "feature.cadastroContatos", group: "Recursos", label: "Tela única de contatos", type: "bool", scopes: ["company"], default: false,
+    help: "Abre Clientes › Contatos: todos os contatos de clientes e fornecedores numa lista só, com busca, inclusão, alteração e remoção (grava na mesma lista do cadastro). Permite marcar o “contato de cobrança”, cujo e-mail a régua de cobrança usa. Exige a permissão “Contatos”. Nasce desligado.",
+    usedBy: "Clientes, Fornecedores e régua de cobrança",
+  },
+  {
+    key: "feature.buscaCep", group: "Recursos", label: "Buscar endereço pelo CEP no cadastro", type: "bool", scopes: ["company"], default: false,
+    help: "No cadastro de cliente e de fornecedor, o botão “Buscar” ao lado do CEP preenche logradouro, bairro, cidade, UF e código IBGE (consulta pública ViaCEP feita pelo navegador; só o CEP é enviado). Nasce desligado.",
+    usedBy: "Clientes e Fornecedores (endereços)",
+  },
+  {
+    key: "feature.carteiraClientes", group: "Recursos", label: "Carteira de clientes por vendedor", type: "bool", scopes: ["company"], default: false,
+    help: "Abre Clientes › Carteira: clientes por vendedor responsável, quantos estão sem comprar há 90 dias, quanto têm em aberto e em atraso, e transferência de clientes entre vendedores (com motivo). Transferir exige a permissão “Carteira de clientes”. Nada muda na venda. Nasce desligado.",
+    usedBy: "Clientes e Vendas",
+  },
+  {
+    key: "feature.consentimentos", group: "Recursos", label: "Gestão de consentimentos (LGPD)", type: "bool", scopes: ["company"], default: false,
+    help: "Na ficha do cliente, registra o aceite ou a recusa de mensagens por finalidade (cobrança, promoções) e canal (e-mail, WhatsApp, SMS), com a origem, quem registrou e o histórico. A régua de cobrança respeita esses registros. Exige a permissão “Consentimentos”. Nasce desligado.",
+    usedBy: "Clientes e régua de cobrança",
+  },
+  {
+    key: "feature.cadastroTransportadoras", group: "Recursos", label: "Cadastro de transportadoras", type: "bool", scopes: ["company"], default: false,
+    help: "Abre Fornecedores › Transportadoras: lista das transportadoras, RNTRC e veículos (placa, UF e tipo). A transportadora continua sendo um fornecedor (a NF-e usa o mesmo cadastro). Exige a permissão “Transportadoras”. Nasce desligado.",
+    usedBy: "Fornecedores, NF-e (transporte) e MDF-e",
+  },
+  {
+    key: "feature.alteracaoVencimento", group: "Recursos", label: "Prorrogação de vencimento do título", type: "bool", scopes: ["company"], default: false,
+    help: "No título a receber, “Prorrogar vencimento” muda de uma vez todas as parcelas em aberto (por dias ou nova data da primeira, mantendo o intervalo), com motivo, histórico e aviso opcional ao cliente por e-mail (só com consentimento). O boleto já registrado no banco não muda sozinho. Exige a permissão “Prorrogar vencimento”. Nasce desligado.",
+    usedBy: "Financeiro (contas a receber)",
+  },
+  {
+    key: "feature.reguaCobranca", group: "Recursos", label: "Régua de cobrança automática", type: "bool", scopes: ["company"], default: false,
+    help: "Abre Financeiro › Contas a receber › Régua de cobrança: lembretes automáticos antes e depois do vencimento por e-mail ao cliente (só com consentimento) e aviso na tela para a equipe, sem custo por mensagem. O WhatsApp entra só para quem tem a cobrança pelo WhatsApp e fica como lista para envio manual. Nada é enviado enquanto a régua não for ligada. Exige a permissão “Régua de cobrança”. Nasce desligado.",
+    usedBy: "Financeiro (contas a receber) e rotina diária",
+  },
+  {
     key: "feature.reservaPreVenda", group: "Recursos", label: "Reserva de estoque na pré-venda", type: "bool", scopes: ["company", "branch"], default: false,
     help: "Ao salvar um atendimento como pré-venda (F6), os itens físicos são reservados no depósito do terminal (disponível = físico − reservado), até o disponível. A reserva é consumida na conclusão da venda e liberada no cancelamento do atendimento ou quando a pré-venda expira (validade da pré-venda em “Vendas e PDV”). Muda a operação: nasce desligado.",
     usedBy: "PDV (pré-vendas) e Estoque (disponível)",
