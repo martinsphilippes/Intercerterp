@@ -470,7 +470,7 @@ export async function saveNfe(ctx: Ctx, input: NfeInput, opts: { idemKey: string
     assert(wh && wh.companyId === ctx.companyId && wh.branchId === input.branchId, "O depósito dos efeitos de estoque deve ser da filial emitente.", "branch_mismatch");
   }
   const built = await buildNfe(ctx, input);
-  const effects = effectsFor(input, locked, supplierReturn);
+  const effects = await derivedEffectsLock(ctx, input, opts, effectsFor(input, locked, supplierReturn));
   const transport = { ...input.transport, mode: input.transport.mode ?? "9" };
   const common = {
     nature: input.nature.trim() || "Venda de mercadoria",
@@ -621,4 +621,17 @@ export function docToInput(doc: Doc): NfeInput {
     additionalInfo: doc.service?.additionalInfo ?? "",
     effects: { stock: Boolean(doc.effects?.stock), financial: Boolean(doc.effects?.financial), warehouseId: doc.effects?.warehouseId ?? null, dueDate: doc.effects?.dueDate ?? null, paymentTermId: doc.effects?.paymentTermId ?? null },
   };
+}
+
+/** Referência das NF-e complementares/de ajuste criadas a partir da nota autorizada (04.15/04.16). */
+export const DERIVED_REF = /^nfe-(complementar|ajuste)-/;
+
+/**
+ * NF-e complementar/de ajuste criada a partir da nota autorizada (04.15/04.16): nunca mexe em estoque nem financeiro,
+ * mesmo se o rascunho for editado no assistente. Só essas referências (recurso notasDerivadas); as demais não mudam.
+ */
+async function derivedEffectsLock(ctx: Ctx, input: NfeInput, opts: { idemKey: string; draftId?: string | null }, effects: DocEffects | null): Promise<DocEffects | null> {
+  if (input.origin.type !== "manual") return effects;
+  const ref = opts.draftId ? String((await ctx.store.get("fiscal_documents", opts.draftId))?.ref ?? "") : `nfe-${opts.idemKey}`;
+  return DERIVED_REF.test(ref) ? { stock: false, financial: false, note: "Nota complementar/de ajuste: sem efeitos de estoque/financeiro." } : effects;
 }

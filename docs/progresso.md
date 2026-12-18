@@ -751,3 +751,6 @@ permissão própria (fora da sincronização automática de perfis já gravados)
   `fiscal.contingency_monitor`). Não há contingência de NF-e (EPEC).
 - 04.06 e 04.07 já prontas. Todos os itens do grupo ficam EXT até o teste final com certificado e provedor.
 - Testes: `tests/etapa7-grupo4.test.ts`.
+- Testes complementares (pedido do titular, PR próprio): `tests/etapa7-grupo4-regras.test.ts`, uma regra principal
+  por item (04.15, 04.16, 04.08, 03.03, 03.04, 04.06, 04.07, 04.13), com emissão pelo provedor de simulação. Reforço
+  no servidor: rascunho de complementar/ajuste nunca aceita efeitos de estoque/financeiro.
