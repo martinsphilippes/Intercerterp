@@ -9,7 +9,7 @@ import { MODULES_CATALOG } from "@/lib/modules/catalog";
 import { PLATFORM_ROUTINES } from "@/domain/scheduler";
 
 /** Limpeza autorizada (18/12/2026): só o que a sincronização de 17/12 (11h33–14h48) gravou sem a equivalência. */
-const P1 = [...FINANCE_P1_ACTIONS];
+const P1: string[] = [...FINANCE_P1_ACTIONS];
 const IN = "2026-12-17T15:00:00.000Z";
 
 async function syncAudit(store: Store, companyId: string, roleId: string, before: string[], after: string[], at = IN) {
