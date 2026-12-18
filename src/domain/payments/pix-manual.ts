@@ -45,6 +45,15 @@ export async function pixManualGuard(ctx: Ctx, input: { idemKey: string; payment
         after: { amount, references: manual.map((p) => p.reference ?? null), authorizedById: by!.id, authorizedByName: by!.name, offline },
         related: [`sale:${saleId}`, `user:${by!.id}`],
       });
+      // venda feita sem internet: conferência de 24 h — o gerente é avisado se o Pix não casar com um recebimento
+      // (pix-offline.ts). Nunca derruba a venda: se falhar aqui, a conferência diária registra pela auditoria acima.
+      if (offline) {
+        try {
+          await (await import("./pix-offline")).trackOfflinePix(ctx.store, ctx.companyId, saleId, ctx.user.id);
+        } catch (e) {
+          console.error(`[pix_offline] conferência não registrada agora: ${e instanceof Error ? e.message : "erro"}`);
+        }
+      }
     },
   };
 }

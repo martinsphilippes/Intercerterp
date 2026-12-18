@@ -4,3 +4,4 @@ import "./purchases";
 import "./admin";
 import "../licensing/events";
 import "../mobile/devices";
+import "../payments/pix-offline";

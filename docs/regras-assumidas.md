@@ -1597,3 +1597,30 @@ perfil). Código: `src/domain/composition-plus.ts`.
 - **Tudo desligado.** `feature.appGestor` (app) e `feature.avisosCelular` (avisos) começam falsos. Desligados: nenhuma
   tela nova aparece e nenhum aviso é enfileirado.
 - O 37.05 fica EXT e só vira unidade depois do teste final num celular real (Android e iPhone).
+
+## 71. Pix de venda sem internet: aviso ao gerente em 24 h; empresa da plataforma logo depois da publicação [Regra assumida, 18/12/2026]
+
+Pedido do titular (18/12/2026). Tudo aditivo; nada muda para quem não liga o Pix integrado.
+
+- **Quando vale.** Só com o Pix integrado ligado (`feature.pixIntegrado`): é ele que registra o Pix que o caixa marca
+  sem a confirmação do provedor numa venda feita sem internet (§69). Desligado, a venda sem internet segue como hoje.
+- **"Casar com um recebimento".** O lançamento do Pix da venda no Financeiro ficar conciliado com o extrato do banco
+  (Financeiro › Conciliação bancária). O prazo de 24 horas conta da hora da venda no caixa, não da sincronização.
+- **Quem é avisado.** Quem tem a permissão de gerente do Pix (`pix.manual_confirm`) ou de conciliação
+  (`pix.reconcile`), da filial da venda — um aviso por pessoa, prioridade alta. Aparece no Painel do gestor (alerta),
+  na Central de notificações (tipo novo “Pix sem recebimento”), no painel do celular e, com os avisos do celular
+  ligados (§70), no próprio celular.
+- **Sem dado de cliente.** O aviso traz número da venda, valor e horário; nunca nome, CPF ou telefone do cliente. No
+  celular, o texto é fixo (“Pix de venda sem internet não conferido”) e o detalhe só abre dentro do app, com login.
+- **Quando se encerra.** Sozinho, quando o extrato casa (a conferência diária e a tela conferem na hora) ou quando a
+  venda é cancelada. Ou por quem confere o Pix, em Financeiro › Pix, com “Marcar como conferido” e observação
+  obrigatória — fica na auditoria (`pix.offline_confirm`).
+- **Rede de segurança.** Se o registro da conferência falhar na hora da sincronização, a conferência diária
+  (`pix.offline_recheck`) o refaz a partir da auditoria do Pix manual dos últimos 3 dias. Repetir não duplica nada.
+- **Empresa da plataforma logo depois da publicação.** A criação da “Intercert (plataforma)” e a linha dos números
+  (§ da autorização de 18/12/2026, `platform-setup.ts`) rodam também logo depois da publicação, sem esperar o ciclo
+  diário: a primeira página aberta no servidor novo (por exemplo, a tela de login) agenda a tarefa para depois da
+  resposta. Só em produção com o banco de verdade — nunca em prévia, no build ou nos testes. A marca no banco garante
+  uma execução no sistema inteiro; se falhar no meio, a marca é liberada e a próxima página tenta de novo. A linha
+  traz também a conferência da empresa nova: usuários vinculados, CNPJ vazio ou preenchido, e quantos clientes,
+  produtos e vendas ela tem — só números, nenhum nome.

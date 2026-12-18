@@ -15,6 +15,11 @@ import { nowIso } from "@/lib/dates";
  *     30 dias, empresas que a limpeza do Financeiro processou, quantos administradores da plataforma existem e o e-mail
  *     do primeiro (instalação inicial) mascarado.
  * Roda uma única vez no sistema inteiro (marca com id fixo); as chamadas seguintes não fazem nada.
+ * Pedido do titular (18/12/2026): roda também logo depois da publicação, sem esperar o ciclo diário
+ * (src/lib/server/post-deploy.ts). A linha traz ainda a conferência da empresa da plataforma: quantos usuários vinculados,
+ * se o CNPJ está vazio e quantos clientes, produtos e vendas ela tem — só números, nenhum nome.
+ * Falhou no meio (banco fora do ar): a marca é liberada e a próxima chamada tenta de novo. Servidor que caiu no meio
+ * deixa a marca sem fim: depois de 15 minutos outra chamada retoma (a criação da empresa usa ids fixos: nunca duplica).
  */
 
 export const PLATFORM_COMPANY_NAME = "Intercert (plataforma)";
@@ -36,7 +41,10 @@ export interface PlatformCensus {
   empresaPlataforma: "criada" | "ja_existia";
   administradoresPlataforma: number;
   emailAdministradorInstalacao: string | null;
+  verificacaoEmpresaPlataforma: { usuariosVinculados: number; cnpj: "vazio" | "preenchido"; clientes: number; produtos: number; vendas: number };
 }
+
+const STALE_MS = 15 * 60_000;
 
 export async function runPlatformSetup(store: Store, _companyId: string, now = new Date()): Promise<PlatformCensus | { skipped: string }> {
   const base = unscoped(store);
@@ -44,15 +52,27 @@ export async function runPlatformSetup(store: Store, _companyId: string, now = n
   try {
     await base.create("maintenance_markers", { key: "platform-setup-v1", startedAt: nowIso() }, ONCE_ID);
   } catch (e) {
-    if (isConflict(e)) return { skipped: "já executada" };
+    if (!isConflict(e)) throw e;
+    const m = await base.get("maintenance_markers", ONCE_ID);
+    if (!m || m.finishedAt || !(Date.parse(String(m.startedAt ?? "")) < Date.now() - STALE_MS)) return { skipped: "já executada" };
+    await base.update("maintenance_markers", ONCE_ID, { startedAt: nowIso() });
+  }
+  try {
+    return await census(base, now);
+  } catch (e) {
+    await base.delete("maintenance_markers", ONCE_ID).catch(() => undefined);
     throw e;
   }
+}
+
+async function census(base: Store, now: Date): Promise<PlatformCensus> {
   const companies = await listAll(base, "companies");
   let status: PlatformCensus["empresaPlataforma"] = "ja_existia";
-  if (!companies.some((c) => c.isPlatform === true)) {
+  let platform = companies.find((c) => c.isPlatform === true) ?? null;
+  if (!platform) {
     const { createCompanyWithDefaults } = await import("../setup");
     const { company } = await createCompanyWithDefaults(base, { name: PLATFORM_COMPANY_NAME, tradeName: PLATFORM_COMPANY_NAME, kind: "certification", key: "intercert-platform-v1" });
-    await base.update("companies", company.id, { isPlatform: true, isDemo: false });
+    platform = await base.update("companies", company.id, { isPlatform: true, isDemo: false });
     status = "criada";
   }
   const users = await listAll(base, "users");
@@ -71,8 +91,21 @@ export async function runPlatformSetup(store: Store, _companyId: string, now = n
     empresaPlataforma: status,
     administradoresPlataforma: admins.length,
     emailAdministradorInstalacao: maskEmail(admins[0]?.email),
+    verificacaoEmpresaPlataforma: await verifyPlatform(base, platform!, users),
   };
   await base.update("maintenance_markers", ONCE_ID, { finishedAt: nowIso(), result });
   console.info(`[platform_setup] ${JSON.stringify(result)}`);
   return result;
+}
+
+/** Conferência da empresa da plataforma: só contagens (nenhum nome, CNPJ ou dado de cliente vai para o registro). */
+async function verifyPlatform(base: Store, platform: Doc, users: Doc[]): Promise<PlatformCensus["verificacaoEmpresaPlataforma"]> {
+  const count = async (collection: string) => (await listAll(base, collection, { filters: [["eq", "companyId", platform.id]] })).length;
+  return {
+    usuariosVinculados: users.filter((u) => (u.companyIds ?? []).includes(platform.id)).length,
+    cnpj: String(platform.cnpj ?? "").trim() ? "preenchido" : "vazio",
+    clientes: await count("customers"),
+    produtos: await count("products"),
+    vendas: await count("sales"),
+  };
 }

@@ -3,12 +3,12 @@ import type { Ctx } from "@/lib/core/ctx";
 import { can } from "@/lib/permissions";
 import { today } from "@/lib/dates";
 import { commercialOverview } from "../reports";
-import { pendingApprovals, type ApprovalModules } from "./approvals";
+import { pendingApprovals, type ApprovalModules } from "./approvals"; import { canHandleOfflinePix, offlinePixOpen } from "../payments/pix-offline"; import { PIX_FEATURE, pixOn } from "../payments/pix-integrated";
 
 /**
  * Painel do app do gestor no celular (37.05): os números do dia, cada bloco só para quem já vê o mesmo bloco no Painel
  * do gestor do computador (mesmas permissões): vendas (vendas ou relatórios), caixa (caixa ou PDV), financeiro
- * (financeiro), aprovações (as que a pessoa decide) e avisos não lidos.
+ * (financeiro), aprovações, avisos não lidos e Pix de venda sem internet sem recebimento em 24 h (quem confere o Pix).
  */
 export async function mobilePanel(ctx: Ctx, opts: { branchIds: string[]; consolidated: boolean; modules: ApprovalModules }) {
   const u = ctx.user;
@@ -34,6 +34,7 @@ export async function mobilePanel(ctx: Ctx, opts: { branchIds: string[]; consoli
   }
   const approvals = await pendingApprovals(ctx, opts.modules);
   const unread = (await listAll(ctx.store, "notifications", { filters: [["eq", "companyId", ctx.companyId], ["eq", "userId", u.id], ["isNull", "readAt"]] })).filter((n) => !n.archivedAt).length;
+  const pixOffline = canHandleOfflinePix(u) && (await pixOn(ctx.store, ctx.companyId, ctx.branchId, PIX_FEATURE)) ? await offlinePixOpen(ctx.store, ctx.companyId, opts.branchIds) : null;
   return {
     ref,
     sales: sales ? { count: sales.salesCount, net: sales.netRevenue, ticket: sales.ticket } : null,
@@ -41,5 +42,6 @@ export async function mobilePanel(ctx: Ctx, opts: { branchIds: string[]; consoli
     finance,
     approvals: { total: approvals.length, ready: approvals.filter((a) => a.ready).length },
     unread,
+    pixOffline,
   };
 }

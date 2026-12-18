@@ -7,7 +7,7 @@ import { can, canDo, PLATFORM_ACTIONS, type ModuleKey, type SpecialAction } from
 export interface NotifyInput {
   companyId: string;
   branchId?: string | null;
-  type: "stock_min" | "receivable_overdue" | "purchase_review" | "fiscal_rejected" | "integration_failure" | "deadline" | "ticket" | "cash" | "info" | "payable_due" | "backup";
+  type: "stock_min" | "receivable_overdue" | "purchase_review" | "fiscal_rejected" | "integration_failure" | "deadline" | "ticket" | "cash" | "info" | "payable_due" | "backup" | "pix_offline";
   priority?: "low" | "normal" | "high" | "critical";
   title: string;
   body?: string;

@@ -785,3 +785,15 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Recursos novos, desligados: `appGestor`, `avisosCelular`. Permissões novas, fora da sincronização por tipo de
   perfil: `mobile.use`, `mobile.devices`.
 - Regras: regras-assumidas §70. Testes: `tests/etapa7-grupo7.test.ts` (7), inclusive o exemplo oficial da RFC 8291.
+
+## Pix de venda sem internet e empresa da plataforma (18/12/2026, catálogo 2.8.10-proposta)
+
+- 18.12 (dentro do 36.04, EXT): Pix de venda feita sem internet que não casa com um recebimento em 24 h avisa o
+  gerente no Painel do gestor, nas notificações e no celular, sem dado de cliente. Financeiro › Pix ganha a lista
+  “Pix de venda feita sem internet” com “Marcar como conferido”.
+- Tabela nova: `pix_offline_checks`. Tarefa durável nova: `pix.offline_check`; conferência diária nova:
+  `pix.offline_recheck`. Tipo de notificação novo: `pix_offline`. Só com `feature.pixIntegrado` ligado.
+- Empresa da plataforma: criação e linha dos números logo depois da publicação, uma vez só
+  (`src/lib/server/post-deploy.ts`), com a conferência da empresa nova na mesma linha.
+- Regras: regras-assumidas §71. Testes: `tests/pix-sem-internet.test.ts` (6) e
+  `tests/empresa-plataforma-publicacao.test.ts` (3).

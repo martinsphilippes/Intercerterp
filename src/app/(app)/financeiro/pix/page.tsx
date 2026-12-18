@@ -16,12 +16,14 @@ import { addDays, formatDateTime, today } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { PIX_SECRET_LABEL, pixNotificationPath, pixSecretStatus, type PixSecretKind } from "@/domain/payments/pix-integrated";
 import { RECONCILE_LABEL, pixReconciliation, type ReconcileState } from "@/domain/payments/pix-reconcile";
-import { createPixEndpointAction, recheckPendingAction, removePixSecretAction, revokePixEndpointAction } from "./actions";
+import { OFFLINE_PIX_LABEL, OFFLINE_PIX_WINDOW_H, canHandleOfflinePix, listOfflinePix, type OfflinePixStatus } from "@/domain/payments/pix-offline";
+import { confirmOfflinePixAction, createPixEndpointAction, recheckPendingAction, removePixSecretAction, revokePixEndpointAction } from "./actions";
 import { PixSecretForm } from "./secret-form";
 
 export const metadata = { title: "Pix" };
 
 const TONE: Record<ReconcileState, "good" | "warn" | "bad" | "neutral" | "info"> = { ok: "good", confirmed_unused: "warn", pending: "info", manual: "warn", closed: "neutral", mismatch: "bad" };
+const OFFLINE_TONE: Record<OfflinePixStatus, "good" | "warn" | "bad" | "neutral" | "info"> = { pending: "info", alerted: "bad", matched: "good", confirmed: "good", cancelled: "neutral" };
 const isDate = (v?: string) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
 
 /**
@@ -45,12 +47,51 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? ""}`;
   const report = canReconcile ? await pixReconciliation(ctx, { from, to }) : null;
+  const offline = integrated && canHandleOfflinePix(s.user) ? await listOfflinePix(ctx) : null;
 
   return (
     <div className="space-y-4">
       <PageHeader title="Pix" description="O dinheiro cai direto na conta da loja, com a credencial da própria loja. A Intercert não recebe nem repassa dinheiro de cliente." />
 
-      {integrated && !canConfigure && !canReconcile && <Notice tone="info">Sem permissão para configurar ou conciliar o Pix.</Notice>}
+      {integrated && !canConfigure && !canReconcile && !offline && <Notice tone="info">Sem permissão para configurar ou conciliar o Pix.</Notice>}
+
+      {offline && (
+        <Card
+          title="Pix de venda feita sem internet"
+          description={`Pix registrado no caixa sem a confirmação do provedor. Se em ${OFFLINE_PIX_WINDOW_H} horas não casar com um recebimento (o lançamento da venda conciliado com o extrato do banco), o gerente é avisado no painel, nas notificações e no celular.`}
+        >
+          {offline.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs text-slate-500">
+                  <tr><th className="py-1">Venda</th><th>Quando</th><th className="text-right">Valor</th><th>Prazo</th><th>Situação</th><th /></tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {offline.map((r) => (
+                    <tr key={r.id}>
+                      <td className="py-1"><Link className="text-brand-700 hover:underline" href={`/vendas/${r.saleId}?tab=pagamentos`}>nº {r.saleNumber || "—"}</Link></td>
+                      <td className="whitespace-nowrap">{formatDateTime(r.occurredAt)}</td>
+                      <td className="text-right tabular-nums">{formatMoney(r.amount)}</td>
+                      <td className="whitespace-nowrap">{formatDateTime(r.dueAt)}</td>
+                      <td>
+                        <Badge tone={OFFLINE_TONE[r.status]}>{OFFLINE_PIX_LABEL[r.status]}</Badge>
+                        {r.status === "confirmed" && <span className="block text-xs text-slate-500">{r.confirmedByName ?? ""}{r.note ? ` · ${r.note}` : ""}</span>}
+                      </td>
+                      <td className="text-right">
+                        {(r.status === "pending" || r.status === "alerted") && (
+                          <ActionButton action={confirmOfflinePixAction.bind(null, r.id)} size="sm" variant="ghost" askReason="Observação (ex.: conferido no extrato de 19/12):" label="Marcar como conferido" />
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <EmptyState title="Nenhum Pix de venda sem internet" description="Quando o caixa registrar Pix sem internet, ele aparece aqui até casar com um recebimento." />
+          )}
+        </Card>
+      )}
 
       {canConfigure && (
         <Card title="Credencial da loja (Mercado Pago)" description="Guardada cifrada no cofre. Depois de gravada, o valor não aparece mais em nenhuma tela nem registro.">

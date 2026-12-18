@@ -577,6 +577,12 @@
           "pix.manual_confirm",
           "pix.charge",
           "pix.reconcile"
+        ],
+        "jobs": [
+          "pix.offline_check"
+        ],
+        "routines": [
+          "pix.offline_recheck"
         ]
       },
       "deactivation": {
