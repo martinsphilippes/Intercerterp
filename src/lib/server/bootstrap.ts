@@ -1,5 +1,5 @@
 import "server-only";
-import { configuredBackend, getStore, listAll, type Backend } from "../db";
+import { configuredBackend, getStore, listAll, type Backend } from "../db"; import { schedulePostDeployOnce } from "./post-deploy";
 
 /**
  * Inicialização: no modo memória (demonstração volátil, pedida com DATA_BACKEND=memory),
@@ -9,7 +9,7 @@ import { configuredBackend, getStore, listAll, type Backend } from "../db";
 let booting: Promise<void> | null = null;
 
 export function ensureBootstrap() {
-  if (configuredBackend() !== "memory") return Promise.resolve();
+  schedulePostDeployOnce(); if (configuredBackend() !== "memory") return Promise.resolve();
   booting ??= (async () => {
     const store = getStore();
     const companies = await listAll(store, "companies");

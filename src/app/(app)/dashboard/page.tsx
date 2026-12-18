@@ -18,7 +18,7 @@ import { formatGoalValue, GOAL_METRICS, GOAL_STATUS_LABEL, goalsProgress, type G
 import { resolveReportParams, reportQs, commercialOpsHref, contextShowsScope, fiscalShowsScope, salesListHref } from "../relatorios/params";
 import { COMMON_DEFINITIONS, Delta, HowWeCalculate, marginText, ReportFilters, ScopeLine } from "../relatorios/_components/report-ui";
 import { listAll } from "@/lib/db";
-import { featureOn } from "@/lib/server/features";
+import { featureOn } from "@/lib/server/features"; import { canHandleOfflinePix, offlinePixOpen } from "@/domain/payments/pix-offline";
 import { FISCAL_BUCKETS, certificateAlerts, financeSnapshot, fiscalSnapshot, latestSales, openCashSessions, stockAlerts, type FiscalBucket } from "./queries";
 
 export const metadata = { title: "Painel do gestor" };
@@ -125,7 +125,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
     const piOverdue = (await listAll(s.ctx.store, "receipts", { filters: [["eq", "companyId", s.ctx.companyId], ["eq", "documentStatus", "pending_invoice"], ["eq", "status", "confirmed"]] })).filter((r) => rp.branchIds.includes(r.branchId) && r.invoiceDueAt && r.invoiceDueAt < ref);
     if (piOverdue.length) alertList.push({ key: "pending-invoice", tone: "bad", icon: FileWarning, title: `${piOverdue.length} compra(s) aguardando nota com prazo vencido`, text: `Mercadoria já em estoque sem a nota do fornecedor (${formatMoney(piOverdue.reduce((a, r) => a + (r.dueTotal ?? 0), 0))} provisório). Cobre a nota e confirme a entrada.`, href: "/compras/aguardando-nota?situacao=overdue" });
   }
-  for (const c of cash.filter((x) => x.stale)) alertList.push({ key: `cash-${c.id}`, tone: "warn", icon: Wallet, title: `Caixa aberto desde ${formatDate(c.openedAt)}`, text: `${c.terminal} · ${c.operator}. Feche o caixa do dia anterior.`, href: `/caixa` });
+  for (const c of cash.filter((x) => x.stale)) alertList.push({ key: `cash-${c.id}`, tone: "warn", icon: Wallet, title: `Caixa aberto desde ${formatDate(c.openedAt)}`, text: `${c.terminal} · ${c.operator}. Feche o caixa do dia anterior.`, href: `/caixa` }); if (canHandleOfflinePix(s.user) && (await featureOn(s, "pixIntegrado"))) { const po = await offlinePixOpen(s.ctx.store, s.ctx.companyId, rp.branchIds); if (po.count) alertList.push({ key: "pix-offline", tone: "bad", icon: Wallet, title: `${po.count} Pix de venda sem internet sem recebimento em 24 h`, text: `Total de ${formatMoney(po.amount)}. Confira no extrato do banco: concilie ou marque como conferido.`, href: can(s.user, "finance") ? "/financeiro/pix" : "/notificacoes" }); }
 
   const shortcuts = [
     can(s.user, "pdv") && { href: "/pdv", label: "Frente de caixa (PDV)", icon: ScanBarcode },

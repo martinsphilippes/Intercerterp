@@ -4,6 +4,7 @@ import { runAction, fopt, fstr } from "@/lib/server/action";
 import { requireFeature } from "@/lib/server/features";
 import { ensurePixEndpoint, removePixSecret, revokePixEndpoint, savePixSecret, type PixSecretKind } from "@/domain/payments/pix-integrated";
 import { recheckPending } from "@/domain/payments/pix-reconcile";
+import { confirmOfflinePix } from "@/domain/payments/pix-offline";
 import { cancelPixCharge, checkPixCharge, createInstallmentPixCharge } from "@/domain/payments/pix-charges";
 
 const KINDS: PixSecretKind[] = ["pix_access_token", "pix_webhook_secret"];
@@ -49,6 +50,15 @@ export async function recheckPendingAction(from: string, to: string, _fd?: FormD
     await requireFeature(s, "conciliacaoPix");
     const r = await recheckPending(s.ctx, { from, to });
     return { ok: true as const, message: `${r.checked} pendente(s) consultada(s) no provedor.` };
+  });
+}
+
+/** Pix de venda feita sem internet: quem confere viu o dinheiro no extrato — observação obrigatória, auditoria. */
+export async function confirmOfflinePixAction(id: string, fd: FormData) {
+  return runAction({ entitlement: "tec.pagamentos", action: "confirmOfflinePixAction", module: "finance", op: "edit", revalidate: ["/financeiro/pix", "/dashboard", "/celular"] }, async (s) => {
+    await requireFeature(s, "pixIntegrado");
+    await confirmOfflinePix(s.ctx, id, fopt(fd, "reason"));
+    return { ok: true as const, message: "Pix marcado como conferido. O aviso foi encerrado." };
   });
 }
 

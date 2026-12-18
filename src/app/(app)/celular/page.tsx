@@ -60,6 +60,13 @@ export default async function Page() {
         </Card>
       )}
 
+      {p.pixOffline && p.pixOffline.count > 0 && (
+        <Notice tone="bad">
+          {p.pixOffline.count} Pix de venda sem internet sem recebimento em 24 h ({formatMoney(p.pixOffline.amount)}). Confira no extrato do banco.{" "}
+          <Link href="/celular/avisos" className="font-medium underline">Ver avisos</Link>
+        </Notice>
+      )}
+
       {p.finance && (
         <Card title="Financeiro">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

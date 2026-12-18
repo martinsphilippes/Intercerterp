@@ -1805,6 +1805,17 @@ export const COLLECTIONS: CollectionDef[] = [
     },
     indexes: [k("i_company_user", "companyId", "userId"), k("i_endpoint", "pushEndpointHash")],
   },
+  // Pix de venda feita sem internet (pedido do titular, 18/12/2026): um por pagamento Pix sem confirmação do provedor.
+  // Se em 24 h não casar com um recebimento (lançamento conciliado com o extrato), o gerente é avisado. Sem dado de cliente.
+  {
+    id: "pix_offline_checks",
+    label: "Pix de venda sem internet — conferência de 24 h",
+    fields: {
+      ...ctx, saleId: id(true), salePaymentId: id(true), seq: int, saleNumber: s(40), amount: money, occurredAt: dt, dueAt: dt, status: s(20),
+      matchedVia: s(20), matchedAt: dt, alertedAt: dt, notified: int, confirmedBy: id(), confirmedByName: s(200), note: s(300),
+    },
+    indexes: [k("i_company_status", "companyId", "status"), k("i_sale", "saleId")],
+  },
 ];
 
 export const COLLECTION_MAP: Record<string, CollectionDef> = Object.fromEntries(COLLECTIONS.map((c) => [c.id, c]));
