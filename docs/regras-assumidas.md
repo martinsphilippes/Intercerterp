@@ -1540,3 +1540,26 @@ perfil). Código: `src/domain/composition-plus.ts`.
   `product_components.override`, `product_components.excluded`.
 - O recurso antigo `feature.kits` (venda de kit baixando componentes, 15.01) continua ligado por padrão como sempre;
   não foi mexido.
+
+## 69. Pix integrado (36.04 com 07.13, 18.06, 18.12 e 19.10) [Regra assumida, 18/12/2026]
+
+- **Dinheiro direto na loja.** O Pix é criado com a credencial do Mercado Pago da própria loja. A Intercert não
+  recebe nem repassa dinheiro de cliente.
+- **Credencial no cofre.** A credencial (e o segredo de assinatura dos avisos) fica na tabela do cofre fiscal
+  (`fiscal_secrets`), cifrada com AES-256-GCM (`AUTH_ENCRYPTION_KEY`). A tela só mostra “cadastrada / não
+  cadastrada”; o campo é só de escrita. A auditoria registra quem cadastrou, nunca o valor. Permissão `pix.configure`.
+- **Só o aviso conferido vale.** Endereço de aviso: `/api/pix/notificacao/<chave aleatória>` (revogável). O corpo do
+  aviso nunca é aceito como prova: o ERP consulta o pagamento no provedor pelo id, com a credencial da loja, e só
+  então dá o Pix como recebido. Com o segredo cadastrado, aviso sem assinatura válida (`x-signature`, janela de 10
+  minutos) é recusado. Valor diferente do cobrado não baixa. Cada pagamento é aplicado uma vez (`pix_events` e chave
+  de idempotência da baixa); avisos repetidos não têm efeito.
+- **Pix manual no caixa (07.13).** Com o recurso ligado, Pix sem confirmação do provedor só fecha com quem tem
+  `pix.manual_confirm` ou com login e senha de um gerente com essa permissão; fica na auditoria (`pix.manual_confirm`).
+  Exceção: venda feita sem internet não é bloqueada (o caixa não tem como consultar), mas fica na auditoria.
+- **Cobrança de títulos (18.06).** Pix por parcela em aberto (`pix.charge`, `feature.cobrancaPix`), validade de 7
+  dias; a baixa usa a conta do meio de pagamento Pix ativo. Cancelar só marca depois do provedor confirmar.
+- **Conciliação (18.12).** Financeiro › Pix: lista Pix do PDV, cobranças e Pix manuais com a situação (ok,
+  confirmado sem venda, pendente, manual, encerrado, divergente) e reconsulta as pendentes (`pix.reconcile`).
+- **Tudo desligado.** `feature.pixIntegrado`, `feature.cobrancaPix`, `feature.conciliacaoPix` começam falsos; com eles
+  desligados o PDV e o financeiro funcionam como hoje. Permissões novas fora da sincronização por tipo de perfil.
+- O 36.04 só vira unidade depois do teste final com credencial real.

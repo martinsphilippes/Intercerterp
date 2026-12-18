@@ -95,7 +95,7 @@ export const MODULES_CATALOG: ModuleDef[] = [
   {
     key: "tec.pagamentos", name: "Intenções de pagamento (Pix)", family: "tecnico", version: V, classification: "technical", availability: "available", kinds: [...RETAIL],
     description: "Contrato de Pix (Mercado Pago e simulação) e intenções de pagamento usadas pelo PDV (src/domain/payments).",
-    surfaces: { routes: ["/administracao/integracoes/pix"], apis: ["/api/pdv/intents"] }, deactivation: never, existing: "exists",
+    surfaces: { routes: ["/administracao/integracoes/pix", "/financeiro/pix"], apis: ["/api/pdv/intents", "/api/pix/notificacao"], features: ["pixIntegrado", "cobrancaPix", "conciliacaoPix"], permissions: ["pix.configure", "pix.manual_confirm", "pix.charge", "pix.reconcile"] }, deactivation: never, existing: "exists",
   },
 
   // ═══════════════════════════════ CADASTROS ═══════════════════════════════

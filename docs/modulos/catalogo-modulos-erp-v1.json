@@ -549,10 +549,23 @@
       "configurationPrerequisites": [],
       "surfaces": {
         "routes": [
-          "/administracao/integracoes/pix"
+          "/administracao/integracoes/pix",
+          "/financeiro/pix"
         ],
         "apis": [
-          "/api/pdv/intents"
+          "/api/pdv/intents",
+          "/api/pix/notificacao"
+        ],
+        "features": [
+          "pixIntegrado",
+          "cobrancaPix",
+          "conciliacaoPix"
+        ],
+        "permissions": [
+          "pix.configure",
+          "pix.manual_confirm",
+          "pix.charge",
+          "pix.reconcile"
         ]
       },
       "deactivation": {
@@ -5299,6 +5312,38 @@
       "classification": "permission",
       "governedBy": [
         "produtos.kits"
+      ]
+    },
+    {
+      "key": "pix.configure",
+      "label": "Pix integrado: gravar a credencial da loja (cifrada) e o endereço dos avisos",
+      "classification": "permission",
+      "governedBy": [
+        "tec.pagamentos"
+      ]
+    },
+    {
+      "key": "pix.manual_confirm",
+      "label": "Pix: dar Pix como pago sem a confirmação do provedor (gerente) — no caixa ou autorizando com login e senha",
+      "classification": "permission",
+      "governedBy": [
+        "tec.pagamentos"
+      ]
+    },
+    {
+      "key": "pix.charge",
+      "label": "Cobrança Pix de títulos: criar, consultar e cancelar",
+      "classification": "permission",
+      "governedBy": [
+        "tec.pagamentos"
+      ]
+    },
+    {
+      "key": "pix.reconcile",
+      "label": "Conciliação Pix: ver e consultar as pendentes no provedor",
+      "classification": "permission",
+      "governedBy": [
+        "tec.pagamentos"
       ]
     },
     {

@@ -436,6 +436,22 @@ export const PARAMS: ParamDef[] = [
     help: "Permite, numa variação do produto, trocar a quantidade de um componente geral ou tirá-lo daquela variação. Sem ajustes, todas as variações usam os componentes gerais (como hoje).",
     usedBy: "Produtos (composição), Vendas (baixa dos componentes do kit)",
   },
+  // Etapa 7, grupo 6 — Pix integrado (tudo nasce desligado; Financeiro › Pix)
+  {
+    key: "feature.pixIntegrado", group: "Recursos", label: "Pix integrado (credencial da loja e aviso do provedor)", type: "bool", scopes: ["company", "branch"], default: false,
+    help: "O Pix do caixa usa a credencial do Mercado Pago da própria loja, guardada cifrada (o dinheiro cai direto na conta da loja; a Intercert não recebe nem repassa). O pagamento só é dado como recebido com o aviso do provedor conferido (consulta ao provedor e assinatura), sem baixar duas vezes. Ligado, o caixa só registra Pix sem confirmação do provedor com a permissão de gerente ou a autorização de um gerente, e isso fica na auditoria. Desligado, tudo como hoje.",
+    usedBy: "PDV (Pix), Financeiro (Pix)",
+  },
+  {
+    key: "feature.cobrancaPix", group: "Recursos", label: "Cobrança Pix de títulos", type: "bool", scopes: ["company", "branch"], default: false,
+    help: "No título a receber aparece “Cobrança Pix”: o Pix dinâmico da parcela é criado no provedor com a credencial da loja. A parcela é baixada sozinha quando o provedor confirma o pagamento, uma única vez.",
+    usedBy: "Financeiro (contas a receber)",
+  },
+  {
+    key: "feature.conciliacaoPix", group: "Recursos", label: "Conciliação Pix", type: "bool", scopes: ["company", "branch"], default: false,
+    help: "Financeiro › Pix mostra, no período, cada Pix com a situação no provedor e onde foi usado (venda ou baixa), os confirmados sem uso e os Pix registrados sem confirmação do provedor. “Consultar pendentes” pergunta ao provedor sem baixar em dobro.",
+    usedBy: "Financeiro (Pix)",
+  },
 ];
 
 export const PARAM_MAP: Record<string, ParamDef> = Object.fromEntries(PARAMS.map((p) => [p.key, p]));

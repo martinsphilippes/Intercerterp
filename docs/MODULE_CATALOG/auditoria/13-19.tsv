@@ -139,13 +139,13 @@
 18.03	OP	src/domain/cashflow.ts:188	Realizado e previsto financeiro.fluxo_caixa
 18.04	OP	src/domain/finance.ts:1010	Caixa, banco e carteira com chave Pix tec.financeiro
 18.05	NAO	src/domain/finance.ts:1186	Boleto só como meio de venda com nosso número manual
-18.06	PARC	src/domain/payments/providers.ts:76	Pix dinâmico só no PDV; títulos só Pix estático tec.pagamentos
+18.06	EXT	src/domain/payments/pix-charges.ts:28; src/domain/payments/pix-integrated.ts:182	Cobrança Pix por parcela do título; baixa uma única vez só com o provedor confirmando (recurso cobrancaPix, desligado); dentro do 36.04 tec.pagamentos
 18.07	NAO	-	Inexistente
 18.08	OP	src/domain/finance.ts:320	settleInstallment financeiro.contas_receber
 18.09	PARC	src/domain/reconciliation.ts:492	Retorno CNAB casa nosso número; usuário confirma financeiro.conciliacao
 18.10	OP	src/domain/reconciliation.ts:123	OFX, CSV e CNAB financeiro.conciliacao
 18.11	OP	src/domain/card-reconciliation.ts:151	Arquivo da adquirente financeiro.taxas_adquirente
-18.12	PARC	src/domain/payments/intents.ts:124	Confirmação do Pix PDV via MP; sem conciliação Pix tec.pagamentos
+18.12	EXT	src/domain/payments/pix-reconcile.ts:40; src/domain/payments/pix-reconcile.ts:63	Conciliação Pix: PDV, cobranças e Pix manuais com a situação e reconsulta ao provedor (recurso conciliacaoPix, desligado); dentro do 36.04 tec.pagamentos
 18.13	OP	src/domain/delinquency.ts:37	Alerta e bloqueio na venda financeiro.inadimplencia
 18.14	OP	src/domain/finance.ts:1478	Renegociação com desfazer financeiro.contas_receber
 18.15	OP	src/domain/finance.ts:810	Multa e juros sugeridos na baixa financeiro.contas_receber
@@ -183,7 +183,7 @@
 19.07	OP	src/domain/bank/cnab240.ts:69; src/domain/bank/cnab400.ts:57	CNAB 240 T/U e 400 Itaú/Bradesco financeiro.conciliacao
 19.08	PARC	src/domain/bank/ofx.ts:25	Extrato só por arquivo OFX/CSV financeiro.conciliacao
 19.09	PARC	src/domain/reconciliation.ts:562	Saldo do último extrato importado financeiro.conciliacao
-19.10	EXT	src/domain/payments/providers.ts:76	Pix dinâmico Mercado Pago só no PDV tec.pagamentos
+19.10	EXT	src/domain/payments/pix-integrated.ts:239; src/domain/payments/pix-integrated.ts:147; src/domain/payments/providers.ts:117	Pix dinâmico: aviso do provedor conferido (assinatura e consulta pelo id), sem baixa em dobro; dentro do 36.04 tec.pagamentos
 19.11	EXT	src/domain/ecommerce/providers.ts:127	Webhook do Gateway Intercert reservado; simulação
 19.12	NAO	-	Pagamento só por baixa manual
 19.13	PARC	src/domain/bank/cnab400.ts:43	Só layout de retorno 400 Bradesco; sem API financeiro.conciliacao

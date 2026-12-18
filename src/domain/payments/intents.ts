@@ -15,7 +15,7 @@ import { pixProviderFrom, REFUND_DONE_STATUSES, simulatedPix, type ProviderCharg
 
 async function providerFor(ctx: Ctx) {
   const integ = await getIntegration(ctx.store, ctx.companyId, ctx.branchId, "pix");
-  const provider = pixProviderFrom(integ);
+  const provider = (await (await import("./pix-integrated")).vaultPixProvider(ctx.store, ctx.companyId, ctx.branchId)) ?? pixProviderFrom(integ);
   return { integ, provider };
 }
 

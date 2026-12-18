@@ -15,6 +15,9 @@ export interface ProviderCharge {
   qrCodeImage?: string;
   expiresAt?: string;
   raw?: unknown;
+  /** referência enviada na criação (external_reference) e valor em centavos, quando o provedor informa */
+  reference?: string;
+  amount?: number;
 }
 
 export interface PaymentProvider {
@@ -23,6 +26,8 @@ export interface PaymentProvider {
   readonly simulated: boolean;
   createPix(input: { reference: string; amount: number; description: string; payerEmail?: string; expiresMinutes?: number }): Promise<ProviderCharge>;
   findByReference(reference: string): Promise<ProviderCharge | null>;
+  /** Consulta pelo identificador do provedor (aviso de pagamento conferido na fonte — 36.04). */
+  findById?(providerId: string): Promise<ProviderCharge | null>;
   /**
    * Estorno de cobrança paga. `status` é o retorno real do provedor ("approved"/"refunded" = estornado;
    * "simulated_refund" = simulação; outro valor = ainda não confirmado).
@@ -104,7 +109,19 @@ export class MercadoPagoProvider implements PaymentProvider {
       qrCodeImage: p.point_of_interaction?.transaction_data?.qr_code_base64,
       expiresAt: p.date_of_expiration,
       raw: { id: p.id, status: p.status, status_detail: p.status_detail, external_reference: p.external_reference },
+      reference: p.external_reference ?? undefined,
+      amount: typeof p.transaction_amount === "number" ? Math.round(p.transaction_amount * 100) : undefined,
     };
+  }
+
+  async findById(providerId: string) {
+    if (!/^[0-9A-Za-z_-]{1,40}$/.test(providerId)) return null;
+    try {
+      return this.toCharge(await this.call(`/v1/payments/${encodeURIComponent(providerId)}`));
+    } catch (e: any) {
+      if (/ 404:/.test(String(e?.message))) return null;
+      throw e;
+    }
   }
 
   async createPix(input: { reference: string; amount: number; description: string; payerEmail?: string; expiresMinutes?: number }) {
@@ -166,6 +183,7 @@ export class SimulatedPixProvider implements PaymentProvider {
     if (existing) return existing;
     const charge = {
       reference: input.reference,
+      amount: input.amount,
       providerId: "SIM-" + crypto.createHash("sha1").update(input.reference).digest("hex").slice(0, 12).toUpperCase(),
       status: "pending" as IntentStatus,
       qrCode: `SIMULACAO-PIX|${input.reference}|${(input.amount / 100).toFixed(2)}|SEM-VALIDADE`,
@@ -178,6 +196,10 @@ export class SimulatedPixProvider implements PaymentProvider {
 
   async findByReference(reference: string) {
     return simulated.get(reference) ?? null;
+  }
+
+  async findById(providerId: string) {
+    return [...simulated.values()].find((c) => c.providerId === providerId) ?? null;
   }
 
   /** usado apenas pela ação explícita "Simular confirmação" */

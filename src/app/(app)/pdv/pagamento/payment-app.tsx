@@ -16,7 +16,7 @@ import { formatMoney, formatQty } from "@/lib/money";
 import { formatDate, formatTime } from "@/lib/dates";
 import { formatDoc } from "@/lib/core/text";
 import { changeFor, previewSchedule } from "@/domain/cart-calc";
-import { cancelPixAction, createPixAction, finalizeCartAction, saveCartAction, simulatePixAction } from "../actions";
+import { cancelPixAction, createPixAction, finalizeCartAction, saveCartAction, simulatePixAction } from "../actions"; import { PixManualApproval } from "./pix-manual-approval";
 import { DEFERRED_KINDS } from "@/domain/pricing-calc";
 import { overdueBlocks, type OverdueStatus } from "@/domain/overdue";
 import { OverdueReleasePanel, overdueReleaseReady } from "./overdue-release";
@@ -102,7 +102,7 @@ export function PaymentApp(props: {
   const [emitFiscal, setEmitFiscal] = useState(props.emitFiscal);
   const [receipt, setReceipt] = useState("imprimir");
   const [approval, setApproval] = useState({ login: "", password: "" });
-  const [odRelease, setOdRelease] = useState({ reason: "", login: "", password: "" });
+  const [odRelease, setOdRelease] = useState({ reason: "", login: "", password: "" }); const [pixAuth, setPixAuth] = useState({ need: false, login: "", password: "" });
   useEffect(() => {
     try {
       const v = localStorage.getItem("ic.pdv.receipt");
@@ -149,16 +149,16 @@ export function PaymentApp(props: {
       } catch {
         /* ignore */
       }
-      const res = await finalizeCartAction(props.cartId, payments.map(({ key: _k, kind: _kind, label: _l, detail: _d, ...p }) => p), { approval: props.approvalNeeded ? approval : null, receipt, overdueRelease: odBlocked ? odRelease : null });
+      const res = await finalizeCartAction(props.cartId, payments.map(({ key: _k, kind: _kind, label: _l, detail: _d, ...p }) => p), { approval: props.approvalNeeded ? approval : null, receipt, overdueRelease: odBlocked ? odRelease : null, pixApproval: pixAuth.need ? { login: pixAuth.login, password: pixAuth.password } : null });
       if (!res.ok) {
-        setError(res.error);
+        setError(res.error); if (res.code === "pix_manual_approval") setPixAuth((a) => ({ ...a, need: true }));
         toast("error", res.error);
         return;
       }
       toast("success", res.message ?? "Venda concluída.");
       router.push(res.redirect ?? "/pdv");
     });
-  }, [remaining, pending, payments, props.cartId, props.approvalNeeded, approval, receipt, router, toast, odBlocked, odRelease]);
+  }, [remaining, pending, payments, props.cartId, props.approvalNeeded, approval, receipt, router, toast, odBlocked, odRelease, pixAuth]);
 
   // atalhos: 1–9 escolhe o meio; F10/Ctrl+Enter conclui; Esc volta ao PDV
   useEffect(() => {
@@ -308,7 +308,7 @@ export function PaymentApp(props: {
               </div>
               <p className="text-xs text-amber-800">A credencial é validada na conclusão e o autorizador fica registrado na venda e na auditoria.</p>
             </div>
-          )}
+          )}{pixAuth.need && <PixManualApproval value={pixAuth} onChange={setPixAuth} />}
           {props.customer && props.overdue?.delinquent && (
             <OverdueReleasePanel customerId={props.customer.id} overdue={props.overdue} blocked={odBlocked} canOverride={Boolean(props.canOverrideOverdue)} canViewFinance={Boolean(props.canViewFinance)} value={odRelease} onChange={setOdRelease} />
           )}
