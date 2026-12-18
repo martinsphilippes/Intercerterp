@@ -604,7 +604,7 @@ export const COLLECTIONS: CollectionDef[] = [
     fields: {
       ...ctx, provider: s(40), kind: s(20), amount: money, status: s(20), reference: s(120, true), providerId: s(120),
       qrCode: txt, qrCodeImage: txt, expiresAt: dt, cartId: id(), saleId: id(), attempts: int, lastCheckedAt: dt,
-      raw: json, errorMessage: s(500), isSimulated: bool,
+      raw: json, errorMessage: s(500), isSimulated: bool, confirmedVia: s(20),
       cancelRequestedAt: dt, cancelConfirmedAt: dt, refundRequestedAt: dt, refundedAt: dt,
     },
     indexes: [u("u_ref", "reference"), k("i_cart", "cartId")],
@@ -1766,6 +1766,32 @@ export const COLLECTIONS: CollectionDef[] = [
     label: "Multiempresa — execuções da migração (simulação e aplicação) com o relatório de conferência",
     fields: { kind: s(40), mode: s(20), status: s(20), startedAt: dt, finishedAt: dt, report: json, requestedBy: s(100) },
     indexes: [k("i_kind_date", "kind", "startedAt")],
+  },
+  // ───────────────────────────── Pix integrado (Etapa 7, grupo 6 — 36.04)
+  {
+    // endereço de avisos do provedor por empresa; a chave não é credencial (todo aviso é conferido no provedor)
+    id: "pix_endpoints",
+    label: "Pix — endereço dos avisos do provedor",
+    fields: { ...ctx, key: s(64, true), revokedAt: dt },
+    indexes: [k("i_company", "companyId")],
+  },
+  {
+    // cobrança Pix de parcela a receber (18.06): baixa só com a confirmação do provedor, uma vez (settlementId)
+    id: "pix_charges",
+    label: "Pix — cobranças de títulos",
+    fields: {
+      ...ctx, titleId: id(true), installmentId: id(true), reference: s(120, true), amount: money, status: s(20), provider: s(40),
+      providerId: s(120), qrCode: txt, expiresAt: dt, isSimulated: bool, methodId: id(), accountId: id(), paidAt: dt,
+      settlementId: id(), cancelledAt: dt, lastCheckedAt: dt, errorMessage: s(500),
+    },
+    indexes: [k("i_company", "companyId"), k("i_installment", "installmentId"), k("i_reference", "reference")],
+  },
+  {
+    // pagamento conferido no provedor (sem dados do pagador): um por pagamento × situação — repetição não tem efeito
+    id: "pix_events",
+    label: "Pix — pagamentos conferidos no provedor",
+    fields: { ...ctx, providerId: s(120, true), reference: s(120), status: s(20), outcome: s(30), via: s(20), amount: money, targetType: s(40), targetId: id(), at: dt },
+    indexes: [k("i_company", "companyId"), k("i_reference", "reference")],
   },
 ];
 

@@ -3,8 +3,9 @@
 # alias_code	owner_code	relacao	observacao
 07.13	36.04	alias	PIX do PDV usa o mesmo motor de intenções de pagamento (src/domain/payments)
 12.07	36.04	alias	PIX on-line da loja usa o provedor do gateway da loja; mesmo recurso comercial "Pagamento por PIX"
-18.06	36.04	reuso	Cobrança PIX no financeiro reutiliza o recurso de PIX
-19.10	36.04	reuso	PIX dinâmico bancário usa o conector bancário; o QR é o mesmo recurso
+18.06	36.04	alias	Cobrança Pix do título usa o mesmo Pix integrado (credencial da loja, aviso conferido)
+19.10	36.04	alias	Pix dinâmico é o próprio Pix integrado (aviso do provedor conferido)
+18.12	36.04	alias	Conciliação Pix faz parte do Pix integrado
 12.08	36.03	alias	Cartão on-line = pagamento por cartão do gateway
 12.06	36.01	alias	Pagamentos on-line = gateway de pagamento
 26.01	01.05	alias	Cadastro de serviços é um só (produtos do tipo serviço)

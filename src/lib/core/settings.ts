@@ -98,6 +98,10 @@ export const FEATURE_DEFAULTS: Record<string, boolean> = {
   composicaoMultinivel: false,
   simulacaoCustos: false,
   composicaoVariavel: false,
+  // Etapa 7, grupo 6 (Pix integrado): tudo nasce desligado
+  pixIntegrado: false,
+  cobrancaPix: false,
+  conciliacaoPix: false,
 };
 
 /**

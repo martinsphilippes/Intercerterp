@@ -120,7 +120,7 @@ export async function cancelPixAction(intentId: string) {
 }
 
 /** Conclui a venda do atendimento. Idempotente pela chave do atendimento: repetir nunca cria outra venda ou cobrança. */
-export async function finalizeCartAction(cartId: string, payments: SalePaymentInput[], opts: { approval?: { login: string; password: string } | null; receipt?: string | null; overdueRelease?: { reason: string; login?: string; password?: string } | null } = {}) {
+export async function finalizeCartAction(cartId: string, payments: SalePaymentInput[], opts: { approval?: { login: string; password: string } | null; receipt?: string | null; overdueRelease?: { reason: string; login?: string; password?: string } | null; pixApproval?: { login: string; password: string } | null } = {}) {
   return runAction({ entitlement: "vendas.pdv", action: "finalizeCartAction", module: "pdv", op: "create", requireBranch: true, revalidate: ["/pdv", "/vendas", "/caixa"] }, async (s) => {
     const cart = await s.ctx.store.getOrThrow("carts", cartId);
     if (cart.companyId !== s.ctx.companyId) throw new BusinessError("Atendimento de outra empresa.");
@@ -141,7 +141,7 @@ export async function finalizeCartAction(cartId: string, payments: SalePaymentIn
     const saleInput = cartToSaleInput(cart, clean);
     const noNfce = nfce.level !== "full" && saleInput.emitFiscal !== false;
     if (noNfce) saleInput.emitFiscal = false;
-    const sale = await finalizeSale(s.ctx, { ...saleInput, discountApproval: opts.approval?.login ? opts.approval : null,
+    const sale = await finalizeSale(s.ctx, { ...saleInput, discountApproval: opts.approval?.login ? opts.approval : null, pixApproval: opts.pixApproval?.login?.trim() ? opts.pixApproval : null,
       // liberação de cliente inadimplente (VEN-07): motivo + permissão do operador ou login/senha de quem autoriza
       overdueRelease: opts.overdueRelease ? { reason: opts.overdueRelease.reason, approval: opts.overdueRelease.login?.trim() ? { login: opts.overdueRelease.login, password: opts.overdueRelease.password ?? "" } : null } : null,
     });

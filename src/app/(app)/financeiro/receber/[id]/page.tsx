@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/dates";
 import { dueChangeHistory } from "@/domain/due-change";
 import { TitleDetail } from "../../_components/title-detail";
 import { PostponeForm } from "./due-change";
+import { PixChargePanel } from "./pix-panel";
 
 export const metadata = { title: "Título a receber" };
 
@@ -21,9 +22,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const openCount = ok ? (await listAll(s.ctx.store, "installments", { filters: [["eq", "titleId", id]] })).filter((i) => ["open", "partial"].includes(i.status)).length : 0;
   const history = ok ? await dueChangeHistory(s.ctx, id) : [];
   const canChange = ok && openCount > 0 && can(s.user, "finance", "edit") && canDo(s.user, "finance.due_change");
+  // cobrança Pix (18.06): só com o recurso ligado e a permissão própria
+  const pixTitle = tab === "parcelas" && canDo(s.user, "pix.charge") && (await featureOn(s, "cobrancaPix")) ? await s.ctx.store.get("titles", id) : null;
+  const showPix = Boolean(pixTitle && pixTitle.companyId === s.ctx.companyId && pixTitle.kind === "receivable" && pixTitle.status !== "cancelled");
   return (
     <>
       <TitleDetail s={s} kind="receivable" id={id} tab={tab} />
+      {showPix && <div className="mt-4"><PixChargePanel s={s} titleId={id} /></div>}
       {ok && (canChange || history.length > 0) && (
         <div className="mt-4 grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
           {canChange && (

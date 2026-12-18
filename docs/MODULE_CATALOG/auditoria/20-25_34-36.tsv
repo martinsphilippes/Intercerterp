@@ -160,7 +160,7 @@
 36.01	EXT	src/domain/ecommerce/providers.ts:134	Gateway Intercert não conectado; simulação ecommerce.loja
 36.02	PARC	src/domain/accounting/certificates.ts:80	Só URL fixa da certificação e {link_pix} contabil.certificados
 36.03	PARC	src/app/(app)/pdv/pagamento/payment-app.tsx:408	PDV com NSU manual; cartão da loja simulado vendas.pdv
-36.04	EXT	src/domain/payments/providers.ts:76; src/lib/pix.ts	Pix dinâmico Mercado Pago (sem credencial: simulação) e estático tec.pagamentos
+36.04	EXT	src/domain/payments/pix-integrated.ts:44; src/domain/payments/pix-integrated.ts:102; src/domain/payments/providers.ts:81; src/lib/pix.ts	Pix integrado: credencial da loja cifrada no cofre (nunca em tela ou registro), dinheiro direto na conta da loja; inclui 07.13, 18.06, 18.12 e 19.10; vira unidade só depois do teste final tec.pagamentos
 36.05	EXT	src/domain/ecommerce/providers.ts:90	Boleto só simulado na loja
 36.06	NAO	-	Sem cobrança recorrente
 36.07	PARC	src/domain/network/ledger.ts:257	Split modelado na rede rede.financeiro

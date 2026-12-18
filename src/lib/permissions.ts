@@ -125,6 +125,11 @@ export const SPECIAL_ACTIONS = [
   { key: "products.structure", label: "Composição multinível: ver a estrutura explodida e a necessidade de insumos" },
   { key: "products.cost_simulation", label: "Simulação de custos da composição (não grava)" },
   { key: "products.variable_composition", label: "Composição por variação: trocar a quantidade ou tirar um componente numa variação" },
+  // Pix integrado (Etapa 7, grupo 6)
+  { key: "pix.configure", label: "Pix integrado: gravar a credencial da loja (cifrada) e o endereço dos avisos" },
+  { key: "pix.manual_confirm", label: "Pix: dar Pix como pago sem a confirmação do provedor (gerente) — no caixa ou autorizando com login e senha" },
+  { key: "pix.charge", label: "Cobrança Pix de títulos: criar, consultar e cancelar" },
+  { key: "pix.reconcile", label: "Conciliação Pix: ver e consultar as pendentes no provedor" },
   // fechamento consolidado do caixa (07.19): todas as sessões do dia/período por filial e forma de pagamento
   { key: "cash.consolidated", label: "Caixa: ver, registrar e revogar o fechamento consolidado do dia/período (todos os caixas por filial e forma de pagamento)" },
   // análises de estoque (10.18/10.25/10.26/10.30) e endereçamento (10.19)

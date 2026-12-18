@@ -172,3 +172,6 @@ collection_events	38.01	financeiro.contas_receber	passos executados da régua (u
 maintenance_markers	34.01	plataforma.administracao	execuções únicas de manutenção (marca com id fixo)
 dfe_documents	03.03	compras.recebimento	notas emitidas contra a empresa (resumo) e manifestação do destinatário (03.04)
 shipment_returns	04.08	fiscal.nfe	retorno das remessas por NF-e (desfazer só marca)
+pix_endpoints	36.04	tec.pagamentos	endereços de aviso do provedor Pix (chave aleatória, revogável)
+pix_charges	36.04	tec.pagamentos	cobranças Pix de títulos
+pix_events	36.04	tec.pagamentos	avisos e consultas Pix aplicados (evita baixa em dobro)

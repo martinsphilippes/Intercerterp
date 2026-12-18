@@ -10,7 +10,7 @@ import { currentSession } from "@/domain/cash";
 import { cartToSaleInput } from "@/domain/carts";
 import { prepareSale } from "@/domain/sales";
 import { getIntegration } from "@/domain/integrations";
-import { pixProviderFrom } from "@/domain/payments/providers";
+import { pixProviderFrom } from "@/domain/payments/providers"; import { vaultPixProvider } from "@/domain/payments/pix-integrated";
 import { cartIntents } from "@/domain/payments/intents";
 import { nameMap } from "@/lib/server/lookups";
 import { PaymentApp } from "./payment-app";
@@ -75,7 +75,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   const terms = (await listAll(store, "payment_terms", { filters: [["eq", "companyId", s.ctx.companyId], ["eq", "active", true]] })).sort((a, b) => (a.installments ?? 1) - (b.installments ?? 1) || (a.firstDueDays ?? 0) - (b.firstDueDays ?? 0));
   const pixInteg = await getIntegration(store, s.ctx.companyId, s.ctx.branchId, "pix");
-  const pixProvider = pixProviderFrom(pixInteg);
+  const pixProvider = (await vaultPixProvider(store, s.ctx.companyId, s.ctx.branchId)) ?? pixProviderFrom(pixInteg);
   const cardInteg = await getIntegration(store, s.ctx.companyId, s.ctx.branchId, "card_tef");
   const intents = await cartIntents(s.ctx, cart.id);
   const customer = prep.customer;

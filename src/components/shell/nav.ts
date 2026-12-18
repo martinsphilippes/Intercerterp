@@ -105,6 +105,7 @@ export const NAV: NavGroup[] = [
       { href: "/financeiro/fechamento", label: "Fechamento de período", module: "finance", icon: "LockKeyhole", feature: "fechamentoPeriodo" },
       { href: "/financeiro/cobranca/modelos", label: "Modelos de cobrança", module: "finance", icon: "MessageCircle", feature: "cobrancaWhatsapp" },
       { href: "/financeiro/receber/regua", label: "Régua de cobrança", module: "finance", icon: "Bell", feature: "reguaCobranca" },
+      { href: "/financeiro/pix", label: "Pix (credencial e conciliação)", module: "finance", icon: "Wallet", feature: "pixIntegrado" },
       { href: "/financeiro/exportacao-dominio", label: "Exportação Domínio", module: "finance", icon: "FileDown", action: "data.export", feature: "exportacaoDominio" },
       { href: "/financeiro/cadastros", label: "Cadastros financeiros", module: "finance", icon: "Settings2" },
     ],

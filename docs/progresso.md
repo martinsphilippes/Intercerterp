@@ -763,3 +763,14 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Recursos novos, todos desligados: `combos`, `fichaTecnica`, `composicaoMultinivel`, `simulacaoCustos`,
   `composicaoVariavel`. Permissões novas fora da sincronização por tipo de perfil.
 - Regras: regras-assumidas §68. Testes: `tests/etapa7-grupo5.test.ts` (8).
+
+## Etapa 7, grupo 6 — Pix (18/12/2026, catálogo 2.8.8-proposta)
+
+- 36.04 Pix integrado passa a incluir 07.13, 18.06, 18.12 e 19.10. Todos EXT até o teste final; 36.04 ainda não é
+  unidade.
+- Telas: Financeiro › Pix (credencial, endereço de aviso e conciliação) e painel Pix na parcela do título a receber;
+  no PDV, pedido de autorização do gerente para Pix manual.
+- Rota nova: `/api/pix/notificacao/[key]`. Tabelas novas: `pix_endpoints`, `pix_charges`, `pix_events`.
+- Recursos novos, todos desligados: `pixIntegrado`, `cobrancaPix`, `conciliacaoPix`. Permissões novas:
+  `pix.configure`, `pix.manual_confirm`, `pix.charge`, `pix.reconcile`.
+- Regras: regras-assumidas §69. Testes: `tests/etapa7-grupo6.test.ts` (7).

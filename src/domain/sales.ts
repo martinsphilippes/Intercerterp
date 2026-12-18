@@ -77,7 +77,7 @@ export interface FinalizeSaleInput {
   exchangeReturnId?: string | null;
   emitFiscal?: boolean;
   /** autorização de supervisor (login/senha) para desconto acima do limite do operador */
-  discountApproval?: SupervisorCredentials | null;
+  discountApproval?: SupervisorCredentials | null; /** Pix sem confirmação do provedor com o Pix integrado ligado (07.13) */ pixApproval?: SupervisorCredentials | null;
   /** liberação da venda bloqueada pela política de inadimplência (motivo + permissão `sale.overdue_override`) */
   overdueRelease?: OverdueRelease | null;
   /** somente carga de demonstração/importação histórica: instante da venda */
@@ -285,7 +285,7 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
   if (already) return completeSalePostCommit(ctx, already);
 
   const approver = input.discountApproval ? await verifySupervisor(ctx, input.discountApproval, "sale.discount_over_limit", "desconto acima do limite") : null;
-  const prep = await prepareSale(ctx, input, { approver });
+  const prep = await prepareSale(ctx, input, { approver }); const pixManual = await (await import("./payments/pix-manual")).pixManualGuard(ctx, input);
   if (!prep.customer && !(await getSetting(ctx.store, ctx.companyId, prep.branchId, "sales.consumerFinalAllowed", true))) {
     throw new BusinessError("Esta filial exige identificar o cliente em todas as vendas (parâmetro “consumidor final” desativado).", "customer_required");
   }
@@ -706,7 +706,7 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
   });
 
   const sale = await completeSalePostCommit(ctx, await ctx.store.getOrThrow("sales", saleId));
-  if (created) {
+  if (created) { if (pixManual) await pixManual.audit(saleId, number);
     await audit(ctx, {
       module: "sales", action: "sale.complete", entityType: "sale", entityId: saleId,
       summary: `Venda nº ${number} concluída — ${formatMoney(calc.total)} (${pays.map((p) => PAYMENT_KIND_LABEL[p.method.kind] ?? p.method.name).join(", ")})`,

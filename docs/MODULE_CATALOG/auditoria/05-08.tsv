@@ -54,7 +54,7 @@
 07.10	OP	src/domain/sales.ts:920; src/app/(app)/vendas/actions.ts	Cancelamento com permissão [vendas.pdv]
 07.11	OP	src/domain/supervisor.ts:17; src/domain/sales.ts:290	Senha de supervisor para desconto [vendas.pdv]
 07.12	EXT	src/domain/integrations.ts:65; src/domain/terminals.ts:30	TEF só via conector local (inexistente); NSU manual
-07.13	EXT	src/domain/payments/providers.ts:76; src/domain/payments/intents.ts:68	Mercado Pago sem credencial; simulação [tec.pagamentos]
+07.13	EXT	src/domain/payments/pix-manual.ts:17; src/domain/sales.ts:288; src/domain/payments/pix-integrated.ts:239	Pix no PDV com a credencial da própria loja; recebido só pelo aviso conferido no provedor; Pix marcado na mão exige gerente e fica na auditoria (recurso pixIntegrado, desligado); real no teste final [tec.pagamentos]
 07.14	OP	src/app/(app)/vendas/[id]/recibo/page.tsx; src/app/(app)/caixa/movimentos/[id]/comprovante/page.tsx	Impressão pelo navegador [vendas.pdv]
 07.15	OP	src/domain/cash.ts:50; src/domain/cash.ts:334	Conferência cega com recontagem [caixa.operacao]
 07.16	OP	src/lib/db/schema.ts:146; src/app/(app)/administracao/terminais/page.tsx	Vários terminais, uma sessão por terminal [vendas.pdv]
