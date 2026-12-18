@@ -1793,6 +1793,18 @@ export const COLLECTIONS: CollectionDef[] = [
     fields: { ...ctx, providerId: s(120, true), reference: s(120), status: s(20), outcome: s(30), via: s(20), amount: money, targetType: s(40), targetId: id(), at: dt },
     indexes: [k("i_company", "companyId"), k("i_reference", "reference")],
   },
+  // Etapa 7, grupo 7 — app do gestor no celular (37.05): aparelhos cadastrados. A chave do aparelho fica só no cookie
+  // (aqui o hash); a inscrição dos avisos fica cifrada; o PIN, com hash (scrypt).
+  {
+    id: "mobile_devices",
+    label: "Celulares do app do gestor",
+    fields: {
+      ...ctx, userId: id(true), userName: s(200), label: s(80), platform: s(40), keyHash: s(64, true), sessionHash: s(128), status: s(20),
+      lastSeenAt: dt, revokedAt: dt, revokedBy: id(), revokeReason: s(300), pinHash: s(200), pinSetAt: dt, pinFailures: int,
+      pushSealed: txt, pushEndpointHash: s(64), pushEnabledAt: dt, pushFailedAt: dt, pushError: s(300), lastPushAt: dt,
+    },
+    indexes: [k("i_company_user", "companyId", "userId"), k("i_endpoint", "pushEndpointHash")],
+  },
 ];
 
 export const COLLECTION_MAP: Record<string, CollectionDef> = Object.fromEntries(COLLECTIONS.map((c) => [c.id, c]));

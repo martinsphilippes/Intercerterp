@@ -774,3 +774,14 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Recursos novos, todos desligados: `pixIntegrado`, `cobrancaPix`, `conciliacaoPix`. Permissões novas:
   `pix.configure`, `pix.manual_confirm`, `pix.charge`, `pix.reconcile`.
 - Regras: regras-assumidas §69. Testes: `tests/etapa7-grupo6.test.ts` (7).
+
+## Etapa 7, grupo 7 — App do gestor no celular (18/12/2026, catálogo 2.8.9-proposta)
+
+- 37.05 sai de PARC para EXT (fica EXT até o teste final num celular real; ainda não é unidade).
+- Telas: `/celular` (painel do dia), `/celular/aprovacoes`, `/celular/avisos`, `/celular/aparelho` e
+  Administração › Celulares (`/administracao/celulares`). Avisos pelo service worker (`public/sw.js`).
+- Tabela nova: `mobile_devices`. Tarefa durável nova: `mobile.push`. Chave dos avisos no cofre (`fiscal_secrets`,
+  tipo `push_vapid`), gerada pelo sistema.
+- Recursos novos, desligados: `appGestor`, `avisosCelular`. Permissões novas, fora da sincronização por tipo de
+  perfil: `mobile.use`, `mobile.devices`.
+- Regras: regras-assumidas §70. Testes: `tests/etapa7-grupo7.test.ts` (7), inclusive o exemplo oficial da RFC 8291.

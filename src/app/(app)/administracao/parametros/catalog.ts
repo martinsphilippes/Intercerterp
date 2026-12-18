@@ -452,6 +452,17 @@ export const PARAMS: ParamDef[] = [
     help: "Financeiro › Pix mostra, no período, cada Pix com a situação no provedor e onde foi usado (venda ou baixa), os confirmados sem uso e os Pix registrados sem confirmação do provedor. “Consultar pendentes” pergunta ao provedor sem baixar em dobro.",
     usedBy: "Financeiro (Pix)",
   },
+  // Etapa 7, grupo 7 — app do gestor no celular (tudo nasce desligado)
+  {
+    key: "feature.appGestor", group: "Recursos", label: "App do gestor no celular (painel, aprovações e avisos)", type: "bool", scopes: ["company", "branch"], default: false,
+    help: "Abre o App do gestor (menu Gestão): painel do dia, aprovações de compras e de contas a pagar e os avisos, no celular. Mesmo login e mesmas permissões do computador; usar o app exige a permissão “App do gestor no celular”, que não entra sozinha em nenhum perfil. Aprovar pelo celular pede a senha (ou o PIN do aparelho) de novo e fica na auditoria com o aparelho. O administrador desconecta um celular perdido em Administração › Celulares.",
+    usedBy: "App do gestor (celular), Administração (celulares)",
+  },
+  {
+    key: "feature.avisosCelular", group: "Recursos", label: "Avisos no celular (notificações do app do gestor)", type: "bool", scopes: ["company", "branch"], default: false,
+    help: "Com o App do gestor ligado, cada pessoa pode ativar os avisos no próprio celular. O aviso mostra só o tipo (ex.: “Compra aguardando análise”), nunca nome ou CPF de cliente; o detalhe só aparece dentro do app, com login. A chave dos avisos é gerada pelo próprio sistema e guardada cifrada no cofre.",
+    usedBy: "App do gestor (celular)",
+  },
 ];
 
 export const PARAM_MAP: Record<string, ParamDef> = Object.fromEntries(PARAMS.map((p) => [p.key, p]));

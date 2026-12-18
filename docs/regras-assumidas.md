@@ -1563,3 +1563,37 @@ perfil). Código: `src/domain/composition-plus.ts`.
 - **Tudo desligado.** `feature.pixIntegrado`, `feature.cobrancaPix`, `feature.conciliacaoPix` começam falsos; com eles
   desligados o PDV e o financeiro funcionam como hoje. Permissões novas fora da sincronização por tipo de perfil.
 - O 36.04 só vira unidade depois do teste final com credencial real.
+
+## 70. App do gestor no celular (37.05) [Regra assumida, 18/12/2026]
+
+- **Mesmo login, mesmas permissões.** O app é o próprio ERP aberto no celular (instalável pela tela de início),
+  com a sessão de sempre. Entrar no app exige a permissão `mobile.use`; ver e desconectar os celulares de todos exige
+  `mobile.devices`. As duas ficam fora da sincronização por tipo de perfil: só entram num perfil se o administrador
+  marcar. Dentro do app valem as permissões de sempre (o painel mostra vendas, caixa e financeiro só para quem já vê
+  esses blocos no computador).
+- **Telas.** `/celular` (painel do dia: vendas, caixas abertos, a receber vencido, a pagar hoje e vencido,
+  aprovações e avisos não lidos), `/celular/aprovacoes`, `/celular/avisos`, `/celular/aparelho` (cadastro, PIN,
+  avisos e desconexão) e `/administracao/celulares` (todos os aparelhos).
+- **Aparelho cadastrado.** O cadastro grava um cookie protegido (`ic_device`, só o navegador lê) com a chave do
+  aparelho; o banco guarda só o hash (`mobile_devices`). O aparelho fica ligado à sessão em uso.
+- **Aprovar pelo celular.** Compras (alçadas da política, `purchase.approve`) e autorização de contas a pagar
+  (`finance.approve_payable`), as mesmas regras do computador. Exige o aparelho cadastrado e pede a senha (ou o PIN de
+  6 números do aparelho) a cada decisão; a permissão e a alçada são conferidas antes de pedir a senha. 5 senhas erradas
+  em 15 minutos bloqueiam a confirmação; 5 PINs errados bloqueiam o PIN até confirmar com a senha. PIN fácil
+  (repetido ou em sequência) é recusado; criar ou trocar o PIN pede a senha. A decisão segue o fluxo de sempre e
+  ganha a linha `mobile.approval` na auditoria com o aparelho (nome, tipo) e o meio usado (senha ou PIN).
+- **Avisos sem dado pessoal.** O aviso que chega ao celular tem texto fixo por tipo (por exemplo, “Compra aguardando
+  análise. Abra o app para ver o detalhe.”); nunca usa o título ou o texto da notificação. O conteúdo vai cifrado
+  (RFC 8291) e só é enviado para serviços de aviso conhecidos (Google, Apple, Mozilla, Microsoft). O detalhe só abre
+  dentro do app, com login, e o aviso fica lido ao abrir. A pessoa escolhe quais tipos vão para o celular. Serviço
+  respondendo “não existe mais” apaga a inscrição.
+- **Chave dos avisos (VAPID).** Gerada pelo próprio sistema na primeira vez que alguém ativa os avisos, uma por
+  empresa, e guardada cifrada no cofre (`fiscal_secrets`, como a credencial do Pix). Só a parte pública sai do
+  servidor (é ela que o celular usa). Ninguém vê a parte secreta; a auditoria registra que foi gerada, sem o valor.
+- **Celular perdido.** Quem tem `mobile.devices` desconecta o aparelho com motivo: a sessão dele é encerrada na hora,
+  a inscrição dos avisos e o PIN são apagados e ele não aprova mais nada (cadastrar de novo exige outra chave).
+  A própria pessoa também pode desconectar o seu. Tudo na auditoria (`mobile.device_register`, `mobile.device_revoke`,
+  `mobile.pin_set`, `mobile.push_on`, `mobile.push_off`, `mobile.approval`).
+- **Tudo desligado.** `feature.appGestor` (app) e `feature.avisosCelular` (avisos) começam falsos. Desligados: nenhuma
+  tela nova aparece e nenhum aviso é enfileirado.
+- O 37.05 fica EXT e só vira unidade depois do teste final num celular real (Android e iPhone).

@@ -66,3 +66,43 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
   }
 });
+
+// Avisos do app do gestor (37.05): o aviso traz só o tipo da pendência — nunca nome ou CPF de cliente. O detalhe abre
+// dentro do app, que pede login. Endereço aceito só dentro do próprio site.
+const sameSitePath = (u) => typeof u === "string" && /^\/[^/\\]/.test(u);
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = {};
+  }
+  const url = sameSitePath(data.url) ? data.url : "/celular/avisos";
+  event.waitUntil(
+    self.registration.showNotification(typeof data.title === "string" ? data.title : "Intercert", {
+      body: typeof data.body === "string" ? data.body : "Novo aviso. Abra o app para ver o detalhe.",
+      tag: typeof data.tag === "string" ? data.tag : undefined,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: { url },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = event.notification.data && sameSitePath(event.notification.data.url) ? event.notification.data.url : "/celular/avisos";
+  event.waitUntil(
+    (async () => {
+      const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const w of wins) {
+        if (new URL(w.url).origin !== self.location.origin) continue;
+        await w.focus();
+        if ("navigate" in w) await w.navigate(target);
+        return;
+      }
+      await self.clients.openWindow(target);
+    })(),
+  );
+});
