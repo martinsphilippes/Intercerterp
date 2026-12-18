@@ -1812,7 +1812,7 @@ export const COLLECTIONS: CollectionDef[] = [
     label: "Pix de venda sem internet — conferência de 24 h",
     fields: {
       ...ctx, saleId: id(true), salePaymentId: id(true), seq: int, saleNumber: s(40), amount: money, occurredAt: dt, dueAt: dt, status: s(20),
-      matchedVia: s(20), matchedAt: dt, alertedAt: dt, notified: int, confirmedBy: id(), confirmedByName: s(200), note: s(300),
+      matchedVia: s(20), matchedAt: dt, alertedAt: dt, notified: int, confirmedBy: id(), confirmedByName: s(200), note: s(300), providerPaymentId: s(120),
     },
     indexes: [k("i_company_status", "companyId", "status"), k("i_sale", "saleId")],
   },

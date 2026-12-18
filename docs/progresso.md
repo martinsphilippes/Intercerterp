@@ -797,3 +797,15 @@ permissão própria (fora da sincronização automática de perfis já gravados)
   (`src/lib/server/post-deploy.ts`), com a conferência da empresa nova na mesma linha.
 - Regras: regras-assumidas §71. Testes: `tests/pix-sem-internet.test.ts` (6) e
   `tests/empresa-plataforma-publicacao.test.ts` (3).
+
+## Pix de venda sem internet casa também com o Mercado Pago (18/12/2026, catálogo 2.8.11-proposta)
+
+- 18.12 (dentro do 36.04, EXT): o Pix da venda feita sem internet passa a casar também com um Pix aprovado do mesmo
+  valor no Mercado Pago da loja, até 2 horas antes ou depois da venda — antes casava só com o extrato conciliado (18.10).
+  Um Pix do Mercado Pago casa com uma venda só; Pix do próprio ERP não conta; nada do pagador é gravado.
+- Financeiro › Pix: botão “Procurar agora no Mercado Pago” (auditoria `pix.offline_recheck`) e “Recebido no Mercado
+  Pago da loja” com o número do pagamento lá. Campo novo `providerPaymentId` em `pix_offline_checks`.
+- Regras: regras-assumidas §72. Testes: `tests/pix-sem-internet-mercadopago.test.ts` (4).
+- Achado ao montar a lista do teste final: o PDV sem internet só aceita dinheiro e cartão; venda sem internet com Pix
+  ainda não acontece. O aviso (§71) e esta conferência ficam prontos, sem uso, até o titular decidir liberar o Pix no PDV
+  sem internet (§72, “Hoje”).

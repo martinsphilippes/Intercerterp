@@ -1624,3 +1624,31 @@ Pedido do titular (18/12/2026). Tudo aditivo; nada muda para quem não liga o Pi
   uma execução no sistema inteiro; se falhar no meio, a marca é liberada e a próxima página tenta de novo. A linha
   traz também a conferência da empresa nova: usuários vinculados, CNPJ vazio ou preenchido, e quantos clientes,
   produtos e vendas ela tem — só números, nenhum nome.
+
+## 72. Pix de venda sem internet casa também com o Mercado Pago da loja [Regra assumida, 18/12/2026]
+
+Pedido do titular (18/12/2026): quem não tem a conciliação bancária (18.10, fora do pacote varejo) não pode receber
+aviso falso. Tudo aditivo; só com o Pix integrado ligado.
+
+- **Com o que casa.** Além do extrato conciliado (§71), com um Pix **aprovado** do **mesmo valor** no Mercado Pago da
+  loja, criado até 2 horas antes ou depois da hora da venda no caixa (o relógio do caixa pode variar). A consulta usa a
+  credencial da própria loja, do cofre (§69). Loja sem credencial gravada: nada é consultado fora e tudo segue como no §71.
+- **Condição para funcionar.** O cliente precisa pagar numa chave Pix ou QR Code **da conta Mercado Pago da loja**.
+  Pix pago numa chave de outro banco não aparece no Mercado Pago: casa só pelo extrato (18.10) ou por “Marcar como
+  conferido”. O teste final confirma que o Pix recebido na chave aparece na consulta de pagamentos do Mercado Pago.
+- **Um Pix, uma venda.** Cada pagamento do Mercado Pago casa com uma venda só (reserva com chave única por pagamento) e
+  nunca com um Pix já usado pelo ERP (cobrança Pix do caixa ou de título). Havendo mais de um candidato, vale primeiro o
+  que tem o código da transação igual ao comprovante digitado no caixa; depois, o mais perto no horário. Duas vendas
+  sem internet de mesmo valor e no mesmo horário podem trocar de Pix entre si; o total conferido continua certo.
+- **Quando consulta.** No vencimento das 24 horas (se o Mercado Pago estiver fora do ar, a tarefa tenta de novo; se
+  continuar fora, a conferência diária avisa dizendo que a consulta falhou), na conferência diária para os já avisados
+  (por até 7 dias depois da venda; depois, só o extrato) e no botão “Procurar agora no Mercado Pago”, em Financeiro ›
+  Pix — quem confere o Pix (`pix.manual_confirm` ou `pix.reconcile`), na auditoria (`pix.offline_recheck`). Antes das
+  24 horas o botão casa o que achar, mas não avisa ninguém.
+- **Sem dado do pagador.** Da consulta só se usa número do pagamento, valor, horário e códigos da transação. Nome, CPF e
+  e-mail do pagador não são lidos nem gravados; o registro de erro traz só o código HTTP. A tela mostra “Recebido no
+  Mercado Pago da loja” e o número do pagamento lá, para achar no aplicativo do Mercado Pago.
+- **Hoje.** O PDV sem internet (07.18) só aceita dinheiro e cartão em maquininha avulsa (`OFFLINE_METHOD_KINDS` em
+  `src/domain/pdv-offline.ts`): venda sem internet com Pix ainda não acontece. O aviso do §71 e esta conferência ficam
+  prontos, sem uso, até o titular decidir liberar o Pix no PDV sem internet. O texto do §69 (“venda feita sem internet
+  não é bloqueada”) vale só para esse caso futuro.

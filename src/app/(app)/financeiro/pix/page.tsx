@@ -16,8 +16,8 @@ import { addDays, formatDateTime, today } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { PIX_SECRET_LABEL, pixNotificationPath, pixSecretStatus, type PixSecretKind } from "@/domain/payments/pix-integrated";
 import { RECONCILE_LABEL, pixReconciliation, type ReconcileState } from "@/domain/payments/pix-reconcile";
-import { OFFLINE_PIX_LABEL, OFFLINE_PIX_WINDOW_H, canHandleOfflinePix, listOfflinePix, type OfflinePixStatus } from "@/domain/payments/pix-offline";
-import { confirmOfflinePixAction, createPixEndpointAction, recheckPendingAction, removePixSecretAction, revokePixEndpointAction } from "./actions";
+import { OFFLINE_PIX_LABEL, OFFLINE_PIX_MATCH_WINDOW_H, OFFLINE_PIX_VIA_LABEL, OFFLINE_PIX_WINDOW_H, canHandleOfflinePix, listOfflinePix, type OfflinePixStatus } from "@/domain/payments/pix-offline";
+import { confirmOfflinePixAction, createPixEndpointAction, recheckOfflinePixNowAction, recheckPendingAction, removePixSecretAction, revokePixEndpointAction } from "./actions";
 import { PixSecretForm } from "./secret-form";
 
 export const metadata = { title: "Pix" };
@@ -58,7 +58,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
       {offline && (
         <Card
           title="Pix de venda feita sem internet"
-          description={`Pix registrado no caixa sem a confirmação do provedor. Se em ${OFFLINE_PIX_WINDOW_H} horas não casar com um recebimento (o lançamento da venda conciliado com o extrato do banco), o gerente é avisado no painel, nas notificações e no celular.`}
+          description={`Pix registrado no caixa sem a confirmação do provedor. Se em ${OFFLINE_PIX_WINDOW_H} horas não casar com um recebimento — um Pix aprovado do mesmo valor no Mercado Pago da loja até ${OFFLINE_PIX_MATCH_WINDOW_H} horas antes ou depois da venda, ou o lançamento da venda conciliado com o extrato do banco —, o gerente é avisado no painel, nas notificações e no celular.`}
+          actions={offline.some((r) => r.status === "pending" || r.status === "alerted") ? <ActionButton action={recheckOfflinePixNowAction} size="sm" variant="secondary" label="Procurar agora no Mercado Pago" /> : null}
         >
           {offline.length ? (
             <div className="overflow-x-auto">
@@ -74,8 +75,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
                       <td className="text-right tabular-nums">{formatMoney(r.amount)}</td>
                       <td className="whitespace-nowrap">{formatDateTime(r.dueAt)}</td>
                       <td>
-                        <Badge tone={OFFLINE_TONE[r.status]}>{OFFLINE_PIX_LABEL[r.status]}</Badge>
+                        <Badge tone={OFFLINE_TONE[r.status]}>{r.status === "matched" && r.matchedVia ? OFFLINE_PIX_VIA_LABEL[r.matchedVia] : OFFLINE_PIX_LABEL[r.status]}</Badge>
                         {r.status === "confirmed" && <span className="block text-xs text-slate-500">{r.confirmedByName ?? ""}{r.note ? ` · ${r.note}` : ""}</span>}
+                        {r.status === "matched" && r.providerPaymentId && <span className="block text-xs text-slate-500">Pagamento nº {r.providerPaymentId} no Mercado Pago</span>}
                       </td>
                       <td className="text-right">
                         {(r.status === "pending" || r.status === "alerted") && (
