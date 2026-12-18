@@ -39,6 +39,8 @@ export const PLATFORM_ONLY = new Set([
   "service_requests", "tenant_provisionings", "company_relations", "tenancy_reviews", "tenancy_violations", "migration_runs",
   // integração de módulos e licenças: operações recebidas e proteção contra repetição de eventos
   "module_operations", "interos_events",
+  // execuções únicas de manutenção (empresa da plataforma, contagens)
+  "maintenance_markers",
 ]);
 /**
  * Contrato da empresa (habilitação de módulos e licença do Interos): a empresa LÊ o próprio contrato (menu, telas,

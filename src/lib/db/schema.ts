@@ -729,6 +729,13 @@ export const COLLECTIONS: CollectionDef[] = [
     indexes: [k("i_company_at", "companyId", "at"), k("i_installment", "installmentId")],
   },
   {
+    // marcas de rotinas de manutenção que rodam uma única vez no sistema (id fixo = não repete)
+    id: "maintenance_markers",
+    label: "Manutenção — execuções únicas",
+    fields: { key: s(80, true), startedAt: dt, finishedAt: dt, result: json },
+    indexes: [],
+  },
+  {
     id: "fin_categories",
     label: "Categorias financeiras",
     // FIN-19: plano de contas — código (classificação), nível na hierarquia (1 = raiz, até 6); accountingCode: conta contábil
