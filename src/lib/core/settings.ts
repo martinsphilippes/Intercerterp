@@ -87,6 +87,11 @@ export const FEATURE_DEFAULTS: Record<string, boolean> = {
   cadastroTransportadoras: false,
   alteracaoVencimento: false,
   reguaCobranca: false,
+  /** etapa 7, grupo 4 (fiscal): só aparecem quando a empresa liga; a emissão de hoje não muda */
+  notasDerivadas: false,
+  controleRemessas: false,
+  consultaDfe: false,
+  monitorContingencia: false,
 };
 
 /**

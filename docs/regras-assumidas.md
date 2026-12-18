@@ -1475,3 +1475,29 @@ cadastrados mas não usados — item 02.07 do catálogo). Código: `src/domain/f
   - e-mail: modo padrão "só para quem aceitou"; a empresa pode escolher "todos, menos quem recusou";
   - sem canal de e-mail configurado, o envio fica como "falhou" e nunca é presumido;
   - WhatsApp: a régua só separa a lista ("Enviar pelo WhatsApp").
+
+## 67. Fiscal: complementar e ajuste, remessas, notas recebidas e contingência [Regra assumida, 18/12/2026]
+
+- Regra geral: nada muda na emissão de hoje. As novidades só aparecem com o recurso ligado e a permissão própria
+  (`fiscal.derived_nfe`, `fiscal.shipments`, `fiscal.dfe`, `fiscal.dfe_manifest`, `fiscal.contingency_monitor`, fora da
+  sincronização automática de perfis).
+- Complementar (04.15) e ajuste (04.16): só a partir de NF-e **autorizada**, com chave, da filial ativa. O sistema cria
+  um rascunho avulso pelo mesmo caminho do assistente: chave referenciada, finalidade 2 ou 3, sem pagamento, sem
+  estoque e sem financeiro. Os itens vêm copiados da nota de origem; quem emite deixa só a diferença. Duplo clique
+  devolve o mesmo rascunho aberto; depois de descartado, o próximo é outro documento. A nota de origem não é alterada.
+- Remessas (04.08): reconhecidas pela natureza cadastrada (conserto, demonstração, consignação, bonificação, outras
+  saídas) ou, sem ela, pelo CFOP do 1º item (5/6.915, 912, 917, 910, 949). "Aguardando retorno" só para conserto,
+  demonstração e consignação. Destaque a partir de 60 dias; o prazo legal é do estado e não é presumido. Marcar o
+  retorno não emite nota nem mexe em estoque; desfazer só marca (com motivo), nada é apagado.
+- Notas recebidas (03.03): consulta só pelo botão (nenhuma chamada automática), pela Focus NFe da filial, com a mesma
+  credencial e as mesmas regras do vínculo de hoje; até 10 páginas por clique, a partir da maior versão já guardada.
+  Guarda só o resumo (chave, emitente, valor, data, situação). "Abrir recebimento" usa o caminho de hoje (XML pela
+  chave); o XML completo depende da ciência antes.
+- Manifestação (03.04): ciência, confirmação, desconhecimento e operação não realizada (esta com justificativa de 15
+  a 255 caracteres). Só grava quando o provedor confirma o registro do evento; recusa fica guardada como erro e na
+  auditoria. Depois de manifestação conclusiva, ciência não é aceita. Fica dentro do 05.06, junto do 03.03.
+- Contingência (04.13): fica dentro do 04.02 (NFC-e) — é a única contingência do sistema (fila retida, offline do
+  provedor e tpEmis 9 no SEFAZ direto). Não há EPEC nem contingência de NF-e. O monitor só lê: NFC-e em contingência
+  ainda não autorizadas, com destaque a partir de 20 horas (prazo usual de 24 horas; confirmar o do estado).
+- 04.06 (devolução) e 04.07 (transferência) já estavam prontas; continuam EXT. Tudo o que depende de certificado ou
+  credencial real fica EXT até o teste final.

@@ -217,6 +217,26 @@ export const PARAMS: ParamDef[] = [
     usedBy: "Financeiro (contas a receber) e rotina diária",
   },
   {
+    key: "feature.notasDerivadas", group: "Recursos", label: "NF-e complementar e de ajuste a partir da nota autorizada", type: "bool", scopes: ["company"], default: false,
+    help: "Na NF-e autorizada aparecem “Criar NF-e complementar” e “Criar NF-e de ajuste”: o sistema cria um rascunho com a chave da nota referenciada, sem pagamento e sem mexer em estoque ou financeiro; no assistente você deixa só a diferença e transmite como hoje. Exige a permissão “NF-e complementar e de ajuste”. Nasce desligado.",
+    usedBy: "Fiscal (NF-e)",
+  },
+  {
+    key: "feature.controleRemessas", group: "Recursos", label: "Remessas e controle de retorno", type: "bool", scopes: ["company"], default: false,
+    help: "Abre Fiscal › Remessas: atalhos para emitir NF-e de remessa (conserto, demonstração, consignação, bonificação e outras saídas) no assistente de hoje e a lista das remessas autorizadas com os dias desde a saída e a marcação do retorno. Marcar o retorno não emite nota e não mexe no estoque. Exige a permissão “Remessas”. Nasce desligado.",
+    usedBy: "Fiscal (NF-e)",
+  },
+  {
+    key: "feature.consultaDfe", group: "Recursos", label: "Notas recebidas (consulta DF-e e manifestação)", type: "bool", scopes: ["company"], default: false,
+    help: "Abre Compras › Notas recebidas: consulta, só quando você clica, das notas emitidas contra o CNPJ da filial (Focus NFe), manifestação do destinatário (ciência, confirmação, desconhecimento e operação não realizada) e abertura do recebimento pela chave. Precisa da integração Focus NFe configurada. Exige as permissões “Notas recebidas”. Nasce desligado.",
+    usedBy: "Compras (recebimento)",
+  },
+  {
+    key: "feature.monitorContingencia", group: "Recursos", label: "Monitor de contingência da NFC-e", type: "bool", scopes: ["company", "branch"], default: false,
+    help: "Na tela de NFC-e aparece o monitor das notas ainda em contingência na filial (fila do sistema ou contingência offline do provedor), com as horas desde a emissão e destaque a partir de 20 horas. Só mostra: não transmite nem altera nada. Exige a permissão “Monitor de contingência”. Nasce desligado.",
+    usedBy: "Fiscal (NFC-e)",
+  },
+  {
     key: "feature.reservaPreVenda", group: "Recursos", label: "Reserva de estoque na pré-venda", type: "bool", scopes: ["company", "branch"], default: false,
     help: "Ao salvar um atendimento como pré-venda (F6), os itens físicos são reservados no depósito do terminal (disponível = físico − reservado), até o disponível. A reserva é consumida na conclusão da venda e liberada no cancelamento do atendimento ou quando a pré-venda expira (validade da pré-venda em “Vendas e PDV”). Muda a operação: nasce desligado.",
     usedBy: "PDV (pré-vendas) e Estoque (disponível)",

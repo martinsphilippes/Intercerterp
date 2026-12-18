@@ -25,6 +25,7 @@ import { PeriodLinks } from "../_components/period-links";
 import { FormDialogButton } from "../_components/form-dialog";
 import { batchRetransmitAction, toggleContingencyAction } from "../actions";
 import { cscRefProblem } from "@/domain/integrations";
+import { ContingencyMonitor } from "../_components/contingency-monitor";
 
 export const metadata = { title: "NFC-e" };
 
@@ -101,6 +102,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           }
         />
       )}
+      {/* 04.13: só com o recurso monitorContingencia ligado e a permissão própria */}
+      <ContingencyMonitor s={s} />
       {cfg?.contingency && (
         <div className="mb-4">
           <Notice tone="warn" title={`Contingência ativa desde ${formatDateTime(cfg.contingencySince)}`}>

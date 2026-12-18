@@ -20,6 +20,7 @@ import { reformTotals } from "@/domain/fiscal/reform";
 import { rejectionHelp } from "@/domain/help-content";
 import { TPAG_LABEL } from "@/domain/fiscal/providers";
 import { DocActions } from "./doc-actions";
+import { DerivedPanel } from "./derived-panel";
 import { MODEL_LABEL, ORIGIN_LABEL, OP_LABEL, docNumberLabel, formatKey, originHref, partyHref } from "../labels";
 
 export const EVENT_LABEL: Record<string, string> = {
@@ -129,6 +130,8 @@ export async function DocDetail({ s, doc, tab }: { s: SessionInfo; doc: Doc; tab
           />
         }
       />
+      {/* 04.15/04.16: só com o recurso notasDerivadas ligado (senão não renderiza nada) */}
+      <DerivedPanel s={s} doc={doc} canIssue={canIssue} />
       {doc.isSimulated && (
         <div className="mb-4">
           <Notice tone="sim" title="SIMULAÇÃO — SEM VALOR FISCAL">

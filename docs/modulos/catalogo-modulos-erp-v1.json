@@ -2411,10 +2411,13 @@
         "features": [
           "entradaSemPedido",
           "conversorCfop",
-          "devolucaoFornecedor"
+          "devolucaoFornecedor",
+          "consultaDfe"
         ],
         "permissions": [
-          "purchase.receive"
+          "purchase.receive",
+          "fiscal.dfe",
+          "fiscal.dfe_manifest"
         ]
       },
       "deactivation": {
@@ -3268,8 +3271,12 @@
         "routes": [
           "/fiscal/nfce"
         ],
+        "features": [
+          "monitorContingencia"
+        ],
         "permissions": [
-          "fiscal.issue"
+          "fiscal.issue",
+          "fiscal.contingency_monitor"
         ]
       },
       "deactivation": {
@@ -3325,10 +3332,17 @@
       ],
       "surfaces": {
         "routes": [
-          "/fiscal/nfe"
+          "/fiscal/nfe",
+          "/fiscal/remessas"
+        ],
+        "features": [
+          "notasDerivadas",
+          "controleRemessas"
         ],
         "permissions": [
-          "fiscal.issue"
+          "fiscal.issue",
+          "fiscal.derived_nfe",
+          "fiscal.shipments"
         ]
       },
       "deactivation": {
@@ -5192,6 +5206,46 @@
       "classification": "permission",
       "governedBy": [
         "financeiro.contas_receber"
+      ]
+    },
+    {
+      "key": "fiscal.derived_nfe",
+      "label": "NF-e complementar e de ajuste: criar o rascunho a partir da NF-e autorizada",
+      "classification": "permission",
+      "governedBy": [
+        "fiscal.nfe"
+      ]
+    },
+    {
+      "key": "fiscal.shipments",
+      "label": "Remessas: ver as remessas e registrar ou desfazer o retorno",
+      "classification": "permission",
+      "governedBy": [
+        "fiscal.nfe"
+      ]
+    },
+    {
+      "key": "fiscal.dfe",
+      "label": "Notas recebidas: consultar no provedor e abrir o recebimento pela chave",
+      "classification": "permission",
+      "governedBy": [
+        "compras.recebimento"
+      ]
+    },
+    {
+      "key": "fiscal.dfe_manifest",
+      "label": "Notas recebidas: manifestar (ciência, confirmação, desconhecimento, operação não realizada)",
+      "classification": "permission",
+      "governedBy": [
+        "compras.recebimento"
+      ]
+    },
+    {
+      "key": "fiscal.contingency_monitor",
+      "label": "Monitor de contingência da NFC-e: ver as notas pendentes por contingência",
+      "classification": "permission",
+      "governedBy": [
+        "fiscal.nfce"
       ]
     },
     {
