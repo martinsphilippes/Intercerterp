@@ -1932,3 +1932,24 @@ Etapa 9, item 2.4. Vale só para o SEFAZ direto (na Focus NFe o QR Code é gerad
 - **Limite conhecido.** O QR Code versão 3 em contingência off-line (assinado com o certificado) segue a leitura do
   NFePHP para o campo do destinatário; a homologação real confirma (já anotado em `docs/fiscal/sefaz-direto.md`).
 - **Testes:** `tests/etapa9-qr-v3.test.ts`.
+
+## 81. NFC-e sem internet: internet reserva agora, programa de caixa depois [Decisão do titular, 19/12/2026]
+
+Etapa 9, item 2.5, e ajustes de catálogo (04.07 e 38.01).
+
+- **Regra de implantação (vale agora).** Loja com NFC-e precisa de **internet reserva (chip ou roteador 4G)**. Com a
+  NFC-e habilitada, o caixa não vende sem internet (§77). A regra está escrita: na ajuda (venda no PDV e
+  configurações fiscais), no aviso "Indisponível nesta filial" de PDV › Sem internet (que antes não dizia a saída),
+  na aba onde a loja habilita a NFC-e, e nas notas do 07.18 e do 04.02.
+- **Programa de caixa (depois).** Fica registrado como item **07.30 — Programa de caixa (instalado no computador do
+  caixa)**, PLAN, sem unidade. É projeto próprio, só depois do teste final. O mesmo programa vai servir aos três:
+  NFC-e sem internet (contingência no próprio caixa), impressão direta (23.17) e maquininha integrada (07.29). As
+  notas do 23.17 e do 07.29 dizem isso. **Nada do programa foi começado.** Depois do teste final, o plano do projeto
+  (etapas, prazo, estados, riscos) vai ao titular para aprovar.
+- **Nunca** a alternativa de guardar a venda e emitir a NFC-e depois sem contingência legal (venda sem nota).
+- **04.07 (NF-e de transferência entre filiais).** Aprovada pelo titular junto com o teste A1 da NF-e, sem teste
+  próprio, com a ressalva: a primeira loja com duas filiais faz uma transferência em homologação antes de usar.
+  A situação no catálogo só muda no PR do bloco em que o A1 passar.
+- **38.01 (régua de cobrança).** A nota ficou limpa: e-mail com consentimento e aviso na tela; os outros canais são
+  citados só pelo código (18.41 manual, 18.47 planejado).
+- **Testes:** `tests/etapa9-catalogo-textos.test.ts`.

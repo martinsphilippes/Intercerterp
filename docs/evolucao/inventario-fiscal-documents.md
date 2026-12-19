@@ -27,7 +27,7 @@ Levantamento: `grep "\"fiscal_documents\""` em `src/` (113 ocorrências, 26 arqu
 | `domain/routines/fiscal.ts:56` (documentos presos em processamento) | idem, consulta ao provedor de documento que não é nosso |
 | `domain/fiscal/reports.ts:51, 305` (relatórios fiscais do período e cancelados) | totais de saída somariam entradas |
 | `dashboard/queries.ts:137, 139` (autorizadas e pendências do painel) | indicadores do painel inflados |
-| `fiscal/queries.ts:48`, `fiscal/nfce/page.tsx:50–51` (listas e fila) | documentos de terceiros na lista de emitidas e na fila |
+| `fiscal/queries.ts:48`, `fiscal/nfce/page.tsx:51–52` (listas e fila) | documentos de terceiros na lista de emitidas e na fila |
 | `domain/accounting/link.ts:161` (visão do escritório contábil) | faturamento do cliente contábil somaria compras |
 | `domain/customers.ts:260–261` (360° do cliente) | NF-e em que o cliente é emitente apareceria como venda a ele |
 | `api/search/route.ts:72, 80` (busca global por número/chave) | ambíguo, mas aceitável se o resultado mostrar o emitente |
