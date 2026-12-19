@@ -152,6 +152,8 @@ export const SPECIAL_ACTIONS = [
   // fase 7: modo piloto — só o administrador da plataforma liga unidades ainda não vendáveis numa empresa (homologação)
   { key: "homologacao.pilot", label: "Modo piloto: ligar unidades ainda não vendáveis numa empresa só para o teste real (plataforma)" },
   { key: "platform.permission_audit", label: "Conferência de permissões sem equivalência, em todas as empresas (plataforma, só leitura)" },
+  // etapa 9: liberação da produção fiscal no SEFAZ direto, por filial e por modelo — só o administrador da plataforma
+  { key: "fiscal.production_release", label: "Liberação da produção fiscal (SEFAZ direto): liberar e revogar por filial e modelo (plataforma)" },
 ] as const;
 
 export type SpecialAction = (typeof SPECIAL_ACTIONS)[number]["key"];
@@ -161,7 +163,7 @@ export type SpecialAction = (typeof SPECIAL_ACTIONS)[number]["key"];
  * escritórios). Só valem para usuários da empresa da plataforma (`companies.isPlatform`) — num perfil de qualquer outra
  * empresa elas não podem ser concedidas e, se já estiverem gravadas, não têm efeito (docs/multiempresa/arquitetura.md §4).
  */
-export const PLATFORM_ACTIONS: SpecialAction[] = ["network.manage", "certification.operate", "homologacao.pilot", "platform.permission_audit"];
+export const PLATFORM_ACTIONS: SpecialAction[] = ["network.manage", "certification.operate", "homologacao.pilot", "platform.permission_audit", "fiscal.production_release"];
 
 const all = (): Record<Crud, boolean> => ({ view: true, create: true, edit: true, delete: true });
 const ro = (): Record<Crud, boolean> => ({ view: true, create: false, edit: false, delete: false });
@@ -178,7 +180,7 @@ export interface RoleTemplate {
 
 const RETAIL_MODULES = MODULES.filter((m) => !ACCOUNTING_MODULES.includes(m.key));
 // perfis de loja: sem as operações do escritório, da equipe de certificação e da rede de certificação (só administradores da plataforma ou perfil dedicado)
-const RETAIL_ACTIONS = SPECIAL_ACTIONS.filter((a) => !a.key.startsWith("accounting.") && !a.key.startsWith("certification.") && !a.key.startsWith("network.") && a.key !== "homologacao.pilot" && a.key !== "platform.permission_audit");
+const RETAIL_ACTIONS = SPECIAL_ACTIONS.filter((a) => !a.key.startsWith("accounting.") && !a.key.startsWith("certification.") && !a.key.startsWith("network.") && a.key !== "homologacao.pilot" && a.key !== "platform.permission_audit" && a.key !== "fiscal.production_release");
 const FIRM_MODULES = MODULES.filter((m) => !RETAIL_ONLY_MODULES.includes(m.key));
 
 /** Perfis padrão das EMPRESAS OPERACIONAIS (varejo). */

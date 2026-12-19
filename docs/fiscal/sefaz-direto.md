@@ -56,8 +56,12 @@
 
 ### Proteções desta fase
 
-- **Produção bloqueada no código** (`SEFAZ_PRODUCTION_RELEASED = false`) até a homologação real aprovada (fase 5).
-  Uma filial em "Produção" com o SEFAZ direto recebe erro claro e nada é transmitido.
+- **Produção fechada por padrão.** A chave geral continua desligada (`SEFAZ_PRODUCTION_RELEASED = false`). Desde a
+  etapa 9 (item 2.3), a produção só passa com a **liberação por filial e por modelo** (NF-e e NFC-e separadas), feita
+  pelo administrador da plataforma em Administração › Liberação da produção fiscal — ver regras-assumidas §79 e
+  `fiscal/production-release.ts`. Sem liberação, uma filial em "Produção" recebe erro claro e nada é transmitido.
+- **Santa Catarina: NFC-e recusada** pelo SEFAZ direto (homologação e produção) enquanto não houver programa de caixa
+  homologado no estado. A NF-e (modelo 55) de SC não é afetada.
 - **NF-e não enviada sem dados completos.** Sem número, IE, município, endereço do destinatário ou com CST não
   suportado, o resultado é "rejeitado" com a causa, antes de qualquer chamada.
 - **Sem certificado A1, o documento fica "pendente de configuração"**, com a mensagem certa (não a do token da Focus).

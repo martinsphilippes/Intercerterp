@@ -71,8 +71,8 @@ companies  (sem companyId: é a própria "empresa"/tenant)          users (globa
 
 | Valor | Uso | Efeitos no código |
 |---|---|---|
-| `retail` (padrão quando ausente) | empresa operacional (comércio/serviços) | parametrização completa: depósitos, tabela de preço, unidades, meios de PDV (`src/domain/setup.ts:97-125`); perfis `DEFAULT_ROLES` (`src/lib/permissions.ts:263-266`); comércio digital ligado por padrão (`src/lib/core/settings.ts:84`). |
-| `accounting` | escritório contábil (carteira de clientes) | sem depósitos/preços/PDV, departamentos padrão (`setup.ts:59-95`); perfis `FIRM_ROLES`; rede de certificação ligada (`settings.ts:82`); menu próprio (`src/components/shell/nav.ts:281-282`). |
+| `retail` (padrão quando ausente) | empresa operacional (comércio/serviços) | parametrização completa: depósitos, tabela de preço, unidades, meios de PDV (`src/domain/setup.ts:97-125`); perfis `DEFAULT_ROLES` (`src/lib/permissions.ts:265-266`); comércio digital ligado por padrão (`src/lib/core/settings.ts:84`). |
+| `accounting` | escritório contábil (carteira de clientes) | sem depósitos/preços/PDV, departamentos padrão (`setup.ts:59-95`); perfis `FIRM_ROLES`; rede de certificação ligada (`settings.ts:82`); menu próprio (`src/components/shell/nav.ts:283-282`). |
 | `certification` | parceiro da rede (Master/Regional/Revenda) | categorias da certificação (`setup.ts:73-84`); perfis `PARTNER_ROLES`. |
 
 `kind` é validado na criação (`src/domain/companies.ts:119-120`) e **não muda** depois (`:199-200`). Quem escolhe o tipo
@@ -204,7 +204,7 @@ empresa (ou identificador sem empresa) num espaço global. Linha = linha do `id:
 | `fiscal_documents` | 870 | obrig. | sim | `ref` I/C | — | — |
 | `fiscal_events` | 888 | obrig. | sim | — | — | — |
 | `fiscal_obligations` | 894 | obrig. | sim | — | — | — |
-| `fiscal_sim_state` | 903 | opcional | — | `ref` I/C | — | criado sem companyId (src/domain/fiscal/providers.ts:235) |
+| `fiscal_sim_state` | 903 | opcional | — | `ref` I/C | — | criado sem companyId (src/domain/fiscal/providers.ts:236) |
 | `integrations` | 911 | obrig. | sim | `scopeKey` E | — | — |
 | `integration_logs` | 920 | obrig. | sim | — | — | — |
 | `webhook_events` | 926 | obrig. | sim | `externalId` N (sem uso) | — | — |

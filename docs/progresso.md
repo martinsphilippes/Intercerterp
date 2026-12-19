@@ -873,3 +873,13 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - A consulta de preços passou a usar o leitor compartilhado (mesma lógica; a tela de quiosque não foi aberta no
   navegador porque pede aparelho pareado).
 - Regras: regras-assumidas §78. Banco: nada. Testes: `tests/etapa9-pdv-celular.test.ts`.
+
+## Etapa 9, item 2.3 — regra por UF e liberação da produção (19/12/2026, catálogo 2.8.18-proposta)
+
+- Produção do SEFAZ direto continua fechada por padrão; passa só com a liberação por filial e por modelo, feita pelo
+  administrador da plataforma na tela Administração › Liberação da produção fiscal.
+- O sistema confere sozinho: teste de conexão 107 na hora e, na primeira filial de cada UF, nota do modelo autorizada
+  em homologação por aquela filial. Na NFC-e, contador e data do OK. Tudo registrado e auditado.
+- Santa Catarina: NFC-e recusada com mensagem clara. Primeira nota de produção de cada UF avisa a plataforma.
+- Regras: regras-assumidas §79. Banco: tabela nova `fiscal_production_releases` (só acréscimo).
+  Testes: `tests/etapa9-liberacao-producao.test.ts`, contra uma SEFAZ falsa com TLS mútuo.

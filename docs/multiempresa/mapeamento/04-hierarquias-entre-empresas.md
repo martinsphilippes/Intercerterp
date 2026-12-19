@@ -41,7 +41,7 @@
 
 ### 0.2 Operações especiais que valem fora da própria empresa
 
-- `can`/`canDo` liberam tudo para `isAdmin` (`src/lib/permissions.ts:274-282`). O `isAdmin` também vê todas as empresas (`src/lib/auth/users.ts:86`).
+- `can`/`canDo` liberam tudo para `isAdmin` (`src/lib/permissions.ts:276-282`). O `isAdmin` também vê todas as empresas (`src/lib/auth/users.ts:86`).
   - Logo, o administrador da instalação é ao mesmo tempo **plataforma da rede**, **equipe de certificação** e **administrador de todas as empresas**.
 - `certification.operate` e `network.manage` existem como operações (`src/lib/permissions.ts:71-73`), mas **nenhum modelo de perfil** as recebe (`src/lib/permissions.ts:114-115, 220-223`).
 - Mesmo assim, qualquer administrador de empresa pode concedê-las:
@@ -140,13 +140,13 @@ O escritório **nunca grava dados fiscais nem financeiros** da empresa, porque a
 |---|---|---|
 | Telas `/contabil` | Módulo `accounting` + empresa ativa do tipo `accounting` | `src/app/(app)/contabil/guard.ts:11-15` |
 | Ver cliente ou entrega | `accounting`/ver + carteira visível, salvo com `accounting.all_clients` ou `isAdmin` | `src/domain/accounting/clients.ts:133-140`; `src/domain/accounting/team.ts:21-36` |
-| Vincular ou desvincular | `accounting.link` (`firm_admin`, `firm_manager`) | `src/lib/permissions.ts:187, 195` |
+| Vincular ou desvincular | `accounting.link` (`firm_admin`, `firm_manager`) | `src/lib/permissions.ts:189, 195` |
 | Certificados da carteira | `accounting.certificates` | idem |
 | Equipe e responsáveis | `accounting.manage_team` | `src/domain/accounting/team.ts:69, 100, 135, 159` |
 | Lado da empresa: aceitar, desfazer, acompanhamento e autorizar download | `admin.integrations` (+ `admin`/editar) | `src/domain/accounting/link.ts:65, 102`; `src/domain/accounting/certificates.ts:153-154, 639-640` |
 | Lado da empresa: gerar o pacote, que **entrega automaticamente** ao escritório | `fiscal`/ver + `data.export`. Enviar por e-mail exige `fiscal.configure` | `src/app/(app)/fiscal/actions.ts:369-382`; `src/domain/fiscal/export.ts:316-322` |
 
-O `analista` não tem operações especiais (`src/lib/permissions.ts:198-205`). Mesmo assim, lê o snapshot fiscal dos clientes **da própria carteira**, porque basta `getClient`.
+O `analista` não tem operações especiais (`src/lib/permissions.ts:200-205`). Mesmo assim, lê o snapshot fiscal dos clientes **da própria carteira**, porque basta `getClient`.
 
 ### 1.6 Telas e rotinas
 
@@ -282,8 +282,8 @@ Os níveis são `plataforma → master → regional → revenda → contador`, c
 - O filho fica estritamente abaixo do pai e pode pular níveis. O contador é sempre folha (`src/domain/network/common.ts:48-54`).
 - **"Plataforma" não é um nó.** É quem tem `network.manage` (`src/domain/network/common.ts:62-64`).
   - Para os lançamentos financeiros existe uma **empresa da plataforma** configurável, `platformCompanyId`, que não pode ser nó (`src/domain/network/common.ts:73, 93, 116-133`).
-- **O vendedor não é um nó.** É um usuário da Revenda com o perfil `partner_seller` (`src/lib/permissions.ts:241-248`).
-- Perfis do parceiro (`src/lib/permissions.ts:224-257`):
+- **O vendedor não é um nó.** É um usuário da Revenda com o perfil `partner_seller` (`src/lib/permissions.ts:243-248`).
+- Perfis do parceiro (`src/lib/permissions.ts:226-257`):
   - `partner_admin`: rede abaixo, preços, financeiro e usuários;
   - `partner_manager`: rede abaixo, preços, vendas, vouchers, cupons e renovações; financeiro só em consulta (sem `network.billing` nem `admin.users`);
   - `partner_seller`;
@@ -476,7 +476,7 @@ Legenda:
 | # | Ponto | Onde | Efeito |
 |---|---|---|---|
 | T-01 | Concessão de `network.manage` / `certification.operate` por qualquer admin | `src/domain/roles.ts:84-87, 212-276`; `src/app/(app)/administracao/usuarios/perfis/role-options.ts:7` | Escala de empresa para plataforma ou equipe |
-| T-02 | `isAdmin` global | `src/lib/auth/users.ts:86`; `src/lib/permissions.ts:274-282` | Um papel único acumula plataforma, equipe e todas as empresas |
+| T-02 | `isAdmin` global | `src/lib/auth/users.ts:86`; `src/lib/permissions.ts:276-282` | Um papel único acumula plataforma, equipe e todas as empresas |
 | T-03 | Lacunas do `ScopedStore` | `src/lib/db/scoped-store.ts:71, 83-94` | O escopo não protege `update`/`delete`/`increment` por id nem `list` com filtro explícito de empresa |
 | T-04 | `companies` e `users` globais | `src/lib/db/schema.ts:72-112`; ex.: `src/app/(app)/contabil/queries.ts:17`, `src/domain/network/renewals.ts:111` | Qualquer Store restrito lê cadastros de qualquer empresa e usuário |
 | T-05 | Auditoria e notificação entre empresas montadas à mão | `src/domain/accounting/link.ts:90, 119-120`; `src/domain/accounting/deliveries.ts:68`; `src/domain/accounting/certificates.ts:171-176, 215-219, 383-387`; `src/domain/network/common.ts:192-203`; `src/domain/network/ledger.ts:363-368` | Padrão diferente em cada função; parte das trilhas só existe de um lado |
