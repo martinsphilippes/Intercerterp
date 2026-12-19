@@ -182,7 +182,7 @@ export const COLLECTIONS: CollectionDef[] = [
     // PDV sem internet (07.18): pacote baixado por terminal (válido por 24 h, preso ao caixa aberto)
     id: "pdv_offline_packages",
     label: "PDV sem internet — pacotes do caixa",
-    fields: { ...ctx, terminalId: id(true), sessionId: id(), operatorId: id(), issuedAt: dt, expiresAt: dt, itemCount: int, priceTableId: id() },
+    fields: { ...ctx, terminalId: id(true), sessionId: id(), operatorId: id(), issuedAt: dt, expiresAt: dt, itemCount: int, priceTableId: id(), pixMaxPerSale: money },
     indexes: [k("i_terminal", "terminalId")],
   },
   {
@@ -592,7 +592,7 @@ export const COLLECTIONS: CollectionDef[] = [
       // FIN-24: taxa aplicada pela tabela por bandeira/parcelas do meio (ausente = taxa única do meio)
       feeBps: int, feeRule: s(120),
       settlementDate: date, confirmedAt: dt, manual: bool, voucherId: id(), titleId: id(), dueDates: json,
-      refundedAt: dt, refundMessage: s(500),
+      refundedAt: dt, refundMessage: s(500), toVerify: bool,
       // resgate de pontos de fidelidade (CAD-21, methodKind "loyalty"): pontos consumidos
       loyaltyPoints: int,
     },

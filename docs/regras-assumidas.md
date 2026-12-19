@@ -1652,6 +1652,7 @@ aviso falso. Tudo aditivo; só com o Pix integrado ligado.
   `src/domain/pdv-offline.ts`): venda sem internet com Pix ainda não acontece. O aviso do §71 e esta conferência ficam
   prontos, sem uso, até o titular decidir liberar o Pix no PDV sem internet. O texto do §69 (“venda feita sem internet
   não é bloqueada”) vale só para esse caso futuro.
+  **Atualização (19/12/2026):** o titular decidiu liberar, com limite — ver §74.
 
 ## 73. Crediário vendido à parte: 18.25 dentro do 07.27 [Decisão do titular, 19/12/2026]
 
@@ -1667,3 +1668,30 @@ Etapa 8, item 5. A produção tem uma empresa (a Quantso, de teste); a conferên
 - **Atalho amplo do provisionamento.** O módulo amplo “pdv” do contrato antigo continua incluindo a chave do 07.27
   (`CONTRACT_MODULE_V1_KEYS`); o contrato de referência são as unidades, e nelas o 07.27 é adicional. Não foi mexido para
   não mudar o Interos nem os testes existentes.
+
+## 74. Pix no PDV sem internet com limite (“Pix a conferir”) [Decisão do titular, 19/12/2026]
+
+Etapa 8, item 4, opção (a). Tudo aditivo; começa desligado em todas as empresas.
+
+- **Recurso próprio, por filial.** PDV › Venda sem internet › “Pix sem internet (“Pix a conferir”)”. Só quem gerencia a
+  venda sem internet (`pdv.offline_manage`) liga, e fica na auditoria (`pdv_offline.pix_settings`). Ligar ou desligar a
+  venda sem internet não mexe nesta opção.
+- **Sem valor não liga.** Para ligar, a loja define o **valor máximo por venda**; sem valor (ou zero) o sistema recusa.
+  Acima do valor, o caixa não registra Pix sem internet — nem no aparelho, nem na sincronização (a venda vira pendência
+  para o gerente, com o motivo “acima do valor máximo”). A venda sem internet tem uma forma de pagamento só; por isso o
+  limite vale para o total da venda.
+- **Precisa do Pix integrado ligado.** É ele que faz a conferência de 24 horas (§71) e o casamento com o Mercado Pago ou
+  com o extrato (§72). Sem ele, o sistema não deixa ligar — para não existir “Pix a conferir” que ninguém confere.
+- **No caixa.** O cliente paga na chave ou no QR Code fixo da loja; o caixa confere o comprovante no celular do cliente
+  e registra como “Pix a conferir” (o código do comprovante é opcional e ajuda o casamento). O ERP não gera QR Code sem
+  internet.
+- **O limite viaja no pacote do caixa.** O valor é gravado no pacote baixado em “Preparar este caixa”. Depois de ligar ou
+  mudar o valor, o caixa precisa preparar de novo. Pacote antigo, sem Pix, continua recusando Pix; pacote já baixado
+  continua valendo com o valor dele até vencer (24 h), mesmo que a loja desligue depois — a venda já foi feita.
+- **Quando a internet volta.** A venda sobe com o Pix marcado como “a conferir” (`toVerify` em `sale_payments`), entra
+  na lista “Pix de venda feita sem internet” de Financeiro › Pix e segue as regras dos §71 e §72. Não pede gerente na
+  sincronização (a venda já aconteceu); fica na auditoria como Pix manual de venda sem internet.
+- **No fechamento do caixa.** “Pix a conferir” sai em linha separada, sem se misturar com dinheiro nem com Pix
+  confirmado; não entra no dinheiro esperado da gaveta.
+- **O que não muda.** Loja que não ligar continua com dinheiro e cartão em maquininha avulsa. A filial que emite NFC-e
+  de verdade continua sem venda sem internet (§ do 07.18): esta opção não muda isso.

@@ -285,7 +285,7 @@ export function OfflineApp() {
             ) : (
               <button className="mt-4 w-full rounded-xl bg-emerald-700 py-3 text-lg font-semibold text-white disabled:opacity-40" disabled={!lines.length || !(totals && totals.total > 0)} onClick={() => setPayAt(new Date())}>Receber</button>
             )}
-            <p className="mt-4 text-xs text-slate-500">Sem internet: cliente não identificado, sem desconto manual. Aceita dinheiro e cartão em maquininha avulsa. Pix, crediário, boleto e vale só no PDV on-line.</p>
+            <p className="mt-4 text-xs text-slate-500">Sem internet: cliente não identificado, sem desconto manual. Aceita dinheiro e cartão em maquininha avulsa{pkg.pix ? ` e Pix a conferir até ${formatMoney(pkg.pix.maxPerSale)} por venda` : ""}. {pkg.pix ? "Crediário" : "Pix, crediário"}, boleto e vale só no PDV on-line.</p>
           </aside>
         </div>
       )}
@@ -313,24 +313,40 @@ function Payment({ pkg, total, onCancel, onDone }: { pkg: OfflinePackage; total:
   const [nsu, setNsu] = useState("");
   const [authCode, setAuthCode] = useState("");
   const [cpf, setCpf] = useState("");
+  const [pixRef, setPixRef] = useState("");
   const method = pkg.methods.find((m) => m.id === methodId);
+  // Pix a conferir: só até o valor máximo por venda que a loja definiu (acima dele o caixa não registra Pix sem internet)
+  const isPix = method?.kind === "pix";
+  const pixMax = pkg.pix?.maxPerSale ?? 0;
+  const pixOver = isPix && total > pixMax;
   const cents = Math.round(Number(received.replace(/\./g, "").replace(",", ".")) * 100) || 0;
   const isCash = method?.kind === "cash";
   const change = isCash ? Math.max(0, cents - total) : 0;
-  const ok = method && (!isCash || cents >= total) && (!cpf || [11, 14].includes(cpf.replace(/\D/g, "").length));
+  const ok = method && !pixOver && (!isCash || cents >= total) && (!cpf || [11, 14].includes(cpf.replace(/\D/g, "").length));
   if (!pkg.methods.length) return <p className="mt-4 text-sm text-red-700">Nenhum meio de pagamento aceito sem internet está cadastrado.</p>;
   return (
     <form className="mt-4 space-y-3" onSubmit={(e) => {
       e.preventDefault();
       if (!ok || !method) return;
-      onDone([{ methodId: method.id, amount: total, received: isCash ? cents : null, nsu: nsu || null, authCode: authCode || null }], cpf.replace(/\D/g, "") || null);
+      onDone([isPix ? { methodId: method.id, amount: total, reference: pixRef.trim() || null } : { methodId: method.id, amount: total, received: isCash ? cents : null, nsu: nsu || null, authCode: authCode || null }], cpf.replace(/\D/g, "") || null);
     }}>
       <div className="flex flex-wrap gap-2">
         {pkg.methods.map((m) => (
-          <button type="button" key={m.id} onClick={() => setMethodId(m.id)} className={`rounded-lg border px-3 py-2 text-sm ${m.id === methodId ? "border-[#0f2147] bg-[#0f2147] text-white" : ""}`}>{m.name}</button>
+          <button type="button" key={m.id} onClick={() => setMethodId(m.id)} className={`rounded-lg border px-3 py-2 text-sm ${m.id === methodId ? "border-[#0f2147] bg-[#0f2147] text-white" : ""}`}>{m.kind === "pix" ? "Pix a conferir" : m.name}</button>
         ))}
       </div>
-      {isCash ? (
+      {isPix ? (
+        <div className="space-y-2 text-sm">
+          {pixOver ? (
+            <p className="rounded-lg bg-red-50 p-2 text-red-800">Pix sem internet só até {formatMoney(pixMax)} por venda. Esta venda é de {formatMoney(total)}: receba em dinheiro ou no cartão.</p>
+          ) : (
+            <>
+              <p className="rounded-lg bg-amber-50 p-2 text-amber-900">O cliente paga na chave ou no QR Code fixo da loja. Confira o comprovante no celular do cliente. A venda fica como “Pix a conferir” e o gerente confere quando a internet voltar.</p>
+              <label className="block">Código do comprovante (opcional)<input value={pixRef} onChange={(e) => setPixRef(e.target.value.slice(0, 60))} className="mt-1 w-full rounded-lg border px-2 py-1.5" /></label>
+            </>
+          )}
+        </div>
+      ) : isCash ? (
         <label className="block text-sm">Valor recebido
           <input inputMode="decimal" autoFocus value={received} onChange={(e) => setReceived(e.target.value)} placeholder={formatMoney(total)} className="mt-1 w-full rounded-lg border px-3 py-2 text-lg" />
           {cents >= total && <span className="mt-1 block font-medium">Troco: {formatMoney(change)}</span>}

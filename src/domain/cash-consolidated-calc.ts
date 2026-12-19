@@ -11,7 +11,7 @@
  */
 
 export const CASH_METHOD_LABEL: Record<string, string> = {
-  cash: "Dinheiro", debit: "Cartão de débito", credit: "Cartão de crédito", pix: "Pix", store_credit: "Vale-crédito", loyalty: "Pontos de fidelidade",
+  cash: "Dinheiro", debit: "Cartão de débito", credit: "Cartão de crédito", pix: "Pix", pix_to_verify: "Pix a conferir", store_credit: "Vale-crédito", loyalty: "Pontos de fidelidade",
   crediario: "Crediário", boleto: "Boleto", voucher: "Voucher", other: "Outros",
 };
 

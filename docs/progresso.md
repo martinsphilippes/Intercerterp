@@ -815,3 +815,12 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - 18.25 sai do 07.01 e entra no 07.27, agora “Crediário: venda e recebimento de parcelas no PDV” (mesmo código e slug;
   exige 07.01 e 18.02). Sem o 07.27, o crediário não aparece no PDV; parcela já vendida segue recebível no Financeiro.
 - Regras: regras-assumidas §73. Testes: `tests/etapa8-crediario.test.ts` (5).
+
+## Etapa 8, item 4 — Pix no PDV sem internet com limite (19/12/2026, catálogo 2.8.13-proposta)
+
+- 07.18 (EXT): o caixa sem internet passa a aceitar “Pix a conferir”, por filial, desligado em todas as empresas. Para
+  ligar: valor máximo por venda (sem valor não liga) e Pix integrado ligado. Acima do valor, o caixa não registra.
+- Quando a internet volta, a venda entra na conferência de 24 h e no casamento com o Mercado Pago ou o extrato (18.12).
+  No fechamento do caixa, “Pix a conferir” sai em linha separada.
+- Campos novos (só acrescenta): `pixMaxPerSale` em `pdv_offline_packages`; `toVerify` em `sale_payments`.
+- Regras: regras-assumidas §74. Testes: `tests/etapa8-pix-sem-internet.test.ts` (7).
