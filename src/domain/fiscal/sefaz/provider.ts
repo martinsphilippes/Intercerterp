@@ -11,6 +11,7 @@ import { resolveFiscalSecret } from "./secrets";
 import { CertificateError, loadPfx, signXml, type SigningCredentials } from "./sign";
 import { callService, cutElement, httpsTransport, parseXml, SoapTransportError, type SoapTransport } from "./soap";
 import { nfeDateTime, UF_CODE } from "./uf";
+import { NFCE_BLOCKED_UF } from "../production-release";
 import { buildQrCode, digestValueOf, insertSupl, nfceUrls } from "./qrcode";
 import { buildDisableXml, buildEventXml, envEvento, EVENT_CANCEL, EVENT_CCE, procEvento, procInut } from "./xml-events";
 import { buildNfeXml, NFE_NS, NfeXmlError, nfeText, type Emitter, type ResponsibleTech } from "./xml-nfe";
@@ -39,7 +40,10 @@ import { buildNfeXml, NFE_NS, NfeXmlError, nfeText, type Emitter, type Responsib
  * configuração atual da filial (trocar de ambiente ou de caminho não perde a nota).
  */
 
-/** Produção liberada só depois da homologação real (fase 5). Até lá, o provedor recusa o ambiente de produção. */
+/**
+ * Chave geral da produção: continua desligada. A produção só passa com a liberação POR FILIAL e POR MODELO feita pelo
+ * administrador da plataforma (etapa 9, item 2.3 — `fiscal/production-release`). Sem liberação, a produção é recusada.
+ */
 export const SEFAZ_PRODUCTION_RELEASED = false;
 
 /** NFS-e: o caminho SEFAZ direto emite pelo padrão nacional (Sefin Nacional), com o mesmo A1 e cofre — ver nfse-nacional. */
@@ -253,18 +257,48 @@ export class SefazProvider implements FiscalProvider {
     return this.save(st.ref, { status: mapCStat(cStat), data: { cStat, xMotivo: r.xMotivo ?? null, result: mapCStat(cStat) } });
   }
 
+  /**
+   * Regra por UF e liberação da produção (etapa 9, item 2.3): NFC-e em UF não atendida é recusada; produção só com a
+   * liberação daquela filial e daquele modelo. Padrão fechado: qualquer dúvida recusa.
+   */
+  private async refusal(model: "nfe" | "nfce", cnpj: string, environment: SefazEnvironment): Promise<ProviderResult | null> {
+    try {
+      const digits = onlyDigits(cnpj);
+      const { emitter, branchId } = await this.emitter(digits);
+      const { emissionRefusal, resolveEmitterBranch } = await import("../production-release");
+      const r = await emissionRefusal(this.store, {
+        companyId: this.cfg.companyId,
+        branchId: branchId ?? (await resolveEmitterBranch(this.store, this.cfg.companyId, digits)),
+        model,
+        uf: String(emitter.address.uf ?? "").toUpperCase(),
+        cnpj: digits,
+        environment,
+        productionOpen: SEFAZ_PRODUCTION_RELEASED,
+      });
+      return r ? { status: "error", statusCode: r.code, message: r.message } : null;
+    } catch {
+      if (environment !== "producao") return null;
+      return { status: "error", statusCode: "HOMOLOGACAO", message: "SEFAZ direto em produção: não foi possível conferir a liberação desta filial (depois da homologação real, por filial e modelo). Tente de novo." };
+    }
+  }
+
   // ───────────────────────────── contrato FiscalProvider
 
   async send(model: FiscalModel, ref: string, payload: Record<string, any>): Promise<ProviderResult> {
     if (model === "nfse") return (await nfseNacional(this.store, this.cfg, this.deps)).send(model, ref, payload);
-    if (this.environment === "producao" && !SEFAZ_PRODUCTION_RELEASED)
-      return { status: "error", statusCode: "HOMOLOGACAO", message: "SEFAZ direto em produção só depois da homologação real aprovada. Use o ambiente de homologação nesta filial." };
     let st: State | null = null;
     try {
       st = await this.load(ref);
       if (st && ["authorized", "denied", "cancelled"].includes(st.status)) return this.result(st);
-      // NFC-e off-line ainda não transmitida: efetiva o MESMO XML (mesma chave impressa no DANFCE)
+      // NFC-e off-line ainda não transmitida: efetiva o MESMO XML (mesma chave impressa no DANFCE). A nota já está com
+      // o consumidor e a transmissão é obrigação (24 h): não depende de a liberação continuar em vigor.
       if (st && st.status === "contingency") return this.result(await this.effectuate(st));
+      // regra por UF e liberação da produção: vale para o ambiente da configuração E para o ambiente em que a nota
+      // foi preparada (o reenvio usa o XML e o ambiente gravados no estado, não a configuração atual)
+      const m = model === "nfce" ? "nfce" : "nfe";
+      const cnpjEmit = String(payload.cnpj_emitente ?? "");
+      const refused = (await this.refusal(m, cnpjEmit, this.environment)) ?? (st && st.environment !== this.environment ? await this.refusal(m, cnpjEmit, st.environment) : null);
+      if (refused) return refused;
       // já transmitida antes (tempo esgotado, erro, processamento): consulta antes de qualquer reenvio
       if (st && st.data?.sentAt && st.status !== "rejected") {
         st = st.data.nRec && st.status === "processing" ? await this.receipt(st) : await this.consult(st);
@@ -547,8 +581,8 @@ export class SefazProvider implements FiscalProvider {
 
   /** Inutilização de numeração (NFeInutilizacao4). Reenvio usa o MESMO pedido assinado: 563 = faixa já inutilizada. */
   async disable(input: { cnpj: string; series: string; from: number; to: number; justification: string; model: "nfe" | "nfce" }): Promise<ProviderResult> {
-    if (this.environment === "producao" && !SEFAZ_PRODUCTION_RELEASED)
-      return { status: "error", statusCode: "HOMOLOGACAO", message: "SEFAZ direto em produção só depois da homologação real aprovada. Use o ambiente de homologação nesta filial." };
+    const refused = await this.refusal(input.model, input.cnpj, this.environment);
+    if (refused) return refused;
     try {
       const cnpj = onlyDigits(input.cnpj);
       const ref = `inut-${input.model}-${cnpj}-${this.environment}-${Number(input.series)}-${input.from}-${input.to}`;
@@ -609,7 +643,7 @@ export class SefazProvider implements FiscalProvider {
     return "";
   }
 
-  async test(cnpj?: string): Promise<{ ok: boolean; message: string; httpStatus?: number }> {
+  async test(cnpj?: string): Promise<{ ok: boolean; message: string; httpStatus?: number; detail?: { provider: string; environment: string; uf: string; nfe: string | null; nfce: string | null } | null }> {
     try {
       const { emitter } = await this.emitter(onlyDigits(cnpj ?? ""));
       const uf = emitter.address.uf;
@@ -619,20 +653,33 @@ export class SefazProvider implements FiscalProvider {
       const { parsed } = await this.call({ environment: this.environment, uf, model: "nfe" }, "NfeStatusServico", `<consStatServ xmlns="${NFE_NS}" versao="4.00"><tpAmb>${tpAmb}</tpAmb><cUF>${UF_CODE[uf]}</cUF><xServ>STATUS</xServ></consStatServ>`);
       const r = parsed?.retConsStatServ ?? {};
       let ok = String(r.cStat) === "107";
+      const detail = { provider: "sefaz", environment: this.environment as string, uf, nfe: r.cStat != null ? String(r.cStat) : null, nfce: null as string | null, nfceQrOk: null as boolean | null };
       // NFC-e habilitada: o autorizador da NFC-e pode ser outro (ex.: SP tem endereços próprios)
       let nfceNote = "";
       if (this.cfg.nfceEnabled) {
         const q = (await this.call({ environment: this.environment, uf, model: "nfce" }, "NfeStatusServico", `<consStatServ xmlns="${NFE_NS}" versao="4.00"><tpAmb>${tpAmb}</tpAmb><cUF>${UF_CODE[uf]}</cUF><xServ>STATUS</xServ></consStatServ>`)).parsed?.retConsStatServ ?? {};
         ok = ok && String(q.cStat) === "107";
+        detail.nfce = q.cStat != null ? String(q.cStat) : null;
         const v = nfceUrls(uf, this.environment).version;
         const cscOk = v === "300" || Boolean((await this.csc()) && this.cfg.cscId);
         if (!cscOk) ok = false;
+        detail.nfceQrOk = cscOk;
         nfceNote = ` NFC-e ${endpointFor("65", uf, this.environment, "NfeStatusServico").authorizer}: ${q.cStat} — ${q.xMotivo ?? "sem resposta"}; QR Code v${v[0]}${v === "200" ? (cscOk ? " com CSC" : " — CSC ou ID do CSC não configurado") : ""}.`;
       }
       const days = Math.floor((cred.validTo.getTime() - Date.now()) / 86400000);
       const certNote = days <= 30 ? ` Atenção: o certificado A1 vence em ${days} dia(s).` : "";
-      const prodNote = this.environment === "producao" && !SEFAZ_PRODUCTION_RELEASED ? " Emissão em produção ainda bloqueada até a homologação real." : "";
-      return { ok, message: `SEFAZ ${endpointFor("55", uf, this.environment, "NfeStatusServico").authorizer} (${this.environment}): ${r.cStat} — ${r.xMotivo ?? "sem resposta"}.${nfceNote}${certNote}${prodNote}` };
+      let prodNote = "";
+      if (this.environment === "producao" && !SEFAZ_PRODUCTION_RELEASED) {
+        const { activeRelease } = await import("../production-release");
+        const { branchId } = await this.emitter(onlyDigits(cnpj ?? ""));
+        const models = this.cfg.nfceEnabled ? (["nfe", "nfce"] as const) : (["nfe"] as const);
+        const parts: string[] = [];
+        for (const m of models) parts.push(`${m === "nfe" ? "NF-e" : "NFC-e"} ${(await activeRelease(this.store, this.cfg.companyId, branchId, m)) ? "liberada" : "ainda não liberada (a liberação é do administrador da plataforma, por filial e modelo)"}`);
+        prodNote = ` Emissão em produção: ${parts.join("; ")}.`;
+      }
+      // UF sem NFC-e pelo SEFAZ direto: só avisa — o resultado do teste (e a NF-e) não muda por isso
+      if (this.cfg.nfceEnabled && NFCE_BLOCKED_UF[uf]) nfceNote += ` ${NFCE_BLOCKED_UF[uf]}`;
+      return { ok, detail, message: `SEFAZ ${endpointFor("55", uf, this.environment, "NfeStatusServico").authorizer} (${this.environment}): ${r.cStat} — ${r.xMotivo ?? "sem resposta"}.${nfceNote}${certNote}${prodNote}` };
     } catch (e) {
       return { ok: false, message: this.failure(e).message ?? "Falha no teste." };
     }

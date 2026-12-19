@@ -65,7 +65,7 @@ Inventário feito só pela leitura do código, sem alterar nada. Revisão analis
 - **Escopos especiais.**
   - `companyId = "platform"`: nós da rede, regras de preço, parâmetros da rede e da certificação, *keepalive*.
   - `companyId = "public"`: chamados abertos na tela de login.
-- **`isAdmin`.** É o administrador geral: `can`/`canDo` sempre verdadeiros (`src/lib/permissions.ts:274-282`), acesso a todas as empresas e “plataforma” da rede.
+- **`isAdmin`.** É o administrador geral: `can`/`canDo` sempre verdadeiros (`src/lib/permissions.ts:276-282`), acesso a todas as empresas e “plataforma” da rede.
 - **Recursos (feature flags).** Ficam por empresa ou filial e são alteráveis em Parâmetros por quem tem `admin` (editar).
 
 ### 1.3 Legenda das tabelas
@@ -563,7 +563,7 @@ As exceções de dado global são:
 
 ## 5. Menu (`nav.ts`) × página × ação
 
-O layout escolhe o menu pelo tipo da empresa ativa (`navFor(kind)`, `src/components/shell/nav.ts:280`). Um item aparece quando o usuário tem:
+O layout escolhe o menu pelo tipo da empresa ativa (`navFor(kind)`, `src/components/shell/nav.ts:282`). Um item aparece quando o usuário tem:
 
 - o módulo com `view`;
 - a `action`, se o item tiver uma;
@@ -779,7 +779,7 @@ Observações de infraestrutura:
 
 **A3 — `isAdmin` é superusuário de todas as empresas, e não existe outro papel de plataforma (estrutural).**
 
-- `can`/`canDo` são sempre verdadeiros (`src/lib/permissions.ts:274-282`).
+- `can`/`canDo` são sempre verdadeiros (`src/lib/permissions.ts:276-282`).
 - `accessibleUnits` devolve todas as empresas (`src/lib/auth/users.ts:82`).
 - `ctxForCompany` libera qualquer empresa e `isPlatform` é verdadeiro.
 - Esses usuários entram na cópia de qualquer empresa (A2) e na lista de usuários e vendedores de todas.

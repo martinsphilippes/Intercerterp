@@ -43,7 +43,8 @@ export interface FiscalProvider {
   disable(input: { cnpj: string; series: string; from: number; to: number; justification: string; model: "nfe" | "nfce" }): Promise<ProviderResult>;
   download(path: string): Promise<Buffer>;
   fileUrl(path: string): string;
-  test(cnpj?: string): Promise<{ ok: boolean; message: string; httpStatus?: number }>;
+  /** `detail` (opcional): resposta estruturada do teste — o SEFAZ direto devolve o cStat por modelo, usado na liberação da produção */
+  test(cnpj?: string): Promise<{ ok: boolean; message: string; httpStatus?: number; detail?: { provider: string; environment: string; uf: string; nfe: string | null; nfce: string | null; nfceQrOk?: boolean | null } | null }>;
 }
 
 export function mapFocusStatus(status: string | undefined): ProviderDocStatus {

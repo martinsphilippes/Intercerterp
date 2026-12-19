@@ -166,7 +166,7 @@ Quase todas as rotinas notificam com `notify(store, …)` e o Store sem escopo. 
 | Tipo | Executor | Empresa |
 |---|---|---|
 | `sale.effects`, `sale.cancel.effects`, `return.effects` | `src/domain/sales.ts:857, 1214, 1634` | Gravadas na transação da venda com `ctx.companyId` (`sales.ts:99-104, 690`) |
-| `fiscal.transmit`, `fiscal.query`, `fiscal.cancel`, `fiscal.email` | `src/domain/fiscal/service.ts:2132, 2166, 2174, 2191` | Documento lido pelo Store com escopo. De outra empresa: `skipped`. |
+| `fiscal.transmit`, `fiscal.query`, `fiscal.cancel`, `fiscal.email` | `src/domain/fiscal/service.ts:2137, 2166, 2174, 2191` | Documento lido pelo Store com escopo. De outra empresa: `skipped`. |
 | `finance.account.rebuild` | `src/domain/jobs/finance.ts:7` | `ctx.store` com escopo |
 | `admin.backup.scheduled`, `admin.restore.run` | `src/domain/jobs/admin.ts:7, 10` | `ctx` da tarefa (§6) |
 
@@ -248,7 +248,7 @@ São 25 chamadas a `saveFile` (fora a definição).
    - `deliveryForFile` não confere se o vínculo continua ativo nem se o cliente está na carteira visível do usuário (`deliveries.ts:105-108`; compare com `listDeliveries`, `:85-86`).
 5. Resposta: `inline` só para png/jpeg/gif/webp/pdf (`route.ts:8, 40`); `nosniff`, CSP `sandbox` e `Cache-Control: private, no-store` (`:41-48`).
 
-**Quem baixa o quê** (`src/app/api/files/[id]/access.ts:31-60`; `can`/`canDo` são sempre verdadeiros para `isAdmin`, `src/lib/permissions.ts:274-282`)
+**Quem baixa o quê** (`src/app/api/files/[id]/access.ts:31-60`; `can`/`canDo` são sempre verdadeiros para `isAdmin`, `src/lib/permissions.ts:276-282`)
 
 | Arquivo (bucket, `entityType` ou `kind`) | Exigência |
 |---|---|
@@ -332,7 +332,7 @@ Não há envio de e-mail, push ou WhatsApp a partir de `notify`. O WhatsApp é s
 | Convite (`src/domain/users.ts:238`) | `ctx.companyId` |
 | Resposta de chamado (`src/domain/support.ts:219`) | A do chamado. Se o chamado for `"public"`, a do atendente. |
 | Comprovante de venda (`src/domain/sales.ts:1772`) | `ctx.companyId` |
-| Documento fiscal (`src/domain/fiscal/service.ts:1978`) | `ctx.companyId` |
+| Documento fiscal (`src/domain/fiscal/service.ts:1983`) | `ctx.companyId` |
 | Pacote contábil (`src/domain/fiscal/export.ts:360`) | `ctx.companyId` |
 | Aviso de cobrança (`src/domain/finance.ts:1694`) | `ctx.companyId` |
 | Cobrança de certificado (`src/domain/accounting/certificates.ts:471`) | `ctx.companyId` |
@@ -568,7 +568,7 @@ O banco guarda **o nome da variável de ambiente** (`secretRefs`), nunca o valor
 |---|---|---|---|---|
 | Pix — Mercado Pago | Empresa ou filial (`intents.ts:17-18`) | `MERCADOPAGO_ACCESS_TOKEN` / `MERCADOPAGO_`, `MP_` (`integrations.ts:59`) | `pixProviderFrom` (`src/domain/payments/providers.ts:265-278`); URL base só pela variável global `MERCADOPAGO_BASE_URL` (`:64-70`) | Consulta: `/api/pdv/intents/[id]` |
 | Cartões / TEF | Empresa ou filial; terminal | Sem segredo (`integrations.ts:65-74`) | O conector roda no navegador do caixa. O estado vem das verificações registradas em `audit_logs` da empresa (`integrations.ts:514-539`). | — |
-| NF-e, NFC-e e NFS-e — Focus NFe | `fiscal_configs` por empresa ou filial | `FOCUSNFE_TOKEN` / `FOCUSNFE_`, `FOCUS_`, `NFE_`, `NFCE_`, `NFSE_` (`integrations.ts:50, 79, 89, 647`). CSC: `NFCE_`, `CSC_`, `FOCUSNFE_`, `FOCUS_` (`integrations.ts:52`). | `fiscalProviderFrom` (`src/domain/fiscal/providers.ts:401-418`); `FOCUSNFE_BASE_URL` global (`:415`); XML por chave (`src/domain/receipts.ts:848-869`) | Consulta: tarefas `fiscal.query` |
+| NF-e, NFC-e e NFS-e — Focus NFe | `fiscal_configs` por empresa ou filial | `FOCUSNFE_TOKEN` / `FOCUSNFE_`, `FOCUS_`, `NFE_`, `NFCE_`, `NFSE_` (`integrations.ts:50, 79, 89, 647`). CSC: `NFCE_`, `CSC_`, `FOCUSNFE_`, `FOCUS_` (`integrations.ts:52`). | `fiscalProviderFrom` (`src/domain/fiscal/providers.ts:402-418`); `FOCUSNFE_BASE_URL` global (`:415`); XML por chave (`src/domain/receipts.ts:848-869`) | Consulta: tarefas `fiscal.query` |
 | Senha do certificado A1 | Configuração fiscal | Sem prefixo de provedor, só os reservados (`src/domain/fiscal/config.ts:168-171`) | Informativo: só "definida/não definida" (`:180`) | — |
 | E-mail — Resend ou Appwrite | Empresa ou filial; `sendEmail` lê o da empresa | `RESEND_API_KEY` / `RESEND_` (`integrations.ts:217`) | §4.3; remetente livre | — |
 | Área da contabilidade | Empresa | Sem segredo | Pacote por e-mail e/ou entrega ao escritório vinculado (`export.ts:327-379`; `deliveries.ts:31-70`) | — |
@@ -640,7 +640,7 @@ A lista documentada está em `.env.example:1-39`.
 - `__intercertFiles` (`src/lib/core/files.ts:206`).
 - `__intercertAuth` (`src/lib/auth/provider.ts:189`).
 - `__intercertJobsAt`: limitador de 30 s do executor oportunista, **comum a todas as empresas** (`src/lib/server/background-jobs.ts:11`).
-- Simuladores em memória **compartilhados entre empresas**: `__simPix` (`src/domain/payments/providers.ts:255-258`) e `__simFiscal` (`src/domain/fiscal/providers.ts:405-406`).
+- Simuladores em memória **compartilhados entre empresas**: `__simPix` (`src/domain/payments/providers.ts:255-258`) e `__simFiscal` (`src/domain/fiscal/providers.ts:406-406`).
 
 **HTTP**
 

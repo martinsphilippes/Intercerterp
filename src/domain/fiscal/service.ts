@@ -1392,6 +1392,9 @@ async function applyResult(ctx: Ctx, doc: Doc, r: ProviderResult, eventType: str
     statusMessage: r.message ?? null,
     lastAttemptAt: nowIso(),
   };
+  // SEFAZ direto: o ambiente do documento é o da transmissão de verdade (o rascunho pode ter nascido em outro ambiente)
+  const sentEnv = provider.id === "sefaz" ? (r.raw as any)?.environment : null;
+  if ((sentEnv === "producao" || sentEnv === "homologacao") && sentEnv !== doc.environment && ["authorized", "rejected", "denied", "processing"].includes(status)) patch.environment = sentEnv;
   if (r.accessKey) patch.accessKey = r.accessKey;
   if (r.number && (doc.model === "nfse" || !doc.number)) patch.number = r.number;
   if (r.series && !doc.series) patch.series = r.series;
@@ -1405,6 +1408,8 @@ async function applyResult(ctx: Ctx, doc: Doc, r: ProviderResult, eventType: str
   if (status === "cancelled") patch.cancelledAt = nowIso();
   const updated = await ctx.store.update("fiscal_documents", doc.id, patch);
   await addEvent(ctx, doc.id, eventType, status, r.message ?? DOC_STATUS_LABEL[status], undefined, r.raw, r.protocol);
+  // primeira nota de produção de cada UF no SEFAZ direto: avisa o administrador da plataforma (nunca derruba a emissão)
+  if (provider.id === "sefaz" && ((r.raw as any)?.environment ?? updated.environment) === "producao") await (await import("./production-release")).noteProductionResult(ctx, updated, r).catch(() => undefined);
   // Arquivo XML autorizado: guarda cópia no armazenamento próprio (contabilidade/backup)
   if (status === "authorized" && r.xmlPath && !doc.xmlFileId && !provider.simulated) {
     try {

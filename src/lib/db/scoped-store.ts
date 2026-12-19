@@ -46,7 +46,7 @@ export const PLATFORM_ONLY = new Set([
  * Contrato da empresa (habilitação de módulos e licença do Interos): a empresa LÊ o próprio contrato (menu, telas,
  * limites, histórico), mas só a plataforma grava — o administrador de uma empresa nunca altera a própria licença.
  */
-export const CONTRACT_READONLY = new Set(["company_modules", "module_changes", "module_baselines", "company_licenses", "license_history", "homologation_pilots"]);
+export const CONTRACT_READONLY = new Set(["company_modules", "module_changes", "module_baselines", "company_licenses", "license_history", "homologation_pilots", "fiscal_production_releases"]);
 const CONTRACT_MSG = "Contrato da empresa (módulos e licença): alterado só pela plataforma, a partir do Interos.";
 
 export interface ScopeOptions {

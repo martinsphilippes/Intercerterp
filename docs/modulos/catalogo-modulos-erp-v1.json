@@ -144,7 +144,8 @@
           "/administracao/modulos",
           "/administracao/teste-real",
           "/administracao/piloto",
-          "/administracao/conferencia-permissoes"
+          "/administracao/conferencia-permissoes",
+          "/administracao/liberacao-fiscal"
         ],
         "apis": [
           "/api/export",
@@ -175,7 +176,8 @@
           "data.export",
           "homologacao.view",
           "homologacao.pilot",
-          "platform.permission_audit"
+          "platform.permission_audit",
+          "fiscal.production_release"
         ]
       },
       "deactivation": {
@@ -5514,6 +5516,14 @@
     {
       "key": "platform.permission_audit",
       "label": "Conferência de permissões sem equivalência, em todas as empresas (plataforma, só leitura)",
+      "classification": "permission",
+      "governedBy": [
+        "plataforma.administracao"
+      ]
+    },
+    {
+      "key": "fiscal.production_release",
+      "label": "Liberação da produção fiscal (SEFAZ direto): liberar e revogar por filial e modelo (plataforma)",
       "classification": "permission",
       "governedBy": [
         "plataforma.administracao"

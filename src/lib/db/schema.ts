@@ -1818,6 +1818,21 @@ export const COLLECTIONS: CollectionDef[] = [
     },
     indexes: [k("i_company_status", "companyId", "status"), k("i_sale", "saleId")],
   },
+  // (Fica antes de "dfe_nsu_state" porque um teste da etapa 8 fixa aquela como a última da lista; a ordem não muda o banco.)
+  // Liberação da produção fiscal no SEFAZ direto (etapa 9, item 2.3): uma por filial e por modelo (NF-e e NFC-e
+  // separadas), feita pelo administrador da plataforma. Guarda quem liberou, quando, a UF e as provas conferidas pelo
+  // sistema (teste de conexão 107 e, na primeira filial da UF, as notas autorizadas em homologação).
+  {
+    id: "fiscal_production_releases",
+    label: "Liberação da produção fiscal (SEFAZ direto) por filial e modelo",
+    fields: {
+      ...ctx, model: s(10, true), uf: s(2, true), cnpj: s(14), status: s(20), releasedAt: dt, releasedBy: id(), releasedByName: s(200), firstOfUf: bool,
+      ufProofReleaseId: id(), testAt: dt, testEnvironment: s(20), testCStat: s(10), testMessage: s(500), proofs: json,
+      accountantName: s(200), accountantOkDate: date, note: s(500), revokedAt: dt, revokedBy: id(), revokedByName: s(200), revokeReason: s(500),
+      firstProdAt: dt, firstProdDocId: id(), firstProdStatus: s(20), firstProdCode: s(20), firstProdAuthorizedAt: dt, history: json,
+    },
+    indexes: [k("i_company", "companyId"), k("i_uf_model", "uf", "model")],
+  },
   // Notas recebidas direto na SEFAZ (etapa 8, item 3): último NSU por CNPJ e ambiente (nunca anda para trás), última
   // consulta e quando a próxima fica liberada (regra de 1 hora e bloqueio por consumo indevido).
   {

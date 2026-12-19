@@ -147,7 +147,7 @@ Tabela `users` (`src/lib/db/schema.ts:94-112`):
 
 | Campo | Significado |
 |---|---|
-| `isAdmin` | Administrador geral da instalação: vê todas as empresas e ignora a matriz (`src/lib/permissions.ts:274-282`; `src/lib/auth/users.ts:86-88`) |
+| `isAdmin` | Administrador geral da instalação: vê todas as empresas e ignora a matriz (`src/lib/permissions.ts:276-282`; `src/lib/auth/users.ts:86-88`) |
 | `companyIds` (lista) | Empresas vinculadas. **Um usuário pode ter várias** |
 | `roleByCompany` (JSON) | Perfil de cada empresa: `{ [companyId]: roleId }` (`schema.ts:102-103`) |
 | `roleId` | Perfil "legado", da empresa de origem |
@@ -192,7 +192,7 @@ O índice de e-mail é **único na instalação**. O de login **não é único**
 ### 2.5 "Administrador geral" e "plataforma"
 
 - **`isAdmin`** é o administrador da instalação:
-  - `can` e `canDo` devolvem sempre verdadeiro (`src/lib/permissions.ts:274-282`);
+  - `can` e `canDo` devolvem sempre verdadeiro (`src/lib/permissions.ts:276-282`);
   - vê todas as empresas (`src/lib/auth/users.ts:86-88`);
   - **aparece na lista de usuários e nos seletores de vendedor de todas as empresas** (`src/domain/users.ts:83-86`; `src/lib/server/lookups.ts:31-37`).
   - Como é criado:
@@ -390,7 +390,7 @@ São **60** (`src/lib/permissions.ts:30-96`), por exemplo `sale.cancel`, `financ
 
 ### 4.3 Perfis padrão (copiados para cada empresa na criação)
 
-São criados como perfis de sistema em `src/domain/setup.ts:55-56`, conforme `roleTemplatesFor(kind)` (`src/lib/permissions.ts:263-266`).
+São criados como perfis de sistema em `src/domain/setup.ts:55-56`, conforme `roleTemplatesFor(kind)` (`src/lib/permissions.ts:265-266`).
 
 | Tipo de empresa | Perfis | Onde |
 |---|---|---|
@@ -429,7 +429,7 @@ A sincronização não remove o que o administrador retirou e é auditada (`src/
 
 | Função | Onde | Uso |
 |---|---|---|
-| `can(user, módulo, op)` e `canDo(user, ação)` | `src/lib/permissions.ts:274-282` | Base de tudo. `isAdmin` passa sempre |
+| `can(user, módulo, op)` e `canDo(user, ação)` | `src/lib/permissions.ts:276-282` | Base de tudo. `isAdmin` passa sempre |
 | `requirePerm` e `requireAction` | `src/lib/core/ctx.ts:33-39` | Lançam `PermissionError` no domínio |
 | `auditedGuard` | `src/domain/roles.ts:150-159` | Registra a tentativa negada antes de lançar o erro |
 | `requireSession(módulo, op)` | `src/lib/server/session.ts:90-96` | Páginas |

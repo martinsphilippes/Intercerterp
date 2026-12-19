@@ -1849,3 +1849,54 @@ começam desligadas.
   desconhecido avisa “Nenhum produto com o código …” e não mexe no campo de busca.
 - **O que não muda.** Nada no banco, nenhuma permissão nova, nenhuma regra de venda. O 07.24 segue PARC até o teste em
   aparelho de verdade (F6).
+
+## 79. Regra por UF e liberação da produção no SEFAZ direto [Decisão do titular, 19/12/2026]
+
+- **Padrão fechado.** Sem liberação, a produção continua recusada, como antes. A chave geral
+  (`SEFAZ_PRODUCTION_RELEASED`) segue desligada; nenhuma empresa ganha produção por causa desta mudança.
+- **A liberação é por filial e por modelo** (NF-e e NFC-e separadas), feita pelo administrador da plataforma na tela
+  Administração › Liberação da produção fiscal, com a empresa cliente escolhida no topo. Não se mexe em código a cada
+  cliente. Permissão própria, só da plataforma: `fiscal.production_release` (fora de todos os modelos de perfil).
+- **O sistema confere sozinho; ninguém digita "passou":**
+  1. a filial usa o SEFAZ direto e o modelo está habilitado;
+  2. "Testar conexão" responde 107 para o modelo — o teste roda **na hora da liberação**, com o certificado da filial,
+     no ambiente em que a filial está (normalmente homologação);
+  3. na **primeira filial de cada UF** (olhando todas as empresas), existe uma nota daquele modelo **autorizada em
+     homologação por aquela filial**, pelo SEFAZ direto. A chave da nota é conferida: UF, CNPJ da filial e modelo. Nota
+     de simulação não vale. Da segunda filial da UF em diante, basta o teste de conexão;
+  4. só na NFC-e: nome do contador que deu o OK e a data (não pode ser futura). É a única coisa digitada.
+- **Fica registrado** (`fiscal_production_releases` e auditoria): quem liberou, quando, a UF, o resultado do teste e
+  as notas que serviram de prova (número, chave e protocolo — nunca o XML). Na NFC-e, também o contador e a data.
+  Recusa de liberação também vai para a auditoria, com o que faltou.
+- **Revogar** exige motivo, fica registrado e a produção volta a ser recusada na hora. Liberar de novo guarda o
+  histórico. Liberação revogada não conta como "UF já liberada".
+- **Filial que muda de UF** depois da liberação: produção recusada até nova liberação.
+- **Santa Catarina.** NFC-e recusada pelo SEFAZ direto, nos dois ambientes, com mensagem clara, enquanto não houver
+  programa de caixa homologado no estado (lista `NFCE_BLOCKED_UF`). A liberação também recusa, e o teste de conexão
+  avisa. A NF-e de SC não é afetada. O caminho pela Focus NFe não foi tocado.
+- **Primeira nota de produção de cada UF.** O resultado (autorizada, ou rejeitada com o código) avisa o administrador
+  da plataforma. Se a primeira foi rejeição, a primeira autorizada avisa de novo. As seguintes não avisam. O aviso leva
+  empresa, filial, número da nota e código — nunca XML nem dado do destinatário. O primeiro resultado de cada filial
+  fica guardado na liberação.
+- **O que "OP" quer dizer no 04.01 e no 04.02 depois dos testes:** homologação provada; produção liberada por loja.
+- **O que não muda.** Homologação segue como antes. Cancelamento, carta de correção e consulta de nota já emitida não
+  dependem da liberação. Inutilização de numeração em produção segue a mesma liberação do modelo.
+- **Ajustes da revisão independente** (todos com teste):
+  1. o portão da produção vale para o ambiente da configuração **e** para o ambiente em que a nota foi preparada: nota
+     de produção pendente não é reenviada depois de revogar a liberação, mesmo com a filial de volta em homologação;
+  2. o ambiente do documento passa a ser o da transmissão de verdade (um rascunho criado em homologação e transmitido
+     em produção não fica rotulado como homologação), e a prova é conferida no estado gravado pelo emissor: nota
+     transmitida em produção ou gravada por fora não serve de prova;
+  3. a liberação guarda o CNPJ: filial que troca de CNPJ precisa de nova liberação;
+  4. em Santa Catarina o teste de conexão só avisa da NFC-e — não reprova, e a NF-e não é afetada;
+  5. filial sem CNPJ próprio usa o da empresa (como na emissão); com a configuração fiscal da empresa, a filial é
+     achada pelo CNPJ quando é uma só — na dúvida, recusa;
+  6. na NFC-e, o teste de conexão só vale se o QR Code estiver pronto (versão 2 sem CSC não libera);
+  7. a tabela de liberações é do contrato da plataforma: a empresa só lê a própria, só a plataforma grava e ela fica
+     fora do backup da empresa (restaurar uma cópia antiga não devolve liberação revogada);
+  8. filial inativa com liberação em vigor continua na tela, para poder revogar; data inexistente é recusada; se o
+     aviso da primeira nota não chegar a ninguém, a auditoria diz isso.
+- **Nota de contingência da NFC-e já entregue ao consumidor** é transmitida mesmo depois de uma revogação: é
+  obrigação fiscal (24 horas) e a nota nasceu com a liberação em vigor.
+- **Limite conhecido.** O teste de conexão roda no ambiente em que a filial está (normalmente homologação); o
+  endereço de produção só é exercitado na primeira nota de produção — por isso o aviso da primeira nota de cada UF.
