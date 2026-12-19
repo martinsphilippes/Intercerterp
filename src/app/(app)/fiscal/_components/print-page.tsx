@@ -7,7 +7,7 @@ import { Danfce, Danfe, Danfse, printStamp } from "./print-docs";
 import { PrintToolbar } from "./print-toolbar";
 
 /** Página de impressão compartilhada (DANFE A4 / DANFCE 80 mm / DANFSE) — usada também pelas telas de venda. */
-export async function PrintPage({ model, id }: { model: "nfe" | "nfce" | "nfse"; id: string }) {
+export async function PrintPage({ model, id, autoPrint }: { model: "nfe" | "nfce" | "nfse"; id: string; autoPrint?: boolean }) {
   const s = await requireSession("fiscal");
   const doc = await s.ctx.store.get("fiscal_documents", id);
   if (!doc || doc.companyId !== s.ctx.companyId || !canSeeBranch(s.ctx, doc.branchId)) notFound();
@@ -29,7 +29,7 @@ export async function PrintPage({ model, id }: { model: "nfe" | "nfce" | "nfse";
   return (
     <>
       <style>{`${page} @media print { .lg\\:pl-64 { padding-left: 0 !important; } main { padding: 0 !important; max-width: none !important; } body { background: #fff !important; } }`}</style>
-      <PrintToolbar back={`/fiscal/${model}/${id}`} providerPdf={!doc.isSimulated && doc.status === "authorized" ? doc.danfeUrl : null} note={stamp ? `Tarja: ${stamp}` : model === "nfce" ? "Impressão 80 mm pelo navegador" : "Impressão A4 pelo navegador"} />
+      <PrintToolbar auto={Boolean(autoPrint)} back={`/fiscal/${model}/${id}`} providerPdf={!doc.isSimulated && doc.status === "authorized" ? doc.danfeUrl : null} note={stamp ? `Tarja: ${stamp}` : model === "nfce" ? "Impressão 80 mm pelo navegador" : "Impressão A4 pelo navegador"} />
       <div className="overflow-x-auto rounded-lg border border-line bg-slate-100 p-4 print:border-0 print:bg-white print:p-0">{body}</div>
     </>
   );

@@ -487,21 +487,34 @@ Em [Parâmetros](/administracao/parametros) ficam regras como venda sem saldo, c
   },
   {
     slug: "terminais-impressoras-e-perifericos",
-    summary: "Configure terminais, impressora (navegador ou conector), leitor, gaveta e TEF e teste-os.",
+    summary: "Configure terminais, impressora pelo navegador (com impressão direta no Chrome), leitor, gaveta e TEF e teste-os.",
     area: "administracao",
     title: "Terminais do PDV, impressora, leitor e TEF",
-    tags: ["terminal", "impressora", "conector", "leitor", "tef", "cupom", "papel"],
+    tags: ["terminal", "impressora", "conector", "leitor", "tef", "cupom", "papel", "kiosk", "impressão direta", "danfe"],
     contextRoutes: ["/administracao/terminais", "/pdv", "/caixa"],
     body: `## Cadastro
 Cada caixa físico é um terminal: filial, série da NFC-e, depósito padrão e se permite venda sem saldo.
 
 ## Impressora
-- **Navegador**: o cupom é impresso pelo diálogo de impressão do sistema operacional. Ajuste a largura (58 ou 80 mm) e, no navegador, desative cabeçalhos/rodapés e margens.
-- **Conector local**: um pequeno serviço instalado no computador do caixa recebe a impressão por HTTP (ex.: http://127.0.0.1:9100) e fala direto com a impressora térmica.
+- **Navegador**: o recibo e o DANFE da NFC-e saem pela impressão do navegador, já no tamanho do papel de 80 mm. Não precisa instalar nada. É o jeito que funciona hoje.
+- **Conector local**: o sistema já sabe conversar com um programa instalado no computador do caixa (ex.: http://127.0.0.1:9100), mas esse programa ainda não é distribuído (está planejado). Até lá, use **Navegador**.
+
+## Imprimir sem a janela de impressão (Chrome com impressão direta)
+Para o caixa não confirmar a janela de impressão a cada venda, abra o Chrome com a opção **--kiosk-printing**. Faça uma vez em cada computador de caixa (Windows):
+1. Deixe a impressora térmica como **impressora padrão** do Windows e, no driver dela, escolha o papel de 80 mm.
+2. Abra o sistema no Chrome, vá em [Terminais](/administracao/terminais), abra o terminal e clique em **Imprimir página de teste**. Na janela de impressão, escolha a impressora térmica, margens **Nenhuma**, desmarque **Cabeçalhos e rodapés** e imprima. O Chrome guarda essas escolhas.
+3. Na área de trabalho: botão direito › Novo › Atalho. No local do item, escreva (com as aspas): "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --kiosk-printing e, depois de um espaço, o endereço do sistema. Dê o nome "Caixa".
+4. Feche **todas** as janelas do Chrome e abra o caixa **sempre por esse atalho**.
+5. Repita a página de teste: ela deve sair direto, sem janela. Se a janela ainda aparecer, o Chrome já estava aberto: feche tudo (inclusive o ícone do Chrome perto do relógio) e abra de novo pelo atalho.
+
+O que muda: nesse Chrome, **toda** impressão sai direto na impressora padrão, sem perguntar — inclusive relatórios. Use o atalho só para o caixa. O Microsoft Edge aceita a mesma opção.
+
+- **Recibo da venda**: sai sozinho quando o caixa escolhe "Imprimir" no pagamento.
+- **DANFE da NFC-e**: por padrão o caixa clica em **Imprimir DANFE NFC-e** na conclusão da venda. Para sair sozinho quando a nota for autorizada, marque no terminal **Imprimir o DANFE da NFC-e sozinho quando a nota for autorizada** (vem desligado).
 
 ## Testes
-- **Imprimir página de teste** abre uma página de cupom e o diálogo de impressão. O navegador não informa se o papel saiu: confira na impressora.
-- **Testar conector** consulta o endereço /status do conector e registra a resposta real (versão, impressora pronta, leitor, TEF). Sem conector configurado, o resultado é "não verificado".
+- **Imprimir página de teste** abre uma página de cupom e a impressão do navegador. O navegador não informa se o papel saiu: confira na impressora.
+- **Testar conector** consulta o endereço /status do conector e registra a resposta real. Sem conector configurado, o resultado é "não verificado".
 
 ## Leitor de código de barras
 No modo teclado, o leitor "digita" o código e envia Enter: basta o cursor estar no campo de pesquisa do PDV.`,

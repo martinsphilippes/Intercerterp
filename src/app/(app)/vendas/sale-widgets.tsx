@@ -44,8 +44,21 @@ export interface FiscalDocInfo {
 const fmtKey = (k: string) => k.replace(/(\d{4})(?=\d)/g, "$1 ");
 
 /** Situação fiscal separada da situação comercial; consulta real ao provedor (nunca sucesso antecipado). */
-export function FiscalStatus({ saleId, model, initial, auto }: { saleId: string; model: string | null; initial: FiscalDocInfo; auto?: boolean }) {
+export function FiscalStatus({ saleId, model, initial, auto, autoPrintDanfce }: { saleId: string; model: string | null; initial: FiscalDocInfo; auto?: boolean; autoPrintDanfce?: boolean }) {
   const [state, setState] = useState<FiscalDocInfo>(initial);
+  // 23.01: com a opção do terminal ligada, o DANFE da NFC-e vai para a impressão assim que a nota é autorizada (uma vez por nota nesta aba)
+  const [printDoc, setPrintDoc] = useState<string | null>(null);
+  useEffect(() => {
+    if (!autoPrintDanfce || !state.documentId || (model ?? "nfce") !== "nfce" || !["authorized", "contingency"].includes(state.status)) return;
+    const key = `danfce-impresso:${state.documentId}`;
+    try {
+      if (window.sessionStorage.getItem(key)) return;
+      window.sessionStorage.setItem(key, "1");
+    } catch {
+      // navegador sem sessionStorage: imprime mesmo assim
+    }
+    setPrintDoc(state.documentId);
+  }, [autoPrintDanfce, model, state.documentId, state.status]);
   const [pending, start] = useTransition();
   const toast = useToast();
   const router = useRouter();
@@ -69,6 +82,8 @@ export function FiscalStatus({ saleId, model, initial, auto }: { saleId: string;
   const authorized = state.status === "authorized";
   return (
     <div className="space-y-2" aria-live="polite">
+      {printDoc && <iframe src={`/fiscal/nfce/${printDoc}/imprimir?print=1`} title="Impressão do DANFE da NFC-e" className="pointer-events-none absolute h-0 w-0 opacity-0" aria-hidden />}
+      {printDoc && <p className="no-print text-xs text-slate-600" role="status">DANFE da NFC-e enviado para a impressão do navegador.</p>}
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge kind="fiscal" status={state.status} />
         {state.simulated && <SimBadge />}

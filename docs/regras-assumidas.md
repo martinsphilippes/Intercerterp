@@ -1756,3 +1756,46 @@ do recurso `consultaDfe` (desligado por padrão). Código: `src/domain/fiscal/df
   SEFAZ de homologação só entrega nota emitida em homologação contra o CNPJ da loja — normalmente não há nenhuma. A
   manifestação de verdade só se prova em produção: só a consulta e, no máximo, a ciência de **uma** nota que a loja
   reconhece.
+
+## 76. Etapa 8: maquininha, WhatsApp, impressora e unidades novas [Decisão do titular, 19/12/2026]
+
+Catálogo 2.8.15-proposta. Continuam 73 unidades comerciais e 63 vendáveis. Nada muda para as empresas: as opções novas
+começam desligadas.
+
+- **07.24 (maquininha).** Sem integração agora. O 07.24 passa a ser “PDV no celular ou tablet, pelo navegador, com
+  cartão em maquininha avulsa (NSU digitado)”. É a mesma tela do PDV (`/pdv`), que se ajusta ao tamanho da tela: no
+  celular os itens viram cartões. Conferido em 390 × 844 (celular) e 820 × 1180 (tablet): abre sem erro, sem rolagem
+  lateral, e a venda vai até o pagamento. Não há leitura do código de barras pela câmera no PDV (usa leitor ou
+  digitação). Segue PARC até o teste em aparelho de verdade (bloco F); depois vira OP. O nome da taxonomia (“PDV
+  móvel”) não muda; a definição fica na nota do item.
+- **07.29 (item novo, PLAN, sem unidade).** “Maquininha integrada ao PDV (TEF ou smart POS)”, fora do 07.01.
+- **38.01 (WhatsApp).** Fica definido como régua por e-mail e aviso na tela (OP). O envio automático pelo WhatsApp vira
+  o **18.47** (item novo, PLAN, sem unidade, fora do 18.02). O 18.41 segue com envio manual.
+- **23.01 (impressora).** Descrito como “impressão pelo navegador”. O programa do conector local não existe: vira o
+  **23.17** (item novo, PLAN, sem unidade). O 23.01 segue EXT até o teste com a impressora.
+- **Impressão direta (Chrome com `--kiosk-printing`).** O passo a passo está na ajuda “Terminais do PDV, impressora,
+  leitor e TEF”. Aberto assim, o Chrome imprime direto na impressora padrão, sem a janela. O recibo da venda
+  (`/vendas/{id}/recibo`, 80 mm) já sai sozinho quando o caixa escolhe “Imprimir recibo ao concluir”. O DANFE da NFC-e
+  (`/fiscal/nfce/{id}/imprimir`, página de 80 mm) pedia dois cliques; agora há a opção por terminal **“Imprimir o
+  DANFE da NFC-e sozinho quando a nota for autorizada”** (`terminals.autoPrintDanfce`, **desligada**): ligada, a
+  conclusão da venda manda o DANFE para a impressão assim que a nota é autorizada (ou emitida em contingência) — uma
+  vez por nota, e só nos 10 minutos seguintes à venda (reabrir uma venda antiga não reimprime). O endereço
+  `/fiscal/nfce/{id}/imprimir?print=1` abre a impressão sozinho. O recibo do navegador é fixo em 80 mm.
+- **Como o 36.04 e o 37.05 vão entrar no catálogo (ainda não entram).** Os testes do projeto fixam 73 unidades; as
+  duas viram unidade depois do teste final, com a autorização do titular para ajustar esses testes.
+  - **36.04 — “Pix integrado”** (hoje “Pagamento por PIX”). Área: módulo 36, Pagamentos. Pacote base. Kinds:
+    `["retail"]`. `requiresAny`: 07.01 (PDV) ou 18.02 (Contas a receber) — basta um. Inclui 07.13, 18.06, 18.12 e
+    19.10 (hoje apelidos dele). Precisa de uma chave comercial nova (hoje ele usa a chave técnica `tec.pagamentos`),
+    dona das telas Financeiro › Pix e Administração › Integrações › Pix.
+  - **37.05 — “App do gestor no celular”** (hoje “Aplicativo do gestor”). Área: módulo 37, Aplicativos. Adicional.
+    Kinds: `["retail"]`. Sem `requires` (o painel é da plataforma); as aprovações de compras e de contas a pagar só
+    aparecem para quem tem esses módulos. Precisa de uma chave comercial nova (hoje usa `plataforma.painel`), dona
+    das telas `/celular` e Administração › Celulares.
+- **Ajustes da revisão do “Pix a conferir” (§74).** “Aceitar o valor cobrado” não vale para pendência de Pix acima do
+  valor máximo nem de forma de pagamento barrada: o limite não se fura pela pendência. Se o Pix integrado for
+  desligado depois que o caixa foi preparado, a venda com Pix a conferir fica na pendência (`pix_feature_off`) até
+  religarem — sem o Pix integrado não há conferência de 24 horas.
+- **Regra proposta para as UFs (ainda não programada).** O “SEFAZ direto” tem os endereços das 27 UFs para NF-e e
+  NFC-e, mas só foi provado contra uma SEFAZ de teste. Para a primeira loja de cada UF ainda não testada: “Testar
+  conexão” e uma nota autorizada em homologação (NF-e e, se a loja usa, NFC-e) antes de liberar a produção daquela
+  loja.

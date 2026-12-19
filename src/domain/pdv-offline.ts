@@ -294,8 +294,19 @@ async function precheck(ctx: Ctx, sale: OfflineSale, pkg: Doc | null): Promise<{
   if (bad) return { code: "method_blocked", message: pixMax > 0 ? "Forma de pagamento não aceita sem internet (só dinheiro, cartão em maquininha avulsa e Pix a conferir)." : "Forma de pagamento não aceita sem internet (só dinheiro e cartão em maquininha avulsa)." };
   const pixTotal = sale.payments.filter((p) => isPix(methods.find((x) => x.id === p.methodId))).reduce((a, p) => a + p.amount, 0);
   if (pixTotal > pixMax) return { code: "pix_over_limit", message: `Pix sem internet de ${formatMoney(pixTotal)} acima do valor máximo por venda (${formatMoney(pixMax)}).` };
+  if (pixTotal > 0) {
+    // o "Pix a conferir" só se sustenta com o Pix integrado ligado: é ele que faz a conferência de 24 horas e o
+    // casamento. Se foi desligado depois que o caixa foi preparado, a venda espera na pendência até religarem.
+    const { PIX_FEATURE, pixOn } = await import("./payments/pix-integrated");
+    if (!(await pixOn(ctx.store, ctx.companyId, pkg.branchId ?? ctx.branchId ?? null, PIX_FEATURE))) {
+      return { code: "pix_feature_off", message: "Venda com Pix a conferir, mas o Pix integrado foi desligado depois que o caixa foi preparado. Ligue o Pix integrado de novo (Administração › Parâmetros › Recursos) e clique em “Tentar de novo”: é ele que confere esse Pix em 24 horas." };
+    }
+  }
   return null;
 }
+
+/** Pendências que "Aceitar o valor cobrado" não resolve: a regra barrada não é de preço. */
+export const OFFLINE_HARD_BLOCKS: ReadonlySet<string> = new Set(["method_blocked", "pix_over_limit", "pix_feature_off"]);
 
 /** Conclui (ou registra como pendência) uma venda feita sem internet. Idempotente pela chave da venda. */
 export async function syncOfflineSale(ctx: Ctx, raw: unknown): Promise<SyncResult> {
@@ -446,7 +457,7 @@ export async function resolveOfflineSale(ctx: Ctx, id: string, input: { action: 
   const problem = input.action === "retry" ? await precheck(ctx, sale, pkg) : null;
   if (input.action === "accept_charged") {
     const p = await precheck(ctx, sale, pkg);
-    if (p && p.code === "method_blocked") return conclude(ctx, id, sale, pkg, p, null, { by: ctx, action: input.action, reason });
+    if (p && OFFLINE_HARD_BLOCKS.has(p.code)) return conclude(ctx, id, sale, pkg, p, null, { by: ctx, action: input.action, reason });
   }
   return conclude(ctx, id, sale, pkg, problem, extra, { by: ctx, action: input.action, reason });
 }

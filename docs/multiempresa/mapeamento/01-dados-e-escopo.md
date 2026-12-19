@@ -61,7 +61,7 @@ companies  (sem companyId: é a própria "empresa"/tenant)          users (globa
 | filial → depósito padrão | `branches.defaultWarehouseId` | Precisa pertencer à filial e ser de venda/almoxarifado (`src/domain/companies.ts:316-322`); fallback: primeiro depósito `available` da filial (`src/domain/stock.ts:572-581`). |
 | filial → tabela de preço | `branches.defaultPriceTableId` | Conferida contra a empresa (`src/domain/companies.ts:327-330`). |
 | depósito → filial/empresa | `warehouses.companyId`, `branchId` | Criados com a filial: `detId("warehouse", branchId, "main"/"damaged")` (`companies.ts:281-282,299-300`) ou `detId("setup", key, "warehouses", …)` (`setup.ts:50,97-98`). Tipos por `kind`+`purpose` (`src/domain/warehouse-rules.ts:6-12,36-40`). Código único por filial só na aplicação (`src/domain/warehouses.ts:59-61`). |
-| terminal → filial/empresa | `terminals.companyId`, `branchId`; índice `u_code(companyId, code)` | Filial precisa ser da empresa ativa (`src/domain/terminals.ts:76`); id `detId("terminal", companyId, code)` (`:121`); `branchId` é obrigatório só na aplicação (no esquema é opcional, `schema.ts:67,149`). |
+| terminal → filial/empresa | `terminals.companyId`, `branchId`; índice `u_code(companyId, code)` | Filial precisa ser da empresa ativa (`src/domain/terminals.ts:78`); id `detId("terminal", companyId, code)` (`:121`); `branchId` é obrigatório só na aplicação (no esquema é opcional, `schema.ts:67,149`). |
 | terminal → depósito | `terminals.defaultWarehouseId` | Do mesmo `branchId` do terminal, ativo e `available` (`terminals.ts:83-91`). |
 | terminal → série NFC-e | `terminals.nfceSeries` | Única por filial entre terminais ativos, só na aplicação (`terminals.ts:95-99`). |
 | caixa → terminal | `cash_sessions.terminalId`, `lockKey` | `lockKey = "open:<terminalId>"` (`src/domain/cash.ts:95`) com índice único global (é id, sem risco). |
@@ -332,7 +332,7 @@ empresa (ou identificador sem empresa) num espaço global. Linha = linha do `id:
 
 Conclusão: o isolamento de **escrita por id** e de consultas que citam `companyId` depende inteiramente do padrão manual
 `getOrThrow` + `assert(x.companyId === ctx.companyId)` usado nos módulos (ex.: `src/domain/products.ts:1015-1018`,
-`src/domain/terminals.ts:134-135`, `src/domain/fiscal/config.ts:275-276`). O padrão está presente nos `delete` revisados,
+`src/domain/terminals.ts:137-138`, `src/domain/fiscal/config.ts:275-276`). O padrão está presente nos `delete` revisados,
 mas não há defesa em profundidade.
 
 ### 3.3 Composição dos Stores e atalhos

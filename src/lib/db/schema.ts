@@ -164,7 +164,7 @@ export const COLLECTIONS: CollectionDef[] = [
       ...ctx, code: s(20, true), name: s(120, true), status: s(20), nfceSeries: int, printerMode: s(20),
       printerName: s(120), connectorUrl: s(300), paperWidth: int, scannerMode: s(20), tefProvider: s(40),
       tefConfig: json, allowNegativeStock: bool, defaultWarehouseId: id(), lastPrinterTestAt: dt, lastPrinterTestResult: s(300), drawerOnCash: bool,
-      connectorPrint: bool, // 23.01: recibo pelo conector (opcional por terminal; padrão desligado)
+      connectorPrint: bool, autoPrintDanfce: bool, // 23.01, por terminal, padrão desligado: recibo pelo conector; DANFE da NFC-e sozinho ao autorizar
     },
     indexes: [k("i_branch", "branchId"), u("u_code", "companyId", "code")],
   },

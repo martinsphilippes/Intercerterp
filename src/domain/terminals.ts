@@ -54,6 +54,8 @@ export interface TerminalInput {
   drawerOnCash?: boolean;
   /** 23.01: recibo enviado ao conector (POST /print, texto ESC/POS) em vez do diálogo do navegador. Só com conector. */
   connectorPrint?: boolean;
+  /** 23.01: o DANFE da NFC-e é mandado para a impressão do navegador assim que a nota é autorizada. Padrão desligado. */
+  autoPrintDanfce?: boolean;
 }
 
 function normalizeUrl(u: string | null | undefined): string | null {
@@ -115,6 +117,7 @@ async function validate(ctx: Ctx, input: TerminalInput, selfId?: string) {
     defaultWarehouseId: input.defaultWarehouseId || null,
     drawerOnCash: Boolean(input.drawerOnCash),
     connectorPrint: input.printerMode === "connector" && Boolean(input.connectorPrint),
+    autoPrintDanfce: input.printerMode !== "none" && Boolean(input.autoPrintDanfce),
   };
 }
 

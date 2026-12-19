@@ -840,3 +840,15 @@ permissão própria (fora da sincronização automática de perfis já gravados)
   XML sem inventar a ciência; filiais com o mesmo CNPJ têm uma dona das notas; filial inativa fora da busca diária;
   trava contra duas consultas ao mesmo tempo; UF da filial igual à da emissão.
 - Regras: regras-assumidas §75. Testes: `tests/etapa8-dfe-sefaz.test.ts` (12).
+
+## Etapa 8, itens 1, 2, 8 e 12 — catálogo, impressão direta e ajustes da revisão (19/12/2026, catálogo 2.8.15-proposta)
+
+- 07.24 definido como PDV no celular ou tablet pelo navegador, com cartão em maquininha avulsa (PARC até o teste);
+  07.29 (maquininha integrada), 18.47 (WhatsApp automático) e 23.17 (conector local de impressão) entram como PLAN,
+  sem unidade. 38.01 definido como régua por e-mail e aviso na tela. 23.01 descrito como impressão pelo navegador.
+- Ajuda com o passo a passo do Chrome com impressão direta (`--kiosk-printing`). Opção nova por terminal, desligada:
+  o DANFE da NFC-e sai sozinho quando a nota é autorizada.
+- Ajustes da revisão independente do Pix a conferir: o limite não se fura por “Aceitar o valor cobrado”; venda com
+  Pix a conferir espera na pendência se o Pix integrado foi desligado.
+- Como o 36.04 e o 37.05 entram no catálogo: regras-assumidas §76 (não viram unidade agora; seguem 73 unidades).
+- Banco: só o campo novo `terminals.autoPrintDanfce`. Testes: `tests/etapa8-catalogo.test.ts`.
