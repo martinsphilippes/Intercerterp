@@ -1,7 +1,8 @@
 "use client";
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { LayoutGrid, List, Loader2, ScanBarcode, Search, X } from "lucide-react";
+import { Camera, LayoutGrid, List, Loader2, ScanBarcode, Search, X } from "lucide-react";
+import { useBarcodeCamera, useTouchBarcodeCamera } from "@/components/barcode-camera";
 import { cn } from "@/components/ui/cn";
 import { formatMoney, formatQty } from "@/lib/money";
 import type { ScaleResolution } from "@/domain/scale";
@@ -52,6 +53,9 @@ function parseEntry(raw: string): { qty: number; term: string } {
   if (m) return { qty: Math.round(Number(m[1].replace(",", ".")) * 1000), term: m[2].trim() };
   return { qty: 1000, term: raw.trim() };
 }
+
+/** Uma unidade (quantidades em milésimos). */
+const QTY_ONE = 1000;
 
 const looksLikeCode = (t: string) => /^[0-9]{6,14}$/.test(t) || /^[A-Z0-9][A-Z0-9-]{2,}$/.test(t);
 
@@ -173,6 +177,29 @@ export const ProductSearch = forwardRef<ProductSearchHandle, {
     }
   };
 
+  /** Código lido pela câmera (07.24): mesmo caminho do leitor — produto exato, etiqueta de balança ou embalagem. */
+  const scanCode = async (raw: string) => {
+    const code = raw.trim();
+    if (!code) return;
+    const r = await fetchHits({ code });
+    if (r?.scale && !r.scale.ok) {
+      setHits([]);
+      setOpen(true);
+      setError(r.scale.error);
+      return;
+    }
+    if (r?.exact && r.items[0] && r.scale?.ok) return add(r.items[0], r.scale.qty, r.scale);
+    if (r?.exact && r.items[0] && r.pack) return add(r.items[0], Math.round((QTY_ONE * r.pack.factor) / 1000));
+    if (r?.exact && r.items[0]) return add(r.items[0], QTY_ONE);
+    // o campo fica como estava: mudar o texto dispararia a busca por nome, que apagaria este aviso
+    setHits([]);
+    setOpen(true);
+    setError(`Nenhum produto com o código "${code}".`);
+  };
+  const canScan = useTouchBarcodeCamera();
+  const [camera, setCamera] = useState(false);
+  const videoRef = useBarcodeCamera(camera, (code) => void scanCode(code), () => setCamera(false));
+
   const submit = async () => {
     const { qty, term } = parseEntry(text);
     if (!term) return;
@@ -262,6 +289,11 @@ export const ProductSearch = forwardRef<ProductSearchHandle, {
         >
           <ScanBarcode className="size-5" /> <span className="hidden sm:inline">Leitor</span>
         </button>
+        {canScan && (
+          <button type="button" disabled={disabled} title="Ler o código de barras com a câmera do aparelho" aria-label="Ler o código de barras com a câmera" onClick={() => setCamera(true)} className="focus-ring flex h-12 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-medium hover:border-brand-300">
+            <Camera className="size-5" /> <span className="hidden sm:inline">Câmera</span>
+          </button>
+        )}
         <select
           aria-label="Marca"
           className="focus-ring hidden h-12 rounded-lg border border-line bg-white px-2 text-sm xl:block"
@@ -279,6 +311,13 @@ export const ProductSearch = forwardRef<ProductSearchHandle, {
           ))}
         </select>
       </div>
+      {camera && (
+        <div role="dialog" aria-modal="true" aria-label="Leitura pela câmera" className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/85 p-4">
+          <video ref={videoRef} className="max-h-[65vh] max-w-full rounded-xl" muted playsInline />
+          <p className="text-center text-sm text-white">Aponte a câmera para o código de barras do produto.</p>
+          <button type="button" className="rounded-lg bg-white px-5 py-3 text-base font-medium text-ink" onClick={() => setCamera(false)}>Fechar câmera</button>
+        </div>
+      )}
       {showPanel && (
         <div className="absolute inset-x-0 top-full z-30 mt-1 flex max-h-[62vh] flex-col overflow-hidden rounded-lg border border-line bg-white shadow-xl" role="listbox" aria-label="Resultados da busca">
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 text-xs text-slate-500">
