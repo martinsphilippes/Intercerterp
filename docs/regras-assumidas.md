@@ -1834,3 +1834,18 @@ começam desligadas.
   preparo revogado ainda pode ser usado. A venda feita nesse intervalo cai na pendência do gerente.
 - **O que não muda.** Filial sem NFC-e de verdade: tudo como antes. Banco: só os campos novos
   `pdv_offline_packages.revokedAt`/`revokedReason` e `pdv_offline_sales.nfceAckBy`/`nfceAckAt`.
+
+## 78. PDV no celular: conclusão da venda e leitura pela câmera [Decisão do titular, 19/12/2026]
+
+- **Tela de conclusão da venda.** Tinha 501 px de largura numa tela de 390 px (a tabela de itens e a de pagamentos não
+  encolhiam). Pelo critério do próprio teste F6 (sem rolar para o lado), reprovava. Agora, no celular, itens e
+  pagamentos aparecem em lista, com o mesmo conteúdo da tabela; a tabela fica da tela média para cima. Medido no
+  navegador em 390, 360 e 820 px: a largura da página é igual à da tela.
+- **Leitura pela câmera.** O PDV usa o mesmo leitor da consulta de preços (`src/components/barcode-camera.tsx`), com os
+  mesmos limites: só aparece onde o navegador tem leitor embutido (Chrome no Android) e a tela é de toque; lê um código
+  por vez (EAN-13, EAN-8, UPC-A, UPC-E e Code 128) e desliga a câmera ao ler, ao fechar e ao sair da tela. No iPhone e
+  no computador o botão não aparece: segue o leitor de mão ou a digitação.
+- **O código lido segue o caminho do leitor de mão**: produto exato, etiqueta de balança ou embalagem. Código
+  desconhecido avisa “Nenhum produto com o código …” e não mexe no campo de busca.
+- **O que não muda.** Nada no banco, nenhuma permissão nova, nenhuma regra de venda. O 07.24 segue PARC até o teste em
+  aparelho de verdade (F6).

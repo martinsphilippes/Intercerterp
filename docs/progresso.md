@@ -860,3 +860,16 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Venda sem internet que chega de filial que já emite NFC-e vira pendência para o gerente, com o motivo; só conclui
   com a decisão dele (“Concluir e emitir a NFC-e agora”, com motivo) ou é descartada.
 - Regras: regras-assumidas §77. Banco: só campos novos. Testes: `tests/etapa9-caixa-nfce.test.ts`.
+
+## Etapa 9, item 2.2 — PDV no celular (19/12/2026, catálogo 2.8.17-proposta)
+
+- A tela de conclusão da venda cabe no celular: itens e pagamentos em lista no celular, tabela da tela média para cima.
+  Prova no navegador (venda de verdade no ambiente de demonstração, cartão com NSU): largura da página = largura da tela
+  em 390, 360 e 820 px (antes: 501 px numa tela de 390).
+- O PDV em celular e tablet lê o código de barras pela câmera, com o mesmo leitor da consulta de preços. Prova no
+  navegador, com câmera e leitor simulados: o botão aparece no celular (390) e no tablet (820) com leitor embutido e
+  não aparece no iPhone nem no computador; o código lido entra na venda (1, 2, 3 unidades), a câmera fecha e desliga;
+  código desconhecido avisa; “Fechar câmera” funciona; nenhum erro no navegador.
+- A consulta de preços passou a usar o leitor compartilhado (mesma lógica; a tela de quiosque não foi aberta no
+  navegador porque pede aparelho pareado).
+- Regras: regras-assumidas §78. Banco: nada. Testes: `tests/etapa9-pdv-celular.test.ts`.

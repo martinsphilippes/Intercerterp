@@ -75,7 +75,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       {sale.status === "completed" ? (
         <div className="mb-4 flex flex-wrap items-center gap-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
           <CheckCircle2 className="size-10 text-emerald-600" />
-          <div className="min-w-[240px] flex-1">
+          <div className="min-w-0 flex-1 basis-[200px]">
             <p className="text-lg font-semibold text-emerald-900">Venda concluída — {formatMoney(sale.total)}</p>
             <p className="text-sm text-emerald-800">
               Pagamento registrado{sale.paymentStatus === "pending" ? " (parte a prazo, em contas a receber)" : ""} e estoque baixado na {branches.get(sale.branchId)}.{" "}
@@ -94,7 +94,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <Notice tone="bad" title="Venda cancelada">{sale.cancelReason}</Notice>
       )}
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card title="Resumo da venda" description={`${items.length} produto(s) • ${formatQty(units)} unidade(s)`} className="lg:col-span-2" bodyClass="p-0">
+        <Card title="Resumo da venda" description={`${items.length} produto(s) • ${formatQty(units)} unidade(s)`} className="min-w-0 lg:col-span-2" bodyClass="p-0">
           <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-2">
             <DefinitionList
               cols={1}
@@ -111,7 +111,36 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               ]}
             />
           </div>
-          <table className="table-base w-full text-sm">
+          {/* 07.24: no celular os itens e os pagamentos viram lista (as tabelas alargavam a página além da tela) */}
+          <ul className="divide-y divide-line text-sm sm:hidden" aria-label="Itens da venda (celular)">
+            {items.map((i) => (
+              <li key={`m-${i.id}`} className="px-4 py-2">
+                <p className="break-words font-medium text-ink">{i.description}</p>
+                <p className="font-mono text-xs text-slate-500">{i.sku}</p>
+                {i.promoName ? <p className="text-xs text-emerald-700">Promoção: {i.promoName} (−{formatMoney(i.promoDiscount)})</p> : null}
+                <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2">
+                  <span className="tabular text-slate-600">{formatQty(i.qty, i.unitCode)} × {formatMoney(i.unitPrice)}{i.itemDiscount + i.globalDiscount ? ` · desc. ${formatMoney(i.itemDiscount + i.globalDiscount)}` : ""}</span>
+                  <span className="tabular font-semibold">{formatMoney(i.total)}</span>
+                </div>
+              </li>
+            ))}
+            <li className="px-4 py-2">
+              <p className="text-xs text-slate-600">Bruto {formatMoney(sale.subtotal)} · descontos {formatMoney(sale.discountTotal)}{items.some((i) => i.promoDiscount) ? ` (promoções ${formatMoney(items.reduce((a, i) => a + (i.promoDiscount ?? 0), 0))})` : ""}{sale.loyaltyPoints ? ` · ${sale.loyaltyPoints} ponto(s) de fidelidade` : ""} · acréscimos {formatMoney(sale.surchargeTotal)}</p>
+              <p className="mt-1 flex justify-between font-semibold"><span>Total</span><span className="tabular">{formatMoney(sale.total)}</span></p>
+            </li>
+          </ul>
+          <ul className="divide-y divide-line border-t border-line text-sm sm:hidden" aria-label="Pagamentos (celular)">
+            {payments.map((p) => (
+              <li key={`m-${p.id}`} className="px-4 py-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                  <span className="font-medium text-ink">{p.methodName}{p.installments > 1 ? ` · ${p.installments}x` : ""} {p.manual && ["pix", "debit", "credit"].includes(p.methodKind) && <span className="text-xs font-normal text-slate-500">(manual)</span>}</span>
+                  <span className="tabular font-semibold">{formatMoney(p.amount)}</span>
+                </div>
+                <p className="break-words text-xs text-slate-500">{[p.nsu && `NSU ${p.nsu}`, p.authCode && `Aut. ${p.authCode}`, p.cardBrand, p.providerRef && `Ref. ${p.providerRef}`, p.change ? `Recebido ${formatMoney(p.received)} · troco ${formatMoney(p.change)}` : null].filter(Boolean).join(" · ")}{p.titleId && <Link className="ml-2 text-brand-700 hover:underline" href={`/financeiro/receber/${p.titleId}`}>título</Link>}</p>
+              </li>
+            ))}
+          </ul>
+          <table className="table-base hidden w-full text-sm sm:table">
             <thead><tr><th>Item</th><th className="text-right">Qtd × unitário</th><th className="text-right">Desc.</th><th className="text-right">Total</th></tr></thead>
             <tbody>
               {items.map((i) => (
@@ -127,7 +156,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <tr className="font-semibold"><td colSpan={2} className="px-3 py-2">Bruto {formatMoney(sale.subtotal)} · descontos {formatMoney(sale.discountTotal)}{items.some((i) => i.promoDiscount) ? ` (promoções ${formatMoney(items.reduce((a, i) => a + (i.promoDiscount ?? 0), 0))})` : ""}{sale.loyaltyPoints ? ` · ${sale.loyaltyPoints} ponto(s) de fidelidade` : ""} · acréscimos {formatMoney(sale.surchargeTotal)}</td><td className="px-3 py-2 text-right">Total</td><td className="tabular px-3 py-2 text-right">{formatMoney(sale.total)}</td></tr>
             </tfoot>
           </table>
-          <table className="table-base w-full border-t border-line text-sm">
+          <table className="table-base hidden w-full border-t border-line text-sm sm:table">
             <thead><tr><th>Pagamento</th><th>Detalhe</th><th className="text-right">Recebido</th><th className="text-right">Troco</th><th className="text-right">Aplicado</th></tr></thead>
             <tbody>
               {payments.map((p) => (
@@ -148,7 +177,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             </div>
           )}
         </Card>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card title="Documento fiscal" description="Situação independente da conclusão comercial">
             <FiscalStatus
               saleId={id}

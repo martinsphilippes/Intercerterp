@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { barcodeCameraSupported, useBarcodeCamera } from "@/components/barcode-camera";
 
 interface Offer { kind: string; minQty: number; unitPrice: number; total: number; label: string; validTo: string | null }
 type Result =
@@ -30,8 +31,7 @@ export function Kiosk({ title, messages, idleSeconds, deviceName, demo }: { titl
   const buffer = useRef("");
   const lastKey = useRef(0);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const hasDetector = typeof window !== "undefined" && "BarcodeDetector" in window;
+  const hasDetector = barcodeCameraSupported();
 
   const backToIdle = useCallback(() => {
     setResult(null);
@@ -116,40 +116,8 @@ export function Kiosk({ title, messages, idleSeconds, deviceName, demo }: { titl
     return () => clearInterval(t);
   }, [messages.length]);
 
-  // câmera (quando o navegador tem leitor de código de barras embutido)
-  useEffect(() => {
-    if (!camera || !hasDetector) return;
-    let stream: MediaStream | null = null;
-    let stop = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    (async () => {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        if (!videoRef.current) return;
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-        const detector = new (window as any).BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"] });
-        const tick = async () => {
-          if (stop || !videoRef.current) return;
-          const codes = await detector.detect(videoRef.current).catch(() => []);
-          if (codes[0]?.rawValue) {
-            setCamera(false);
-            void lookup(codes[0].rawValue);
-            return;
-          }
-          timer = setTimeout(tick, 300);
-        };
-        void tick();
-      } catch {
-        setCamera(false);
-      }
-    })();
-    return () => {
-      stop = true;
-      if (timer) clearTimeout(timer);
-      stream?.getTracks().forEach((t) => t.stop());
-    };
-  }, [camera, hasDetector, lookup]);
+  // câmera (quando o navegador tem leitor de código de barras embutido) — o mesmo leitor do PDV no celular
+  const videoRef = useBarcodeCamera(camera && hasDetector, (code) => void lookup(code), () => setCamera(false));
 
   const fullscreen = () => document.documentElement.requestFullscreen?.().catch(() => undefined);
 
