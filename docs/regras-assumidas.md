@@ -1695,3 +1695,64 @@ Etapa 8, item 4, opção (a). Tudo aditivo; começa desligado em todas as empres
   confirmado; não entra no dinheiro esperado da gaveta.
 - **O que não muda.** Loja que não ligar continua com dinheiro e cartão em maquininha avulsa. A filial que emite NFC-e
   de verdade continua sem venda sem internet (§ do 07.18): esta opção não muda isso.
+
+## 75. Notas recebidas e manifestação direto na SEFAZ [Decisão do titular, 19/12/2026]
+
+Etapa 8, item 3, opção (b): direto na SEFAZ, com o certificado A1 do cofre fiscal da loja, sem provedor. Aditivo; atrás
+do recurso `consultaDfe` (desligado por padrão). Código: `src/domain/fiscal/dfe-sefaz.ts` e
+`src/domain/fiscal/sefaz/dist-dfe.ts`.
+
+- **Caminho padrão.** Havendo certificado A1 no cofre (da filial; senão, o da empresa), a consulta e a manifestação vão
+  direto à SEFAZ. O caminho pela Focus NFe continua existindo: vale quando não há certificado no cofre e a Focus está
+  configurada, ou quando a loja escolhe “Focus NFe” na configuração da tela. Nota que veio pela Focus é manifestada
+  pela Focus enquanto ela estiver configurada.
+- **Consulta.** Serviço nacional de distribuição de documentos (NFeDistribuicaoDFe, Ambiente Nacional). O último NSU
+  fica guardado por CNPJ e por ambiente (`dfe_nsu_state`) e **nunca anda para trás nem volta ao zero**: a gravação
+  fica sempre com o maior, mesmo que a SEFAZ responda um número menor. O NSU só é gravado depois de guardar as notas
+  do lote.
+- **Limite da SEFAZ.** Sem documento novo, o ERP só consulta de novo depois de 1 hora — dentro da hora ele nem chama a
+  SEFAZ. Resposta “consumo indevido” (656): o ERP para por 1 hora, explica na tela e registra na auditoria
+  (`dfe.blocked`). A tela mostra a última consulta e quando a próxima fica liberada; o botão “Consultar agora” fica
+  travado até lá. Se outro sistema consulta as notas do mesmo CNPJ (contador, outro ERP), os dois dividem o limite.
+- **Busca automática diária.** Opcional, por filial, **começa desligada**. Rotina `fiscal.dfe_daily`; respeita a
+  espera de 1 hora; filiais com o mesmo CNPJ consultam uma vez só.
+- **Manifestação.** Ciência (210210), confirmação (210200), desconhecimento (210220) e operação não realizada (210240,
+  com justificativa de 15 a 255 caracteres), assinadas com o certificado do cofre e enviadas ao Ambiente Nacional
+  (órgão 91). **Só grava depois que a SEFAZ registra o evento** (135/136); a prova do evento fica guardada. Evento
+  repetido conta como já feito: o mesmo evento já gravado não é reenviado, e a duplicidade respondida pela SEFAZ (573)
+  vira “feito”. Queda de conexão: nada é gravado e tentar de novo é seguro.
+- **XML completo.** A SEFAZ só entrega o XML completo depois da manifestação. O caminho na tela é “Dar ciência e baixar
+  o XML” e depois “Abrir recebimento”. A tela avisa que a ciência é um **evento fiscal** (não pode ser desfeito) e
+  lista as notas que ainda pedem a manifestação final, com o prazo. Se a SEFAZ ainda não liberou o XML na hora, a
+  ciência fica registrada e o botão “Baixar o XML” tenta de novo depois.
+- **Prazos mostrados (regra geral, NT 2020.001 v1.60).** Ciência em até 10 dias e manifestação final em até **90
+  dias**, contados da autorização da nota (eram 180 dias até o Ajuste SINIEF 14/26, em produção desde 01/06/2026).
+  Fora do prazo a SEFAZ recusa o evento (596) e a tela mostra a resposta. Operações com prazo próprio (por exemplo,
+  combustíveis): conferir com o contador.
+- **Evento repetido e manifestação feita fora do sistema.** O 573 (evento repetido) não troca uma manifestação final
+  diferente que já esteja gravada. Se a SEFAZ responde 655 à ciência (a nota já tem manifestação final feita por
+  outro sistema, por exemplo pelo contador), o ERP não inventa a ciência: marca a nota como “Manifestada fora do
+  sistema” e libera o download do XML.
+- **Filiais com o mesmo CNPJ.** O NSU é do CNPJ e cada nota fica na filial que consultou. Se duas filiais usam o
+  mesmo CNPJ (ou nenhuma tem CNPJ próprio), a primeira que consultou é a dona das notas: a outra vê o aviso e não
+  consulta. Dona desativada perde a vez. Filial inativa não entra na busca diária.
+- **Consultas ao mesmo tempo.** Uma trava de 6 minutos por CNPJ impede duas consultas juntas (dois cliques ou clique
+  junto com a busca diária); a que perde desiste sem chamar a SEFAZ.
+- **Limites conhecidos.** A busca diária tenta uma vez por dia: se cair dentro da espera de 1 hora (por exemplo, logo
+  depois de uma consulta manual), fica para o dia seguinte. A SEFAZ guarda as notas por 90 dias e limita o download
+  pela chave a 20 por hora (acima disso, 656 e 1 hora de espera). Nota em que a loja aparece só como transportadora
+  ou como terceiro autorizado também chega pela distribuição; o recebimento só abre se a loja for a destinatária.
+- **Ambiente da consulta.** Por padrão, o mesmo da configuração fiscal da filial. A tela permite escolher “Produção” ou
+  “Homologação” só para as notas recebidas (permissão própria, na auditoria) — nota de fornecedor de verdade só existe
+  em produção, e consultar não emite nem altera nada.
+- **Permissões e auditoria.** `fiscal.dfe` (consultar e baixar XML), `fiscal.dfe_manifest` (manifestar) e a nova
+  `fiscal.dfe_configure` (caminho, ambiente e busca diária) — nenhuma entra sozinha nos perfis. Auditoria:
+  `dfe.query`, `dfe.blocked`, `dfe.manifest`, `dfe.manifest_rejected`, `dfe.xml_download`, `dfe.settings`.
+- **Segurança.** Senha do certificado, chave privada e XML nunca vão para log nem para a auditoria. O XML completo
+  (tem dados pessoais) fica só no armazenamento de arquivos da empresa, como o XML importado no recebimento.
+- **Banco (só acrescenta).** Tabela nova `dfe_nsu_state`; campos novos em `dfe_documents`: `source`, `environment`,
+  `nsu`, `authorizedAt`, `xmlFileId`, `xmlAt`, `manifestFileId`.
+- **Teste real.** Em homologação dá para testar a consulta (certificado, conexão, NSU e a espera de 1 hora), mas a
+  SEFAZ de homologação só entrega nota emitida em homologação contra o CNPJ da loja — normalmente não há nenhuma. A
+  manifestação de verdade só se prova em produção: só a consulta e, no máximo, a ciência de **uma** nota que a loja
+  reconhece.

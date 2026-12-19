@@ -118,6 +118,7 @@ export const SPECIAL_ACTIONS = [
   { key: "fiscal.shipments", label: "Remessas: ver as remessas e registrar ou desfazer o retorno" },
   { key: "fiscal.dfe", label: "Notas recebidas: consultar no provedor e abrir o recebimento pela chave" },
   { key: "fiscal.dfe_manifest", label: "Notas recebidas: manifestar (ciência, confirmação, desconhecimento, operação não realizada)" },
+  { key: "fiscal.dfe_configure", label: "Notas recebidas: configurar a consulta (caminho, ambiente e busca automática diária)" },
   { key: "fiscal.contingency_monitor", label: "Monitor de contingência da NFC-e: ver as notas pendentes por contingência" },
   // composição (Etapa 7, grupo 5)
   { key: "products.combo_fiscal", label: "Combos: escolher como o kit sai na nota fiscal (componentes ou NCM próprio)" },

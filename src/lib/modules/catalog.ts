@@ -384,7 +384,7 @@ export const MODULES_CATALOG: ModuleDef[] = [
     requires: ["cadastros.produtos", "cadastros.fornecedores"],
     components: ["tec.estoque", "tec.financeiro", "tec.fiscal"],
     optionalIntegrations: [{ module: "compras.pedidos", effect: "Conferência contra o pedido; sem ele a entrada é sem pedido" }],
-    surfaces: { routes: ["/compras/recebimentos"], exports: ["receipts"], features: ["entradaSemPedido", "conversorCfop", "devolucaoFornecedor", "consultaDfe"], permissions: ["purchase.receive", "fiscal.dfe", "fiscal.dfe_manifest"] },
+    surfaces: { routes: ["/compras/recebimentos"], exports: ["receipts"], features: ["entradaSemPedido", "conversorCfop", "devolucaoFornecedor", "consultaDfe"], permissions: ["purchase.receive", "fiscal.dfe", "fiscal.dfe_manifest", "fiscal.dfe_configure"], routines: ["fiscal.dfe_daily"] },
     deactivation: { mode: "drain", afterOff: "read_history", drainDays: 15, blockers: ["purchase.receipts_in_progress"], drainActions: ["saveReceiptAction", "resumeConfirmAction", "cancelReceiptAction"], obligations: ["Recebimentos em conferência podem ser concluídos ou cancelados."] },
     existing: "exists",
   },

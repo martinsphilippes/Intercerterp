@@ -739,7 +739,9 @@ export const COLLECTIONS: CollectionDef[] = [
     // notas emitidas contra a empresa (03.03) e manifestação do destinatário (03.04): só o resumo — o XML não é guardado aqui
     id: "dfe_documents",
     label: "Notas recebidas (DF-e)",
-    fields: { ...ctx, accessKey: s(44, true), emitterDoc: s(14), emitterName: s(150), issuedAt: dt, total: money, situation: s(20), providerManifest: s(20), version: int, fetchedAt: dt, manifest: s(20), manifestAt: dt, manifestBy: id(), manifestProtocol: s(60), manifestError: s(300), manifestJustification: s(255), receiptId: id() },
+    fields: { ...ctx, accessKey: s(44, true), emitterDoc: s(14), emitterName: s(150), issuedAt: dt, total: money, situation: s(20), providerManifest: s(20), version: int, fetchedAt: dt, manifest: s(20), manifestAt: dt, manifestBy: id(), manifestProtocol: s(60), manifestError: s(300), manifestJustification: s(255), receiptId: id(),
+      // etapa 8, item 3 (direto na SEFAZ): de onde veio (sefaz|focus), ambiente, NSU, data da autorização (prazos), XML completo e prova da manifestação
+      source: s(10), environment: s(20), nsu: s(15), authorizedAt: dt, xmlFileId: id(), xmlAt: dt, manifestFileId: id() },
     indexes: [k("i_company_branch", "companyId", "branchId")],
   },
   {
@@ -1815,6 +1817,17 @@ export const COLLECTIONS: CollectionDef[] = [
       matchedVia: s(20), matchedAt: dt, alertedAt: dt, notified: int, confirmedBy: id(), confirmedByName: s(200), note: s(300), providerPaymentId: s(120),
     },
     indexes: [k("i_company_status", "companyId", "status"), k("i_sale", "saleId")],
+  },
+  // Notas recebidas direto na SEFAZ (etapa 8, item 3): último NSU por CNPJ e ambiente (nunca anda para trás), última
+  // consulta e quando a próxima fica liberada (regra de 1 hora e bloqueio por consumo indevido).
+  {
+    id: "dfe_nsu_state",
+    label: "Notas recebidas — NSU e espera da SEFAZ",
+    fields: {
+      ...ctx, cnpj: s(14, true), environment: s(20, true), ultNSU: s(15), maxNSU: s(15), lastQueryAt: dt, nextAllowedAt: dt, waitReason: s(30),
+      lastCStat: s(10), lastMessage: s(300), queryingUntil: dt,
+    },
+    indexes: [k("i_company", "companyId")],
   },
 ];
 

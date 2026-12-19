@@ -824,3 +824,19 @@ permissão própria (fora da sincronização automática de perfis já gravados)
   No fechamento do caixa, “Pix a conferir” sai em linha separada.
 - Campos novos (só acrescenta): `pixMaxPerSale` em `pdv_offline_packages`; `toVerify` em `sale_payments`.
 - Regras: regras-assumidas §74. Testes: `tests/etapa8-pix-sem-internet.test.ts` (7).
+
+## Etapa 8, item 3 — notas recebidas e manifestação direto na SEFAZ (19/12/2026, catálogo 2.8.14-proposta)
+
+- 03.03 e 03.04 (dentro do 05.06, EXT): consulta pelo serviço nacional de distribuição e manifestação assinada com o
+  certificado A1 do cofre da loja, sem provedor. Último NSU por CNPJ (nunca volta ao zero); espera de 1 hora sem
+  documento novo; parada de 1 hora no “consumo indevido”, com aviso na tela; busca diária opcional, desligada.
+- Tela Compras › Recebimentos › Notas recebidas: “Dar ciência e baixar o XML”, “Baixar o XML”, “Abrir recebimento”,
+  aviso de que a ciência é evento fiscal, lista das notas que pedem a manifestação final com o prazo, e configuração
+  da filial (caminho, ambiente da consulta, busca diária).
+- O caminho pela Focus continua existindo; o padrão passa a ser o direto.
+- Tabela nova: `dfe_nsu_state`. Permissão nova: `fiscal.dfe_configure`. Rotina diária nova: `fiscal.dfe_daily`.
+- Revisão independente antes de publicar, corrigida: prazo da manifestação final em 90 dias (NT 2020.001 v1.60);
+  evento repetido (573) não troca manifestação final diferente; nota já manifestada fora do sistema (655) libera o
+  XML sem inventar a ciência; filiais com o mesmo CNPJ têm uma dona das notas; filial inativa fora da busca diária;
+  trava contra duas consultas ao mesmo tempo; UF da filial igual à da emissão.
+- Regras: regras-assumidas §75. Testes: `tests/etapa8-dfe-sefaz.test.ts` (12).

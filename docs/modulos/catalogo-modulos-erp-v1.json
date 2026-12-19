@@ -2460,7 +2460,11 @@
         "permissions": [
           "purchase.receive",
           "fiscal.dfe",
-          "fiscal.dfe_manifest"
+          "fiscal.dfe_manifest",
+          "fiscal.dfe_configure"
+        ],
+        "routines": [
+          "fiscal.dfe_daily"
         ]
       },
       "deactivation": {
@@ -5278,6 +5282,14 @@
     {
       "key": "fiscal.dfe_manifest",
       "label": "Notas recebidas: manifestar (ciência, confirmação, desconhecimento, operação não realizada)",
+      "classification": "permission",
+      "governedBy": [
+        "compras.recebimento"
+      ]
+    },
+    {
+      "key": "fiscal.dfe_configure",
+      "label": "Notas recebidas: configurar a consulta (caminho, ambiente e busca automática diária)",
       "classification": "permission",
       "governedBy": [
         "compras.recebimento"
