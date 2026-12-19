@@ -67,9 +67,9 @@
 11.12	OP	src/app/loja/[store]/_components/whatsapp-order.tsx:21; src/domain/ecommerce/catalog-mode.ts:59	Pedido pelo WhatsApp com produto, variação, preço e link [ecommerce.catalogo]
 11.13	NAO	src/domain/ecommerce/fiscal.ts:37	Sem catálogo B2B
 11.14	NAO	src/domain/ecommerce/catalog.ts:89	Preço único da loja
-11.15	NAO	src/lib/db/schema.ts:1277	Uma loja por empresa
+11.15	NAO	src/lib/db/schema.ts:1279	Uma loja por empresa
 11.16	NAO	-	Sem catálogo por vendedor
-11.17	NAO	src/lib/db/schema.ts:1272	Uma loja por empresa
+11.17	NAO	src/lib/db/schema.ts:1274	Uma loja por empresa
 11.18	OP	src/domain/ecommerce/domains.ts:62; src/middleware.ts	Domínio próprio com DNS [ecommerce.loja]
 11.19	NAO	-	Sem métricas de acesso
 11.20	NAO	src/domain/ecommerce/store.ts:546	Publicação só manual
@@ -102,4 +102,4 @@
 12.27	PARC	src/domain/ecommerce/templates.ts:43	Modelo Campanha + cupons [ecommerce.loja]
 12.28	NAO	src/domain/ecommerce/fiscal.ts:37	Sem B2B
 12.29	OP	src/domain/ecommerce/checkout.ts:137; src/domain/ecommerce/fiscal.ts:12	Venda ao consumidor final [ecommerce.loja]
-12.30	NAO	src/lib/db/schema.ts:1277	Uma loja por empresa
+12.30	NAO	src/lib/db/schema.ts:1279	Uma loja por empresa

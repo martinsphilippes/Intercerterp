@@ -317,11 +317,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                   <Field label="CSC da NFC-e — ID (idToken)"><Input name="cscId" defaultValue={cfg.cscId ?? ""} /></Field>
                   <Field label="CSC da NFC-e — variável do código" hint={<span>Somente o NOME. {cfg.cscTokenRef ? <RefBadge problem={cscProblem} defined={Boolean(cscDefined)} definedLabel="definida" missingLabel="não definida" /> : null}</span>}><Input name="cscTokenRef" defaultValue={cfg.cscTokenRef ?? "NFCE_CSC"} /></Field>
                 </FormGrid>
+                {cfg.provider === "sefaz" ? (
+                  <Checkbox name="nfceQrV2" label="NFC-e de produção com QR Code versão 2 (com CSC) — marque só se a SEFAZ do estado recusar a versão 3. Desmarcado, a NFC-e sai com o QR Code versão 3 (sem CSC), em homologação e em produção." defaultChecked={cfg.nfceQrV2 === true} />
+                ) : (
+                  cfg.nfceQrV2 === true && <input type="hidden" name="nfceQrV2" value="true" />
+                )}
                 {cfg.provider === "sefaz" && (
                   <Notice tone="info">
                     SEFAZ direto: NF-e e NFC-e são assinadas com o certificado A1 desta empresa e enviadas à SEFAZ da UF do emitente, sem provedor pago. O token da Focus fica
                     guardado para consultar e cancelar as notas já emitidas por ela. Fase atual: NF-e e NFC-e (com cancelamento, CC-e, inutilização e contingência off-line) em
-                    homologação; produção depois da homologação real. Para a NFC-e: ID do CSC acima e o CSC no cofre fiscal (quadro ao lado). Endereços dos web services: {WEBSERVICES_SOURCE.date}.
+                    homologação; produção liberada por filial e por modelo pelo administrador da plataforma. NFC-e: QR Code versão 3 (sem CSC) nos dois ambientes; o ID do CSC acima e o CSC no cofre fiscal (quadro ao lado) só são usados se a opção &quot;QR Code versão 2&quot; estiver marcada. Endereços dos web services: {WEBSERVICES_SOURCE.date}.
                     {" "}A NFS-e sai pelo Padrão Nacional (Sefin Nacional) com o mesmo certificado, quando o padrão da NFS-e for &quot;nacional&quot; e o município tiver aderido.
                   </Notice>
                 )}
@@ -352,7 +357,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                   <Badge tone="warn">não guardado</Badge>
                 )}
               </p>
-              <p className="mt-2 text-xs text-slate-500">O CSC é gerado no portal da SEFAZ da UF. Fica cifrado nesta empresa, nunca aparece de novo na tela e não vai para log nem auditoria. Com o QR Code v3 (NT 2025.001) a NFC-e on-line dispensa o CSC.</p>
+              <p className="mt-2 text-xs text-slate-500">O CSC é gerado no portal da SEFAZ da UF. Fica cifrado nesta empresa, nunca aparece de novo na tela e não vai para log nem auditoria. O QR Code versão 3 (NT 2025.001), padrão deste sistema em homologação e em produção, dispensa o CSC: ele só é usado na NFC-e de produção da filial que marcar &quot;QR Code versão 2&quot;. O CSC guardado é um só, o de produção.</p>
               {canEdit && (
                 <ActionForm action={saveCscAction} className="mt-3 space-y-3" resetOnSuccess>
                   <input type="hidden" name="scope" value={branch ? "branch" : "company"} />

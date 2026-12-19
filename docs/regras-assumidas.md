@@ -1900,3 +1900,35 @@ começam desligadas.
   obrigação fiscal (24 horas) e a nota nasceu com a liberação em vigor.
 - **Limite conhecido.** O teste de conexão roda no ambiente em que a filial está (normalmente homologação); o
   endereço de produção só é exercitado na primeira nota de produção — por isso o aviso da primeira nota de cada UF.
+
+## 80. QR Code da NFC-e: versão 3 nos dois ambientes [Decisão do titular, 19/12/2026]
+
+Etapa 9, item 2.4. Vale só para o SEFAZ direto (na Focus NFe o QR Code é gerado pelo provedor).
+
+- **QR Code da NFC-e: versão 3 nos dois ambientes.** A versão 3 (NT 2025.001, sem CSC) passa a ser o padrão em
+  homologação e em produção (`nfceQr` em `src/domain/fiscal/sefaz/qrcode.ts`). Antes, a produção usava a versão 2 por
+  causa da tabela de endereços. Com isso, o teste A13 (NFC-e em homologação) prova o mesmo caminho da produção: só
+  mudam o ambiente (`tpAmb`) e o endereço da consulta.
+- **A versão 2 não foi apagada.** Fica como opção da filial (`fiscal_configs.nfceQrV2`, Fiscal › Configurações
+  fiscais › aba "Conexão e ambiente", desmarcada por padrão), para o estado que recusar a versão 3. Vale **só em
+  produção**: em homologação a opção não tem efeito, porque o CSC guardado é um só, o de produção (cofre fiscal).
+  Nenhuma empresa existente muda sozinha para a versão 2.
+- **Trocar a opção pede teste novo.** A situação da conexão volta para "configurada sem teste"; o "Testar conexão"
+  confere o ID do CSC e o CSC no cofre quando a versão 2 está marcada. Sem CSC, a NFC-e é recusada antes de ir à
+  SEFAZ, com a mensagem do que falta. A troca fica na auditoria (`config.save`, com o antes e o depois). O CSC nunca
+  aparece em log, auditoria, estado do emissor nem no XML.
+- **Endereços.** Continuam vindo da tabela de web services (`nfceUrls`, que não mudou). A coluna de versão da tabela
+  passa a ser só informativa. Hipótese: o endereço de consulta do QR Code em produção é o mesmo nas versões 2 e 3
+  (é assim na tabela de referência do NFePHP); a primeira NFC-e de produção de cada UF confirma — o resultado dela
+  avisa o administrador da plataforma (§79).
+- **Até quando a versão 2 é aceita.** Pelo que foi possível apurar, a NT 2025.001 **não fixa data para o fim da versão 2**
+  para emitente com CNPJ ("sem data definida"). Ela proíbe a versão 2 só para emitente pessoa física (produtor rural
+  com CPF, rejeição 444) e pôs as regras da versão 3 da NFC-e em produção no segundo semestre de 2025 (as fontes
+  divergem entre 08/09/2025 e 03/11/2025, conforme a versão da nota técnica). **Atenção:** essas datas vieram de
+  fontes secundárias (publicações de fornecedores de software fiscal), não do texto oficial lido aqui. Por isso a
+  mensagem ao contador pede a confirmação, por UF, de que a versão 3 é aceita em produção.
+- **Se um estado recusar a versão 3 em produção:** a primeira nota volta rejeitada, o administrador da plataforma é
+  avisado com o código (§79), a filial marca a opção da versão 2, grava o CSC de produção e testa a conexão.
+- **Limite conhecido.** O QR Code versão 3 em contingência off-line (assinado com o certificado) segue a leitura do
+  NFePHP para o campo do destinatário; a homologação real confirma (já anotado em `docs/fiscal/sefaz-direto.md`).
+- **Testes:** `tests/etapa9-qr-v3.test.ts`.

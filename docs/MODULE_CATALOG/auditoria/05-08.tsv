@@ -41,7 +41,7 @@
 06.22	OP	src/domain/customer-wallet.ts:33; src/app/(app)/clientes/carteira/page.tsx:18	Carteira por vendedor (sem comprar, em aberto, em atraso) e transferência com motivo e auditoria; recurso carteiraClientes [cadastros.clientes]
 06.23	OP	src/domain/commercial-policies.ts; src/domain/sales.ts:325; src/app/(app)/vendas/politicas/page.tsx	Cadastro de políticas (desconto máximo, formas de pagamento, pedido mínimo) vinculadas ao cliente e conferidas na venda [vendas.pdv]
 06.24	NAO	-	Sem pedido recorrente
-06.25	PARC	src/lib/db/schema.ts:1321; src/app/(app)/comercio-digital/pedidos/page.tsx:75	Central só da loja virtual [ecommerce.loja]
+06.25	PARC	src/lib/db/schema.ts:1323; src/app/(app)/comercio-digital/pedidos/page.tsx:75	Central só da loja virtual [ecommerce.loja]
 07.01	OP	src/app/(app)/pdv/pdv-app.tsx; src/domain/sales.ts:283; src/domain/carts.ts:109	PDV completo [vendas.pdv]
 07.02	OP	src/domain/cash.ts:81; src/app/(app)/caixa/abertura/opening-form.tsx	Fundo inicial e periféricos [caixa.operacao]
 07.03	OP	src/domain/cash.ts:393; src/domain/cash.ts:477	Fechamento por forma, cego opcional [caixa.operacao]

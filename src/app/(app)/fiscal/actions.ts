@@ -270,7 +270,7 @@ export async function saveConfigAction(fd: FormData) {
       assert(/^[A-Z][A-Z0-9_]{1,80}$/.test(tokenRef), "Informe o NOME da variável de ambiente do token (ex.: FOCUSNFE_TOKEN), nunca o token.");
       const cscTokenRef = fopt(fd, "cscTokenRef");
       if (cscTokenRef) assert(/^[A-Z][A-Z0-9_]{1,80}$/.test(cscTokenRef), "Informe o NOME da variável do CSC.");
-      Object.assign(data, { provider, environment: fstr(fd, "environment") === "producao" ? "producao" : "homologacao", tokenRef, cscId: fopt(fd, "cscId"), cscTokenRef });
+      Object.assign(data, { provider, environment: fstr(fd, "environment") === "producao" ? "producao" : "homologacao", tokenRef, cscId: fopt(fd, "cscId"), cscTokenRef, nfceQrV2: fbool(fd, "nfceQrV2") });
     } else if (section === "taxdefault") {
       Object.assign(data, { defaultTaxGroupId: fopt(fd, "defaultTaxGroupId"), approxTaxBps: parseBps(fstr(fd, "approxTax") || "0") });
       assert(data.approxTaxBps >= 0 && data.approxTaxBps <= 10000, "Percentual de tributos aproximados inválido.");

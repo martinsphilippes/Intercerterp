@@ -151,7 +151,11 @@ export async function saveFiscalConfig(ctx: Ctx, branchId: string | null, data: 
   const id = detId("fiscalcfg", sk);
   const before = await ctx.store.get("fiscal_configs", id);
   const patch: Record<string, any> = { ...data, companyId: ctx.companyId, branchId, scopeKey: sk };
-  const connChanged = !before || ["provider", "environment", "tokenRef", "simulateOutage"].some((k) => k in data && before[k] !== data[k]);
+  const connChanged =
+    !before ||
+    ["provider", "environment", "tokenRef", "simulateOutage"].some((k) => k in data && before[k] !== data[k]) ||
+    // etapa 9, item 2.4: trocar a versão do QR Code da NFC-e pede teste novo (o teste confere o CSC da versão 2)
+    ("nfceQrV2" in data && Boolean(before.nfceQrV2) !== Boolean(data.nfceQrV2));
   if (connChanged) {
     patch.connectionStatus = "configured_untested";
     patch.lastTestResult = "Configuração alterada — execute o teste de conexão.";

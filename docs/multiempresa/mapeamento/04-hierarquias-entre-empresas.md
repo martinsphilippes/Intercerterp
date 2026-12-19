@@ -75,17 +75,17 @@ O cliente contábil **não é** a empresa do ERP. É um cadastro do escritório 
 | Coleção | Dono (`companyId`) | Aponta para outra empresa | Onde |
 |---|---|---|---|
 | `accounting_clients` | escritório | `linkedCompanyId` (empresa do ERP). Também guarda `linkStatus` (none/pending/active/revoked), `linkCodeHash`, `linkCodeExpiresAt`, `linkedAt`, `linkedBy` e `linkRequestedBy` | `src/lib/db/schema.ts:999-1012` |
-| `accounting_client_people`, `_establishments`, `_regimes`, `_groups`, `departments`, `department_members`, `accounting_client_assignments` | escritório | não | `src/lib/db/schema.ts:1014-1060` |
-| `accounting_deliveries` | escritório | `sourceCompanyId` e `fileId` (arquivo que pertence à empresa cliente) | `src/lib/db/schema.ts:1062-1069`; `src/domain/accounting/deliveries.ts:48-51` |
+| `accounting_client_people`, `_establishments`, `_regimes`, `_groups`, `departments`, `department_members`, `accounting_client_assignments` | escritório | não | `src/lib/db/schema.ts:1016-1060` |
+| `accounting_deliveries` | escritório | `sourceCompanyId` e `fileId` (arquivo que pertence à empresa cliente) | `src/lib/db/schema.ts:1064-1069`; `src/domain/accounting/deliveries.ts:48-51` |
 | `integrations` (kind `accounting`) | **empresa cliente** | `config.linkedFirmCompanyId`, `linkedClientId`, `linkedFirmName`, `linkedAt` e `certificatesTracking`(+`At`) | `src/domain/accounting/link.ts:84-87`; `src/domain/accounting/certificates.ts:163` |
 | `files` (kind `accounting_package`) | empresa cliente | não | `src/domain/fiscal/export.ts:313` |
-| `certificate_requests`, `accounting_certificates` | escritório | `linkedCompanyId` (ver seção 2) | `src/lib/db/schema.ts:1071-1099` |
+| `certificate_requests`, `accounting_certificates` | escritório | `linkedCompanyId` (ver seção 2) | `src/lib/db/schema.ts:1073-1099` |
 | `audit_logs`, `notifications` | as duas | gravadas de um lado para o outro | ver inventário (seção 4.1) |
 
 Regras de unicidade:
 
 - Uma empresa só tem **um vínculo ativo** (`src/domain/accounting/link.ts:76-77`).
-- Vários escritórios podem ter o mesmo CNPJ na carteira, porque o índice único é por escritório (`src/lib/db/schema.ts:1011`).
+- Vários escritórios podem ter o mesmo CNPJ na carteira, porque o índice único é por escritório (`src/lib/db/schema.ts:1013`).
 
 ### 1.3 Ciclo do vínculo
 
@@ -200,8 +200,8 @@ Na demonstração:
 
 | Registro | Dono | Observação | Onde |
 |---|---|---|---|
-| `certificate_requests` | Escritório ou parceiro que vendeu | `clientId` (`accounting_clients` ou `cert_customers`). `linkedCompanyId` é um **retrato** gravado na criação. Também guarda canal, vendedor, cascata, pagamento, validação, emissão, autorização e downloads | `src/lib/db/schema.ts:1071-1089`; `src/domain/accounting/certificates.ts:313-322` |
-| `accounting_certificates` | Escritório ou parceiro | Criado pela equipe na emissão (`:598-602`) ou pelo escritório (certificado informado, `:776-779`) | `src/lib/db/schema.ts:1091-1099` |
+| `certificate_requests` | Escritório ou parceiro que vendeu | `clientId` (`accounting_clients` ou `cert_customers`). `linkedCompanyId` é um **retrato** gravado na criação. Também guarda canal, vendedor, cascata, pagamento, validação, emissão, autorização e downloads | `src/lib/db/schema.ts:1073-1089`; `src/domain/accounting/certificates.ts:313-322` |
+| `accounting_certificates` | Escritório ou parceiro | Criado pela equipe na emissão (`:598-602`) ou pelo escritório (certificado informado, `:776-779`) | `src/lib/db/schema.ts:1093-1099` |
 | Arquivo `.pfx` emitido | Empresa dona do pedido | A equipe grava com um contexto da empresa dona (`:596-597`) | `src/domain/accounting/certificates.ts:596-597` |
 | Parâmetros `certification` | Plataforma (`companyId="platform"`) | Catálogo, preço, custo AC, instruções e link de pagamento. Valem para todas as empresas | `src/domain/accounting/certificates.ts:87-91, 132` |
 | Histórico do protocolo | Empresa dona | Ações de quem é de outra empresa (equipe ou titular) são gravadas **só** na empresa dona | `src/domain/accounting/certificates.ts:377-388` |
@@ -277,7 +277,7 @@ Server actions da equipe: `src/app/(app)/contabil/certificados/actions.ts:102-16
 Os níveis são `plataforma → master → regional → revenda → contador`, com chaves fixas e rótulos configuráveis (`src/domain/network/common.ts:26-29`).
 
 - **Cada nó é uma empresa.**
-  - `cert_network_nodes.nodeCompanyId` tem índice único (`src/lib/db/schema.ts:1110`).
+  - `cert_network_nodes.nodeCompanyId` tem índice único (`src/lib/db/schema.ts:1112`).
   - Master, Regional e Revenda são do tipo `certification`. O Contador é um escritório `accounting` (`src/domain/network/common.ts:42`).
 - O filho fica estritamente abaixo do pai e pode pular níveis. O contador é sempre folha (`src/domain/network/common.ts:48-54`).
 - **"Plataforma" não é um nó.** É quem tem `network.manage` (`src/domain/network/common.ts:62-64`).
@@ -299,7 +299,7 @@ Os níveis são `plataforma → master → regional → revenda → contador`, c
 | Vouchers (`cert_voucher_*`); cupons (`cert_coupon*`); BirdID gratuito (`cert_free_claims`) | `fin_categories` da certificação, criadas sob demanda (`src/domain/network/billing.ts:60-80`) |
 | Parâmetros da rede (`settings` "network") | `cert_renewal_contacts` (contatos de renovação) |
 
-Fonte: `src/lib/db/schema.ts:1101-1265`.
+Fonte: `src/lib/db/schema.ts:1103-1265`.
 
 ### 3.3 Quem vê o quê
 

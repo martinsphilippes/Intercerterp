@@ -411,6 +411,8 @@ Documentos com o selo **SIMULAÇÃO** foram gerados pelo provedor de demonstraç
     body: `## Por filial
 Cada filial tem sua configuração: ambiente (homologação ou produção), séries e próxima numeração de NF-e/NFC-e/RPS, CSC da NFC-e e padrão de NFS-e.
 
+No SEFAZ direto, a NFC-e sai com o QR Code versão 3, que não usa CSC, em homologação e em produção. A opção "QR Code versão 2" (aba Conexão e ambiente) é só para o estado que recusar a versão 3 em produção: com ela marcada, grave o ID do CSC e o CSC de produção no cofre fiscal e teste a conexão de novo.
+
 ## Certificado digital
 O certificado A1 é enviado ao emissor. A tela mostra validade e titular; o sistema avisa quando estiver perto de vencer.
 

@@ -161,7 +161,7 @@ Para a homologação real na SEFAZ-SP (fase 5, ou antes, para testar a fase 1):
 3. Em Conexão, escolher **"SEFAZ direto (sem custo de provedor)"** e **Homologação**, depois "Testar conexão".
 4. Opcional: `INTERCERT_RESPTEC_CNPJ`, `_CONTATO`, `_EMAIL` e `_FONE` na Vercel, para o grupo `infRespTec`
    (responsável técnico). Algumas UFs exigem; SP aceita sem ele em homologação.
-5. Para a NFC-e: **ID do CSC** em Conexão e **CSC** no quadro "CSC da NFC-e" (cofre), gerados no portal da SEFAZ-SP. Em homologação SP usa QR v3 e dispensa o CSC; na produção (QR v2) ele é obrigatório.
+5. Para a NFC-e: **ID do CSC** em Conexão e **CSC** no quadro "CSC da NFC-e" (cofre), gerados no portal da SEFAZ-SP. Desde a etapa 9 (item 2.4) o QR Code sai na **versão 3 nos dois ambientes** e dispensa o CSC; o CSC só é obrigatório na filial que marcar "QR Code versão 2" (opção de produção, para o estado que recusar a versão 3).
 6. Para a NFS-e (fase 4, §13): **município do prestador** (IBGE) e a adesão dele ao padrão nacional — o "Testar conexão" mostra; IM só se houver cadastro no CNC do município.
 
 ## 10. Próximas fases
@@ -219,10 +219,10 @@ cancelar, emitir CC-e e inutilizar em SP.
 | Item | Onde | Situação |
 |---|---|---|
 | NFC-e (65) pelo mesmo provedor: XML com `tpImp` 4, destinatário opcional, textos de homologação; autorização síncrona, consulta, cancelamento (110111) e inutilização no autorizador da NFC-e da UF | `sefaz/provider.ts`, `sefaz/xml-nfe.ts` (já preparado) | Feito. |
-| QR Code e `infNFeSupl` (entre `</infNFe>` e `<Signature>`, fora da parte assinada) | `sefaz/qrcode.ts` | Feito: **v2** (CSC + ID do CSC, hash SHA-1) e **v3** (NT 2025.001, sem CSC no on-line; off-line assinado com o certificado). A versão vem da tabela da UF. |
+| QR Code e `infNFeSupl` (entre `</infNFe>` e `<Signature>`, fora da parte assinada) | `sefaz/qrcode.ts` | Feito: **v2** (CSC + ID do CSC, hash SHA-1) e **v3** (NT 2025.001, sem CSC no on-line; off-line assinado com o certificado). Versão em uso (`nfceQr`, etapa 9 item 2.4): **v3 nos dois ambientes**; v2 só em produção e só com a opção da filial (`fiscal_configs.nfceQrV2`). A tabela da UF dá os endereços; a coluna de versão dela é informativa. |
 | Endereços do QR Code e da consulta pela chave (`urlChave`) das 27 UFs | `data/webservices.json` → `nfce` | Feito, gerados pelo mesmo script (fonte NFePHP, mesma data). |
 | CSC no cofre fiscal | Fiscal → Configurações → Conexão (quadro "CSC da NFC-e", só no SEFAZ direto) | Feito. O ID do CSC continua no campo que já existia. Sem cofre, vale a variável já configurada (`cscTokenRef`). |
-| "Testar conexão" | `test()` | Com NFC-e habilitada, consulta também o status do autorizador da NFC-e e confere CSC/ID quando a UF usa QR v2. |
+| "Testar conexão" | `test()` | Com NFC-e habilitada, consulta também o status do autorizador da NFC-e e confere CSC/ID quando a filial usa QR v2 (opção de produção). |
 | DANFCE | `print-docs.tsx` (já existente) | Usa o QR Code devolvido pelo provedor e, no SEFAZ direto, a URL de consulta da UF. |
 | Contingência off-line (tpEmis 9) | `sefaz/provider.ts` | Feito — regras abaixo. |
 
@@ -269,7 +269,7 @@ cancelar, emitir CC-e e inutilizar em SP.
 ### Depende do titular (pela tela)
 
 - **ID do CSC** (Conexão) e **CSC** (quadro "CSC da NFC-e", cifrado) gerados no portal da SEFAZ-SP — necessários
-  para a produção (QR v2). Em homologação, SP usa QR v3 e dispensa o CSC.
+  só se a filial marcar "QR Code versão 2" em produção. O padrão (QR v3, homologação e produção) dispensa o CSC.
 - NFC-e habilitada na filial (Conexão → documentos) e "Testar conexão".
 
 ## 13. Fase 4 — NFS-e Padrão Nacional (Sefin Nacional)
