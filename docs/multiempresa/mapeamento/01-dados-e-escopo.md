@@ -367,7 +367,7 @@ de qualquer contador passa pelo `ScopedStore` sem filtro.
 | Escopo da chave | Chaves |
 |---|---|
 | **Por empresa** | `sale:<e>`, `return:<e>`, `title:<kind>:<e>`, `receipt:<e>`, `purchase_order:<e>`, `purchase_request:<e>`, `quotation:<e>`, `transfer:<e>`, `inventory:<e>:<ano>`, `customer:<e>`, `supplier:<e>`, `product:<e>`, `sales_document:<tipo>:<e>`, `cte:<e>`, `backup:<e>`, `ticket:<e>`, `pdvrec:<e>`, `dimport:<e>`, `pimport:<e>`, `acct_client:<e>`, `cert_request:<e>`, `cert_customer:<e>`, `online_order:<e>`, `commerce_event:<e>` |
-| **Por empresa+filial+modelo+série** | `fiscalnum:<e>:<filial>:<modelo>:<série>` (`src/domain/fiscal/service.ts:195-197`) |
+| **Por empresa+filial+modelo+série** | `fiscalnum:<e>:<filial>:<modelo>:<série>` (`src/domain/fiscal/service.ts:197-197`) |
 | **Por entidade (sem empresa na chave)** | `rps:<filial>` (`fiscal/service.ts:203`; ajuste em `fiscal/config.ts:94`), `cash:<terminal>` (`cash.ts:94`), `cashmov:<sessão>` (`cash.ts:172`), `transfer-separation:<id>` (`transfers.ts:107`), `cert_voucher_code:<lote>` (`network/vouchers.ts:390`) |
 | **Globais / plataforma** | `network:node` (`network/nodes.ts:134`), `cert_closing` (`network/ledger.ts:534`), `cert_wallet_recharge` (`network/billing.ts:286`), `cert_voucher_package:platform` (`vouchers.ts:103`), `ticket:public` (`src/app/actions/public.ts:14`), `sim-nfse-number` (simulador fiscal compartilhado, `fiscal/providers.ts:374`) |
 

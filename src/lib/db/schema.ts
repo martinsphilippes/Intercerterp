@@ -182,7 +182,7 @@ export const COLLECTIONS: CollectionDef[] = [
     // PDV sem internet (07.18): pacote baixado por terminal (válido por 24 h, preso ao caixa aberto)
     id: "pdv_offline_packages",
     label: "PDV sem internet — pacotes do caixa",
-    fields: { ...ctx, terminalId: id(true), sessionId: id(), operatorId: id(), issuedAt: dt, expiresAt: dt, itemCount: int, priceTableId: id(), pixMaxPerSale: money },
+    fields: { ...ctx, terminalId: id(true), sessionId: id(), operatorId: id(), issuedAt: dt, expiresAt: dt, itemCount: int, priceTableId: id(), pixMaxPerSale: money, revokedAt: dt, revokedReason: s(40) },
     indexes: [k("i_terminal", "terminalId")],
   },
   {
@@ -192,7 +192,7 @@ export const COLLECTIONS: CollectionDef[] = [
     fields: {
       ...ctx, terminalId: id(), packageId: id(), sessionId: id(), idemKey: s(80, true), occurredAt: dt, operatorId: id(), status: s(20), saleId: id(), saleNumber: int,
       expectedTotal: int, serverTotal: int, problem: s(40), message: s(500), payload: json, attempts: int, syncedAt: dt, resolvedBy: id(), resolvedAt: dt,
-      resolution: s(20), reason: s(300),
+      resolution: s(20), reason: s(300), nfceAckBy: id(), nfceAckAt: dt,
     },
     indexes: [k("i_branch_status", "branchId", "status"), k("i_sale", "saleId")],
   },

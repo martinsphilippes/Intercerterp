@@ -852,3 +852,11 @@ permissão própria (fora da sincronização automática de perfis já gravados)
   Pix a conferir espera na pendência se o Pix integrado foi desligado.
 - Como o 36.04 e o 37.05 entram no catálogo: regras-assumidas §76 (não viram unidade agora; seguem 73 unidades).
 - Banco: só o campo novo `terminals.autoPrintDanfce`. Testes: `tests/etapa8-catalogo.test.ts`.
+
+## Etapa 9, item 2.1 — caixa preparado × NFC-e (19/12/2026, catálogo 2.8.16-proposta)
+
+- Ao habilitar a NFC-e numa filial, o preparo dos caixas dela para vender sem internet é revogado; o aparelho descarta
+  no próximo contato com o servidor e avisa o operador.
+- Venda sem internet que chega de filial que já emite NFC-e vira pendência para o gerente, com o motivo; só conclui
+  com a decisão dele (“Concluir e emitir a NFC-e agora”, com motivo) ou é descartada.
+- Regras: regras-assumidas §77. Banco: só campos novos. Testes: `tests/etapa9-caixa-nfce.test.ts`.

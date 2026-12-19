@@ -13,7 +13,7 @@
 26.12	NAO	-	sem assinatura do cliente
 26.13	NAO	-	sem laudos
 26.14	NAO	-	sem garantia de serviço
-26.15	EXT	src/domain/fiscal/service.ts:2036	NFS-e avulsa via Focus NFe fiscal.nfse
+26.15	EXT	src/domain/fiscal/service.ts:2038	NFS-e avulsa via Focus NFe fiscal.nfse
 26.16	NAO	-	sem recorrência de serviço
 26.17	NAO	-	inexistente
 26.18	NAO	-	inexistente

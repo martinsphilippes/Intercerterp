@@ -65,7 +65,7 @@ describe("etapa 8 — catálogo: maquininha, WhatsApp, impressora e unidades nov
     const rules = read("docs/regras-assumidas.md");
     expect(rules).toMatch(/36\.04 — “Pix integrado”/);
     expect(rules).toMatch(/37\.05 — “App do gestor no celular”/);
-    expect(String(catalog.status)).toMatch(/^Proposta 2\.8\.15 /);
+    expect(String(catalog.status)).toMatch(/^Proposta 2\.8\.\d+ /);
   });
 });
 

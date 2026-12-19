@@ -39,12 +39,19 @@ export function OfflinePixForm({ branchId, enabled, maxPerSale }: { branchId: st
   );
 }
 
-export function PendingActions({ id, canAccept }: { id: string; canAccept: boolean }) {
+export function PendingActions({ id, canAccept, nfceBranch = false }: { id: string; canAccept: boolean; nfceBranch?: boolean }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
-      <ActionForm action={resolveOfflineSaleAction.bind(null, id, "retry")}>
-        <Button type="submit" size="sm">Tentar de novo</Button>
-      </ActionForm>
+      {nfceBranch ? (
+        <ActionForm action={resolveOfflineSaleAction.bind(null, id, "conclude_nfce")} className="flex items-end gap-2" confirm="Concluir esta venda feita sem internet? A filial emite NFC-e: a nota será emitida agora, com a data e a hora de agora (não as da venda). Confirme com o contador antes.">
+          <Input name="reason" placeholder="Motivo (obrigatório)" maxLength={300} required className="w-44" />
+          <Button type="submit" size="sm" variant="primary">Concluir e emitir a NFC-e agora</Button>
+        </ActionForm>
+      ) : (
+        <ActionForm action={resolveOfflineSaleAction.bind(null, id, "retry")}>
+          <Button type="submit" size="sm">Tentar de novo</Button>
+        </ActionForm>
+      )}
       {canAccept && (
         <ActionForm action={resolveOfflineSaleAction.bind(null, id, "accept_charged")} className="flex items-end gap-2" confirm="Concluir a venda com o valor que o caixa cobrou? A diferença entra como desconto ou acréscimo no total.">
           <Input name="reason" placeholder="Motivo" maxLength={300} required className="w-44" />

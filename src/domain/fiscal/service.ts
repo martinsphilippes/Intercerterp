@@ -182,6 +182,8 @@ export async function saveFiscalConfig(ctx: Ctx, branchId: string | null, data: 
   await audit(ctx, { module: "fiscal", action: "config.save", entityType: "fiscal_config", entityId: id, summary: `Configuração fiscal ${branchId ? "da filial" : "da empresa"} atualizada`, before, after: doc, branchId });
   // saída da contingência: a fila retida é transmitida
   if (before?.contingency && data.contingency === false) await releaseContingencyQueue(ctx, branchId);
+  // filial que passa a emitir NFC-e: o caixa preparado para vender sem internet deixa de valer
+  if ("nfceEnabled" in data || "provider" in data) await (await import("../pdv-offline")).revokeOfflinePackagesForNfce(ctx, branchId);
   return doc;
 }
 

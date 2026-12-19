@@ -283,7 +283,7 @@ O exportador recebe a **sessão do usuário** e os parâmetros de URL (`src/lib/
 | `warehouses` | `schema.ts:324-332` | `kind` (`available`, `damaged`, `consumption`), `purpose`, `status` |
 | `stock_reservations` | `schema.ts:360-363` | reservas por origem (pré-venda, pedido on-line, transferência) |
 
-- Tipos de movimento: `src/domain/stock.ts:17-64` (`sale` inclui PDV e pedido on-line; NF-e avulsa ou de pedido de venda sai como `manual_out` — `src/domain/fiscal/service.ts:1217-1219`; `cost_adjust` = só custo, `stock.ts:37-41`).
+- Tipos de movimento: `src/domain/stock.ts:17-64` (`sale` inclui PDV e pedido on-line; NF-e avulsa ou de pedido de venda sai como `manual_out` — `src/domain/fiscal/service.ts:1219-1219`; `cost_adjust` = só custo, `stock.ts:37-41`).
 - Posição atual (`queryBalances`, `src/app/(app)/estoque/queries.ts:93-149`): disponível = físico − reservado; valor = `roundDiv(physical × avgCost, 1000)` — **saldo negativo gera valor negativo** (`:121`); abaixo do mínimo = `minQty` > 0 e disponível ≤ mínimo (`:122`); situações `below_min`, `zero`, `negative`, `transit`, `reserved`, `incoming`, `positive` (`:129-147`). Totais da tela: valor em estoque, físico (unidades mistas), reservado, em trânsito, abaixo do mínimo (`src/app/(app)/estoque/page.tsx:44`, `:62-66`). Filial: `filial=all` = filiais permitidas ao usuário (`estoque/queries.ts:16-41`).
 - Valorização em data-base (`fiscalInventory`, `src/domain/inventory-fiscal.ts:142-200`): soma os movimentos com `occurredAt` < início do dia seguinte (fuso da instalação) e usa o `avgCostAfter` do último movimento; **saldo negativo não é valorizado** (`:195`); na data de hoje bate com o saldo atual (`:10-20`).
 - Movimentos (`queryMovements`, `estoque/queries.ts:195-247`): período padrão de 31 dias por `occurredAt` (`:188-193`).
@@ -324,7 +324,7 @@ O exportador recebe a **sessão do usuário** e os parâmetros de URL (`src/lib/
 
 | Coleção | Esquema | Campos |
 |---|---|---|
-| `fiscal_documents` | `schema.ts:870-885` | `model` (`nfce`, `nfe`, `nfse`), `status`, `environment` (`simulacao`, `homologacao`, `producao` — `src/domain/fiscal/service.ts:983`), `isSimulated`, `operationType`, `purpose`, `originType`, `issuedAt`, `authorizedAt`, `cancelledAt`, `total`, `totals`, `items`, `contingency`, `attempts`, `lastAttemptAt`, `nextCheckAt`, `statusCode`, `statusMessage` |
+| `fiscal_documents` | `schema.ts:870-885` | `model` (`nfce`, `nfe`, `nfse`), `status`, `environment` (`simulacao`, `homologacao`, `producao` — `src/domain/fiscal/service.ts:985`), `isSimulated`, `operationType`, `purpose`, `originType`, `issuedAt`, `authorizedAt`, `cancelledAt`, `total`, `totals`, `items`, `contingency`, `attempts`, `lastAttemptAt`, `nextCheckAt`, `statusCode`, `statusMessage` |
 | `fiscal_events` | `schema.ts:888-891` | `type` (`send`, `query`…), `status`, `occurredAt`, `message` |
 | `fiscal_configs` | `schema.ts:836` | provedor, ambiente, `connectionStatus`, `lastTestAt`, `certificate.validTo` |
 
@@ -386,7 +386,7 @@ O exportador recebe a **sessão do usuário** e os parâmetros de URL (`src/lib/
 
 ### 6.1 Lacunas (sem fonte oficial ou sem fonte confiável)
 
-1. **Receita omnicanal.** Nenhum indicador soma PDV + pedidos on-line + NF-e de pedido de venda/avulsa. A base comercial só conhece `sales` do PDV (RBC-8); o e-commerce só tem "Pedidos hoje" (dia UTC, com frete, inclui não pagos) e a visão do banco sem período (§4.3); NF-e de pedido de venda gera estoque `manual_out` e título `fiscal_document` (`src/domain/fiscal/service.ts:1217-1219`, `:1234-1248`; `src/domain/sales-documents.ts:32`).
+1. **Receita omnicanal.** Nenhum indicador soma PDV + pedidos on-line + NF-e de pedido de venda/avulsa. A base comercial só conhece `sales` do PDV (RBC-8); o e-commerce só tem "Pedidos hoje" (dia UTC, com frete, inclui não pagos) e a visão do banco sem período (§4.3); NF-e de pedido de venda gera estoque `manual_out` e título `fiscal_document` (`src/domain/fiscal/service.ts:1219-1219`, `:1234-1248`; `src/domain/sales-documents.ts:32`).
 2. **Histórico fechado.** Não há fechamento/snapshot comercial: cancelar depois uma venda a retira do período original (filtro por `completedAt` + status atual — `reports.ts:203-205`; `sales.ts:984`); idem NF-e autorizada e depois cancelada no "Resumo fiscal" (`dashboard/queries.ts:137`). O fechamento financeiro é opcional e desligado por padrão (§4.7).
 3. **Uso por usuário e por empresa.** Só existe o último login, global (`session.ts:115`); sessões não têm empresa nem último uso (`schema.ts:127-131`); navegação não é auditada; login é atribuído à primeira empresa do usuário (`two-factor.ts:52`).
 4. **Falha de rotina.** Não é gravada; só o último sucesso por empresa (`scheduler.ts:26-34`).

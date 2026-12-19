@@ -8,7 +8,7 @@ import { canDo } from "@/lib/permissions";
 import { formatMoney } from "@/lib/money";
 import { formatDateTime } from "@/lib/dates";
 import { currentSession } from "@/domain/cash";
-import { OFFLINE_HARD_BLOCKS, OFFLINE_MAX_HOURS, listOfflineSales, offlineBlockReason, pdvOfflineSettings, realNfceBranch } from "@/domain/pdv-offline";
+import { NFCE_BRANCH, OFFLINE_HARD_BLOCKS, OFFLINE_MAX_HOURS, listOfflineSales, offlineBlockReason, pdvOfflineSettings, realNfceBranch } from "@/domain/pdv-offline";
 import { OfflinePixForm, OfflineSwitch, PendingActions } from "./forms";
 
 export const metadata = { title: "PDV sem internet" };
@@ -98,7 +98,7 @@ export default async function Page() {
       {canManage && (
         <section className="rounded-xl border bg-white p-4">
           <h2 className="font-semibold">Pendências de sincronização ({pending.length})</h2>
-          <p className="mt-1 text-sm text-slate-600">Vendas feitas sem internet que não puderam ser concluídas sozinhas: o preço mudou, faltou estoque, o caixa estava fechado, a venda saiu da janela de {OFFLINE_MAX_HOURS} horas ou a forma de pagamento não vale sem internet.</p>
+          <p className="mt-1 text-sm text-slate-600">Vendas feitas sem internet que não puderam ser concluídas sozinhas: o preço mudou, faltou estoque, o caixa estava fechado, a venda saiu da janela de {OFFLINE_MAX_HOURS} horas, a forma de pagamento não vale sem internet ou a filial passou a emitir NFC-e (aí só o gerente decide).</p>
           <ul className="mt-3 divide-y">
             {pending.map((r) => (
               <li key={r.id} className="space-y-2 py-3">
@@ -109,7 +109,7 @@ export default async function Page() {
                   {r.serverTotal != null && r.serverTotal !== r.expectedTotal && <span>Regra atual: <strong>{formatMoney(r.serverTotal)}</strong></span>}
                   <span className="text-slate-600">{r.message}</span>
                 </div>
-                <PendingActions id={r.id} canAccept={!OFFLINE_HARD_BLOCKS.has(String(r.problem ?? ""))} />
+                <PendingActions id={r.id} canAccept={!OFFLINE_HARD_BLOCKS.has(String(r.problem ?? ""))} nfceBranch={r.problem === NFCE_BRANCH} />
               </li>
             ))}
             {!pending.length && <li className="py-2 text-sm text-slate-500">Nenhuma pendência.</li>}
