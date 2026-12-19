@@ -896,3 +896,14 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - **Regras:** `docs/regras-assumidas.md` §80 (inclui até quando a versão 2 é aceita).
 - **Testes:** `tests/etapa9-qr-v3.test.ts` (8).
 - **Catálogo:** só a nota do 04.02; continuam 73 unidades e 63 vendáveis; 04.02 continua EXT.
+
+## Etapa 9 — catálogo e textos: item 2.5, nota do 04.07 e frase do 38.01 (19/12/2026, catálogo 2.8.20-proposta)
+
+- **Internet reserva:** regra escrita na ajuda, no aviso "Indisponível nesta filial" (PDV › Sem internet), na aba
+  onde a loja habilita a NFC-e e nas notas do 07.18 e do 04.02.
+- **Item novo 07.30 — Programa de caixa** (PLAN, sem unidade). Notas do 23.17 e do 07.29: o mesmo programa vai
+  servir aos três. O programa não foi começado.
+- **04.07:** nota com a decisão do titular (aprovada junto com o A1, com a ressalva). Continua EXT até o A1 passar.
+- **38.01:** nota limpa. Linha de teste antigo ajustada com autorização do titular: `tests/etapa7-grupo3.test.ts:229`.
+- **Regras:** `docs/regras-assumidas.md` §81. **Testes:** `tests/etapa9-catalogo-textos.test.ts`.
+- **Catálogo:** nenhuma situação mudou; continuam 73 unidades e 63 vendáveis.

@@ -216,6 +216,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                 </div>
               ))}
             </div>
+            <Notice tone="info">
+              Loja com NFC-e precisa de internet reserva (chip ou roteador 4G): com a NFC-e habilitada, o caixa não vende sem internet. Ao habilitar a NFC-e, o preparo dos caixas para vender sem internet deixa de valer.
+            </Notice>
             <FormGrid cols={3}>
               <Field label="Padrão da NFS-e"><Select name="nfseStandard" defaultValue={cfg.nfseStandard ?? "municipal"} options={[{ value: "municipal", label: "Municipal (via provedor — /v2/nfse)" }, { value: "nacional", label: "Nacional (DPS — /v2/nfsen)" }]} /></Field>
               <Field label="Indicador de presença padrão"><Select name="defaultPresence" defaultValue={cfg.defaultPresence ?? "1"} options={Object.entries(PRESENCE_LABEL).map(([value, label]) => ({ value, label }))} /></Field>

@@ -54,7 +54,7 @@ export default async function Page() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold">Nesta filial ({s.branch.name})</h2>
-              <p className="text-sm text-slate-600">{settings.enabled ? "Venda sem internet ligada." : "Venda sem internet desligada (padrão)."} {realNfce && "Esta filial emite NFC-e de verdade: a venda sem internet fica bloqueada até a contingência off-line da NFC-e no caixa."}</p>
+              <p className="text-sm text-slate-600">{settings.enabled ? "Venda sem internet ligada." : "Venda sem internet desligada (padrão)."} {realNfce && "Esta filial emite NFC-e de verdade: o caixa não vende sem internet. A saída é a internet reserva (chip ou roteador 4G)."}</p>
             </div>
             <OfflineSwitch branchId={branchId} enabled={settings.enabled} />
           </div>

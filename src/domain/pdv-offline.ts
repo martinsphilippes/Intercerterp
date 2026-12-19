@@ -131,7 +131,7 @@ export async function realNfceBranch(store: Ctx["store"], companyId: string, bra
 /** Motivo para a filial não poder vender sem internet (null = pode). */
 export async function offlineBlockReason(store: Ctx["store"], companyId: string, branchId: string): Promise<string | null> {
   if (!(await pdvOfflineSettings(store, companyId, branchId)).enabled) return "A venda sem internet não está ligada nesta filial. O gerente liga em PDV → Sem internet.";
-  if (await realNfceBranch(store, companyId, branchId)) return "Esta filial emite NFC-e de verdade: a venda sem internet só será liberada com a contingência off-line da NFC-e no caixa (próxima etapa). Se a loja não emite NFC-e, desmarque “Habilitar NFC-e” em Fiscal › Configurações fiscais › aba “NF-e, NFC-e e NFS-e”.";
+  if (await realNfceBranch(store, companyId, branchId)) return "Esta filial emite NFC-e de verdade: o caixa não vende sem internet. A saída é a internet reserva: toda loja com NFC-e precisa de um chip ou roteador 4G para o caixa continuar vendendo e emitindo a nota quando a internet principal cair. Se a loja não emite NFC-e, desmarque “Habilitar NFC-e” em Fiscal › Configurações fiscais › aba “NF-e, NFC-e e NFS-e”.";
   return null;
 }
 

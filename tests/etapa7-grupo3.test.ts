@@ -226,7 +226,7 @@ describe("integração", () => {
   it("catálogo 2.8.5: os 7 itens viram OP; nenhuma unidade muda", () => {
     expect(String(catalog.catalogVersion).split("-")[0].split(".").map(Number).reduce((a: number, n: number) => a * 1000 + n, 0)).toBeGreaterThanOrEqual(2008005);
     for (const c of ["01.17", "01.18", "06.22", "24.22", "01.10", "19.15", "38.01"]) expect(node(c).devStatus).toBe("OP");
-    expect(node("38.01").notes).toMatch(/WhatsApp autom.tico EXT/);
+    expect(node("38.01").notes).toMatch(/e-mail \(com consentimento\) e aviso na tela/);
     expect(catalog.items.filter((n: any) => n.commercialUnit).length).toBe(73);
   });
 });
