@@ -57,6 +57,9 @@ export const OFFLINE_PIX_NO_RECEIPT = "Pix a conferir";
 
 export class PdvOfflineError extends BusinessError {}
 
+/** Pendência: venda feita sem internet em filial que emite NFC-e (só o gerente decide). */
+export const NFCE_BRANCH = "nfce_branch";
+
 // ───────────────────────────── Configuração por filial
 
 export async function pdvOfflineSettings(store: Ctx["store"], companyId: string, branchId: string | null): Promise<PdvOfflineSettings> {
@@ -121,14 +124,54 @@ export function isOfflinePixMethod(m: Doc): boolean {
 /** Filial com NFC-e real (não simulada): sem internet só na fase 3 (contingência off-line da NFC-e). */
 export async function realNfceBranch(store: Ctx["store"], companyId: string, branchId: string): Promise<boolean> {
   const cfg = await getFiscalConfig(store, companyId, branchId);
-  return Boolean(cfg && cfg.nfceEnabled && cfg.provider !== "simulated");
+  // a mesma regra da emissão (createDocument): a NFC-e só deixa de sair quando está explicitamente desmarcada
+  return Boolean(cfg && cfg.nfceEnabled !== false && cfg.provider !== "simulated");
 }
 
 /** Motivo para a filial não poder vender sem internet (null = pode). */
 export async function offlineBlockReason(store: Ctx["store"], companyId: string, branchId: string): Promise<string | null> {
   if (!(await pdvOfflineSettings(store, companyId, branchId)).enabled) return "A venda sem internet não está ligada nesta filial. O gerente liga em PDV → Sem internet.";
-  if (await realNfceBranch(store, companyId, branchId)) return "Esta filial emite NFC-e de verdade: a venda sem internet só será liberada com a contingência off-line da NFC-e no caixa (próxima etapa).";
+  if (await realNfceBranch(store, companyId, branchId)) return "Esta filial emite NFC-e de verdade: a venda sem internet só será liberada com a contingência off-line da NFC-e no caixa (próxima etapa). Se a loja não emite NFC-e, desmarque “Habilitar NFC-e” em Fiscal › Configurações fiscais › aba “NF-e, NFC-e e NFS-e”.";
   return null;
+}
+
+/** Motivo gravado no preparo do caixa revogado porque a filial passou a emitir NFC-e. */
+export const REVOKED_NFCE = "nfce_enabled";
+
+/** Aviso ao operador quando o preparo do caixa foi revogado. */
+export const REVOKED_NFCE_MESSAGE = "O preparo deste caixa foi cancelado: esta filial passou a emitir NFC-e, e venda com NFC-e precisa de internet. Venda pelo PDV on-line. Se a internet cair, use a internet reserva da loja (chip ou roteador 4G).";
+
+/**
+ * Revoga o preparo (pacote) dos caixas das filiais que emitem NFC-e de verdade. Chamada depois de gravar a configuração
+ * fiscal: ao habilitar a NFC-e, o caixa preparado antes deixa de valer (senão seria venda sem nota por até 24 horas).
+ * `branchId` nulo = configuração da empresa (vale para toda filial sem configuração própria).
+ */
+export async function revokeOfflinePackagesForNfce(ctx: Ctx, branchId: string | null): Promise<number> {
+  const now = nowIso();
+  const live = (await listAll(ctx.store, "pdv_offline_packages", { filters: [["eq", "companyId", ctx.companyId]] }))
+    .filter((p) => !p.revokedAt && String(p.expiresAt) > now && p.branchId && (!branchId || p.branchId === branchId));
+  if (!live.length) return 0;
+  let total = 0;
+  for (const b of new Set(live.map((p) => String(p.branchId)))) {
+    if (!(await realNfceBranch(ctx.store, ctx.companyId, b))) continue;
+    const mine = live.filter((p) => p.branchId === b);
+    for (const p of mine) await ctx.store.update("pdv_offline_packages", p.id, { revokedAt: now, revokedReason: REVOKED_NFCE });
+    total += mine.length;
+    await audit(ctx, { module: "pdv", action: "pdv_offline.revoke", entityType: "branch", entityId: b, branchId: b, summary: `Preparo de ${mine.length} caixa(s) para vender sem internet revogado: a filial passou a emitir NFC-e`, after: { packageIds: mine.map((p) => p.id), reason: REVOKED_NFCE } });
+  }
+  return total;
+}
+
+/** Situação do preparo guardado no aparelho, para o PDV sem internet conferir a cada contato com o servidor. */
+export async function offlinePackageStatus(ctx: Ctx, terminalId: string, packageId: string): Promise<{ status: "valid" | "revoked" | "expired" | "unknown"; message: string | null }> {
+  requirePerm(ctx, "pdv", "create");
+  requireAction(ctx, "pdv.offline");
+  const pkg = packageId ? await ctx.store.get("pdv_offline_packages", packageId) : null;
+  if (!pkg || pkg.companyId !== ctx.companyId || pkg.terminalId !== terminalId) return { status: "unknown", message: null };
+  // a revogação gravada e a regra viva (filial com NFC-e) dão o mesmo resultado: o aparelho descarta o preparo
+  if (pkg.revokedAt || (pkg.branchId && (await realNfceBranch(ctx.store, ctx.companyId, pkg.branchId)))) return { status: "revoked", message: REVOKED_NFCE_MESSAGE };
+  if (String(pkg.expiresAt) <= nowIso()) return { status: "expired", message: null };
+  return { status: "valid", message: null };
 }
 
 /** Meio de pagamento aceito sem internet. */
@@ -148,7 +191,8 @@ export async function buildOfflinePackage(ctx: Ctx, terminalId: string): Promise
   assert(terminal.companyId === ctx.companyId && terminal.branchId === branchId, "Terminal de outra filial.");
   assert(terminal.active !== false, "Terminal inativo.");
   const block = await offlineBlockReason(ctx.store, ctx.companyId, branchId);
-  if (block) throw new PdvOfflineError(block, "offline_blocked");
+  // código próprio quando o motivo é a NFC-e: o aparelho descarta o preparo que tiver guardado
+  if (block) throw new PdvOfflineError(block, (await pdvOfflineSettings(ctx.store, ctx.companyId, branchId)).enabled && (await realNfceBranch(ctx.store, ctx.companyId, branchId)) ? "offline_blocked_nfce" : "offline_blocked");
   const session = await currentSession(ctx, terminalId);
   if (!session) throw new PdvOfflineError("Abra o caixa deste terminal antes de preparar a venda sem internet.", "cash_closed");
   if (session.operatorId !== ctx.user.id) throw new PdvOfflineError("O caixa deste terminal foi aberto por outro operador: prepare a venda sem internet no terminal do seu caixa.", "cash_operator_mismatch");
@@ -276,7 +320,15 @@ function saleInput(sale: OfflineSale, extra: Partial<FinalizeSaleInput> = {}, pi
 }
 
 /** Problema que impede concluir já (vira pendência) — null quando a venda pode ser concluída. */
-async function precheck(ctx: Ctx, sale: OfflineSale, pkg: Doc | null): Promise<{ code: string; message: string; serverTotal?: number } | null> {
+async function precheck(ctx: Ctx, sale: OfflineSale, pkg: Doc | null, opts: { nfceAck?: boolean } = {}): Promise<{ code: string; message: string; serverTotal?: number } | null> {
+  // filial que emite NFC-e: a venda feita sem internet (sem nota na hora) nunca entra calada — só com a decisão do gerente
+  if (!opts.nfceAck) {
+    const afterRevoke = Boolean(pkg && pkg.revokedReason === REVOKED_NFCE && pkg.revokedAt && Date.parse(sale.occurredAt) >= Date.parse(pkg.revokedAt));
+    const branchId = pkg?.branchId ?? ctx.branchId ?? null;
+    if (afterRevoke || (branchId && (await realNfceBranch(ctx.store, ctx.companyId, branchId)))) {
+      return { code: NFCE_BRANCH, message: `Esta filial emite NFC-e, e esta venda foi feita sem internet em ${sale.occurredAt.slice(0, 16).replace("T", " ")} UTC, sem nota na hora. Ela não entrou sozinha. Confira com o contador e escolha: “Concluir e emitir a NFC-e agora” (a nota sai com a data e a hora de agora, não as da venda) ou “Descartar”.` };
+    }
+  }
   if (!pkg) return { code: "package_unknown", message: "Pacote do caixa não encontrado." };
   const t = Date.parse(sale.occurredAt);
   if (t < Date.parse(pkg.issuedAt) - 60_000 || t > Date.parse(pkg.expiresAt) || t > Date.now() + 5 * 60_000) {
@@ -305,8 +357,11 @@ async function precheck(ctx: Ctx, sale: OfflineSale, pkg: Doc | null): Promise<{
   return null;
 }
 
+/** Decisões que o gerente pode tomar sobre uma pendência (lista fechada). */
+export const RESOLVE_ACTIONS = ["retry", "accept_charged", "discard", "conclude_nfce"] as const;
+
 /** Pendências que "Aceitar o valor cobrado" não resolve: a regra barrada não é de preço. */
-export const OFFLINE_HARD_BLOCKS: ReadonlySet<string> = new Set(["method_blocked", "pix_over_limit", "pix_feature_off"]);
+export const OFFLINE_HARD_BLOCKS: ReadonlySet<string> = new Set(["method_blocked", "pix_over_limit", "pix_feature_off", NFCE_BRANCH]);
 
 /** Conclui (ou registra como pendência) uma venda feita sem internet. Idempotente pela chave da venda. */
 export async function syncOfflineSale(ctx: Ctx, raw: unknown): Promise<SyncResult> {
@@ -316,6 +371,8 @@ export async function syncOfflineSale(ctx: Ctx, raw: unknown): Promise<SyncResul
   const id = recordId(ctx.companyId, sale.idemKey);
   const existing = await ctx.store.get("pdv_offline_sales", id);
   if (existing) return toResult(existing);
+  // sem filial a pendência ficaria invisível para o gerente: a venda fica no aparelho até o envio na filial certa
+  if (!ctx.branchId) throw new PdvOfflineError("Escolha a filial do caixa no ERP (não o consolidado) para enviar as vendas feitas sem internet.", "branch_required");
   const pkg = sale.packageId ? await ctx.store.get("pdv_offline_packages", sale.packageId) : null;
   if (pkg && (pkg.companyId !== ctx.companyId || pkg.terminalId !== sale.terminalId || pkg.branchId !== ctx.branchId)) {
     throw new PdvOfflineError("Venda de outro caixa ou de outra filial: sincronize no aparelho e na filial em que ela foi feita.", "offline_other_terminal");
@@ -368,7 +425,7 @@ async function conclude(ctx: Ctx, id: string, sale: OfflineSale, pkg: Doc | null
   const current = await ctx.store.get("pdv_offline_sales", id);
   if (current) {
     // nova tentativa de uma pendência (resolução do gerente)
-    const patch: Record<string, unknown> = { ...data, operatorId: current.operatorId, createdBy: current.createdBy, attempts: (current.attempts ?? 1) + 1 };
+    const patch: Record<string, unknown> = { ...data, branchId: current.branchId ?? data.branchId, operatorId: current.operatorId, createdBy: current.createdBy, attempts: (current.attempts ?? 1) + 1 };
     if (resolution) Object.assign(patch, { resolvedBy: resolution.by.user.id, resolvedAt: at, resolution: resolution.action, reason: resolution.reason });
     doc = await ctx.store.update("pdv_offline_sales", id, patch);
   } else {
@@ -382,7 +439,7 @@ async function conclude(ctx: Ctx, id: string, sale: OfflineSale, pkg: Doc | null
   if (saleDoc) {
     await audit(resolution?.by ?? ctx, {
       module: "pdv", action: resolution ? "pdv_offline.resolve" : "pdv_offline.sync", entityType: "sale", entityId: saleDoc.id,
-      summary: `Venda nº ${saleDoc.number} feita sem internet e sincronizada — ${formatMoney(saleDoc.total ?? serverTotal ?? 0)}${resolution ? ` (${resolution.action === "accept_charged" ? "valor cobrado aceito pelo gerente" : "nova tentativa do gerente"})` : ""}`,
+      summary: `Venda nº ${saleDoc.number} feita sem internet e sincronizada — ${formatMoney(saleDoc.total ?? serverTotal ?? 0)}${resolution ? ` (${resolution.action === "accept_charged" ? "valor cobrado aceito pelo gerente" : resolution.action === "conclude_nfce" ? "filial com NFC-e: concluída por decisão do gerente" : "nova tentativa do gerente"})` : ""}`,
       after: { idemKey: sale.idemKey, occurredAt: sale.occurredAt, expectedTotal: sale.expectedTotal, serverTotal, reason: resolution?.reason ?? null },
     });
   } else {
@@ -426,12 +483,15 @@ export async function listOfflineSales(ctx: Ctx, opts: { status?: "pending" | "s
  * `accept_charged` (conclui com o valor que o caixa cobrou: a diferença entra como desconto ou acréscimo no total, com a
  * autorização do gerente) ou `discard` (não registra a venda; motivo obrigatório — o dinheiro recebido é tratado à parte).
  */
-export async function resolveOfflineSale(ctx: Ctx, id: string, input: { action: "retry" | "accept_charged" | "discard"; reason?: string | null }): Promise<SyncResult> {
+export async function resolveOfflineSale(ctx: Ctx, id: string, input: { action: "retry" | "accept_charged" | "discard" | "conclude_nfce"; reason?: string | null }): Promise<SyncResult> {
   requireAction(ctx, "pdv.offline_manage");
   requirePerm(ctx, "pdv", "create");
+  // a ação vem do navegador: só as da lista valem (valor desconhecido não pode cair numa conclusão sem conferência)
+  assert((RESOLVE_ACTIONS as readonly string[]).includes(input.action), "Ação inválida para a pendência.");
   const rec = await ctx.store.getOrThrow("pdv_offline_sales", id);
   assert(rec.companyId === ctx.companyId, "Registro de outra empresa.");
-  assert(!ctx.branchId || rec.branchId === ctx.branchId, "Pendência de outra filial: troque a unidade no topo da tela.");
+  // sempre na filial da pendência (no consolidado a venda não conclui e a pendência não pode mudar de filial)
+  assert(ctx.branchId && (!rec.branchId || rec.branchId === ctx.branchId), "Pendência de outra filial: escolha a filial dela no topo da tela.");
   if (rec.status !== "pending") return toResult(rec);
   const reason = (input.reason ?? "").trim().slice(0, 300) || null;
   const sale = rec.payload as OfflineSale;
@@ -445,6 +505,18 @@ export async function resolveOfflineSale(ctx: Ctx, id: string, input: { action: 
     return toResult(doc);
   }
   const pkg = rec.packageId ? await ctx.store.get("pdv_offline_packages", rec.packageId) : null;
+  // filial com NFC-e: a decisão do gerente fica gravada na pendência (quem, quando e por quê) e vale para as próximas tentativas
+  let nfceAck = Boolean(rec.nfceAckAt);
+  if (input.action === "conclude_nfce") {
+    assert(reason, "Informe o motivo para concluir a venda feita sem internet nesta filial com NFC-e.");
+    assert(nfceAck || rec.problem === NFCE_BRANCH, "Esta pendência não é de filial com NFC-e: use “Tentar de novo”, “Aceitar valor cobrado” ou “Descartar”.");
+    if (!nfceAck) {
+      await ctx.store.update("pdv_offline_sales", id, { nfceAckBy: ctx.user.id, nfceAckAt: nowIso() });
+      await audit(ctx, { module: "pdv", action: "pdv_offline.nfce_ack", entityType: "pdv_offline_sale", entityId: id, summary: `Gerente decidiu concluir venda feita sem internet em filial com NFC-e (${formatMoney(sale.expectedTotal)}): ${reason}`, after: { idemKey: sale.idemKey, occurredAt: sale.occurredAt, reason } });
+      nfceAck = true;
+    }
+    return conclude(ctx, id, sale, pkg, await precheck(ctx, sale, pkg, { nfceAck }), null, { by: ctx, action: input.action, reason });
+  }
   let extra: Partial<FinalizeSaleInput> | null = null;
   if (input.action === "accept_charged") {
     assert(reason, "Informe o motivo para aceitar o valor cobrado.");
@@ -454,9 +526,9 @@ export async function resolveOfflineSale(ctx: Ctx, id: string, input: { action: 
     extra.notes = `${saleInput(sale).notes} Valor cobrado sem internet aceito por ${ctx.user.name}: ${reason}`;
   }
   // a janela de 24 h e o meio de pagamento continuam valendo também na nova tentativa
-  const problem = input.action === "retry" ? await precheck(ctx, sale, pkg) : null;
+  const problem = input.action === "retry" ? await precheck(ctx, sale, pkg, { nfceAck }) : null;
   if (input.action === "accept_charged") {
-    const p = await precheck(ctx, sale, pkg);
+    const p = await precheck(ctx, sale, pkg, { nfceAck });
     if (p && OFFLINE_HARD_BLOCKS.has(p.code)) return conclude(ctx, id, sale, pkg, p, null, { by: ctx, action: input.action, reason });
   }
   return conclude(ctx, id, sale, pkg, problem, extra, { by: ctx, action: input.action, reason });

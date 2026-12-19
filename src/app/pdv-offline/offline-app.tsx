@@ -36,6 +36,10 @@ export function OfflineApp() {
   /** instante fixado ao abrir o recebimento: o valor pago e o horário da venda usam o mesmo relógio */
   const [payAt, setPayAt] = useState<Date | null>(null);
   const [lastSync, setLastSync] = useState<string | null>(null);
+  /** preparo revogado pelo servidor (a filial passou a emitir NFC-e): o aparelho descartou o pacote e não baixa outro sozinho */
+  const [revoked, setRevoked] = useState<string | null>(null);
+  /** só depois de ler o que está guardado no aparelho (pacote e aviso de revogação) é que se decide baixar outro pacote */
+  const [ready, setReady] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const codeRef = useRef<HTMLInputElement>(null);
   const syncing = useRef(false);
@@ -55,8 +59,10 @@ export function OfflineApp() {
       setTerminalId(t);
       if (t) {
         setPkg((await idb.getPackage(t)) ?? null);
+        setRevoked((await idb.getMeta<string>(`revoked:${t}`)) ?? null);
         await reloadQueue(t);
       }
+      setReady(true);
     })().catch(() => setNotice({ tone: "error", text: "Este navegador não permite guardar dados no aparelho (modo anônimo?). Use o navegador normal." }));
     setOnline(navigator.onLine);
     const on = () => setOnline(true);
@@ -74,14 +80,46 @@ export function OfflineApp() {
       const r = await fetch(`/api/pdv-offline/pacote?terminal=${encodeURIComponent(terminalId)}`, { credentials: "same-origin", cache: "no-store" });
       const body = await r.json().catch(() => ({}));
       if (r.status === 401) throw new Error("Entre no ERP (com internet) para baixar o pacote.");
+      // a filial não pode mais vender sem internet (ex.: passou a emitir NFC-e): o pacote guardado também deixa de valer
+      if (body.code === "offline_blocked_nfce" && (await idb.getPackage(terminalId))) {
+        const text = "O preparo deste caixa foi cancelado: esta filial passou a emitir NFC-e, e venda com NFC-e precisa de internet. Venda pelo PDV on-line. Se a internet cair, use a internet reserva da loja (chip ou roteador 4G).";
+        await idb.setMeta(`revoked:${terminalId}`, text);
+        await idb.deletePackage(terminalId);
+        setRevoked(text); setPkg(null); setLines([]); setPayAt(null);
+        return;
+      }
       if (!r.ok) throw new Error(body.error ?? "Não foi possível baixar o pacote.");
       await idb.putPackage(body as OfflinePackage);
+      await idb.setMeta(`revoked:${terminalId}`, null);
+      setRevoked(null);
       setPkg(body as OfflinePackage);
       setNotice({ tone: "ok", text: `Pacote atualizado: ${(body as OfflinePackage).items.length} itens, vale até ${dateTime((body as OfflinePackage).expiresAt)}.` });
     } catch (e) {
       setNotice({ tone: "error", text: e instanceof Error ? e.message : "Falha ao baixar o pacote." });
     } finally {
       setBusy(null);
+    }
+  }, [terminalId]);
+
+  /** A cada contato com o servidor: se o preparo foi revogado, o aparelho descarta o pacote e avisa o operador. */
+  const checkPackage = useCallback(async () => {
+    if (!terminalId || !navigator.onLine) return;
+    const cur = await idb.getPackage(terminalId);
+    if (!cur) return;
+    try {
+      const r = await fetch(`/api/pdv-offline/situacao?terminal=${encodeURIComponent(terminalId)}&pacote=${encodeURIComponent(cur.id)}`, { credentials: "same-origin", cache: "no-store" });
+      if (!r.ok) return;
+      const body = (await r.json().catch(() => ({}))) as { status?: string; message?: string | null };
+      if (body.status !== "revoked") return;
+      const text = body.message ?? "O preparo deste caixa foi cancelado pelo servidor. Venda pelo PDV on-line.";
+      await idb.setMeta(`revoked:${terminalId}`, text);
+      await idb.deletePackage(terminalId);
+      setRevoked(text);
+      setPkg(null);
+      setLines([]);
+      setPayAt(null);
+    } catch {
+      // sem rede: confere no próximo contato
     }
   }, [terminalId]);
 
@@ -120,14 +158,15 @@ export function OfflineApp() {
 
   useEffect(() => {
     if (!terminalId) return;
-    void sync();
-    const t = setInterval(() => void sync(), SYNC_EVERY_MS);
+    const cycle = () => { void checkPackage(); void sync(); };
+    cycle();
+    const t = setInterval(cycle, SYNC_EVERY_MS);
     return () => clearInterval(t);
-  }, [terminalId, online, sync]);
+  }, [terminalId, online, sync, checkPackage]);
 
   useEffect(() => {
-    if (online && terminalId && !pkg) void download();
-  }, [online, terminalId, pkg, download]);
+    if (ready && online && terminalId && !pkg && !revoked) void download();
+  }, [ready, online, terminalId, pkg, revoked, download]);
 
   // guarda esta página e os arquivos dela no cache do navegador (mesmos nomes do service worker), para abrir sem internet
   useEffect(() => {
@@ -174,6 +213,7 @@ export function OfflineApp() {
     setPayAt(null);
     await reloadQueue(terminalId);
     setNotice({ tone: "ok", text: `Venda guardada no aparelho (${formatMoney(fresh.total)}). Ela será enviada sozinha quando a internet voltar.` });
+    void checkPackage();
     void sync();
     codeRef.current?.focus();
   };
@@ -225,7 +265,14 @@ export function OfflineApp() {
       )}
       {lastSync && <p className="mt-1 text-xs text-white/70">Último envio: {dateTime(lastSync)}</p>}
 
-      {!pkg ? (
+      {!pkg && revoked ? (
+        <div role="alert" className="mt-6 rounded-2xl border-2 border-amber-400 bg-amber-50 p-6 text-amber-950">
+          <h2 className="text-lg font-semibold">Este caixa não pode mais vender sem internet</h2>
+          <p className="mt-2 text-sm">{revoked}</p>
+          {queue.length > 0 && <p className="mt-2 text-sm">As {queue.length} venda(s) guardadas neste aparelho não se perdem: elas são enviadas ao gerente, que decide o que fazer com cada uma.</p>}
+          <a href="/pdv" className="mt-4 inline-block rounded-lg bg-[#0f2147] px-4 py-2 text-sm font-medium text-white">Abrir o PDV on-line</a>
+        </div>
+      ) : !pkg ? (
         <p className="mt-6 rounded-2xl bg-white p-6 text-slate-800">{online ? "Baixando o pacote…" : "Sem pacote e sem internet: este aparelho não pode vender agora. Conecte e baixe o pacote."}</p>
       ) : state !== "valid" ? (
         <p className="mt-6 rounded-2xl bg-white p-6 text-slate-800">O pacote passou das 24 horas e não pode mais ser usado para vender. {online ? "Clique em Atualizar pacote." : "Conecte à internet para baixar um novo."}</p>

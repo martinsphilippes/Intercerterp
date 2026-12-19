@@ -47,7 +47,7 @@ Regras protegidas (detalhe em `RELATORIO-8` e `docs/regras-assumidas.md`): preci
 | # | Risco | P | I | Proteção |
 |---|---|---|---|---|
 | F1 | Ampliar `tax_groups`/`taxFor` (ST, UF, NCM, IBS/CBS, DIFAL) alterar o imposto de produtos já configurados | M | A | **Teste de igualdade** de payload/totais para todo o catálogo de teste antes/depois; resolução nova só quando não houver grupo no produto ou houver regra explícita da operação; flag por empresa; validação da contabilidade registrada no PR |
-| F2 | Regras assumidas tratadas como validadas | A | A | Manter o rótulo "regra assumida — validar com a contabilidade" (`src/domain/fiscal/service.ts:226`); checklist de validação contábil por fase (2 e 7) |
+| F2 | Regras assumidas tratadas como validadas | A | A | Manter o rótulo "regra assumida — validar com a contabilidade" (`src/domain/fiscal/service.ts:228`); checklist de validação contábil por fase (2 e 7) |
 | F3 | Documentos de terceiros (escrituração) entrarem no faturamento fiscal, no livro de saídas, no pacote ou na fila de transmissão | M | A | Filtro padrão `issuer != third_party` em `src/domain/fiscal/reports.ts`, `export.ts`, `service.ts` (jobs), listas `/fiscal/*`; mapa de consultas feito na Fase 0; teste "faturamento inalterado" |
 | F4 | Composição do custo de compra mudar custo médio e CMV históricos | M | A | Opção explícita com padrão = cálculo atual; não recalcular movimentos passados |
 | F5 | Promoções/kits/balança alterarem arredondamento da linha | M | M | Promoção como desconto de item explícito; quantidade derivada da etiqueta sem alterar o total impresso; testes de centavos |

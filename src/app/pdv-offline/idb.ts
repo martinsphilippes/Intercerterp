@@ -37,6 +37,7 @@ async function run<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObject
 export const idb = {
   getPackage: (terminalId: string) => run<OfflinePackage>("packages", "readonly", (s) => s.get(terminalId)),
   putPackage: (p: OfflinePackage) => run("packages", "readwrite", (s) => { s.put(p); }),
+  deletePackage: (terminalId: string) => run("packages", "readwrite", (s) => { s.delete(terminalId); }),
   listSales: async (terminalId: string) => ((await run<QueuedSale[]>("sales", "readonly", (s) => s.index("terminalId").getAll(terminalId))) ?? []).sort((a, b) => a.occurredAt.localeCompare(b.occurredAt)),
   putSale: (sale: QueuedSale) => run("sales", "readwrite", (s) => { s.put(sale); }),
   deleteSale: (idemKey: string) => run("sales", "readwrite", (s) => { s.delete(idemKey); }),

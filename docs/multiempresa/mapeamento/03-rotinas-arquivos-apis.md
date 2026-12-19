@@ -166,7 +166,7 @@ Quase todas as rotinas notificam com `notify(store, …)` e o Store sem escopo. 
 | Tipo | Executor | Empresa |
 |---|---|---|
 | `sale.effects`, `sale.cancel.effects`, `return.effects` | `src/domain/sales.ts:857, 1214, 1634` | Gravadas na transação da venda com `ctx.companyId` (`sales.ts:99-104, 690`) |
-| `fiscal.transmit`, `fiscal.query`, `fiscal.cancel`, `fiscal.email` | `src/domain/fiscal/service.ts:2130, 2166, 2174, 2191` | Documento lido pelo Store com escopo. De outra empresa: `skipped`. |
+| `fiscal.transmit`, `fiscal.query`, `fiscal.cancel`, `fiscal.email` | `src/domain/fiscal/service.ts:2132, 2166, 2174, 2191` | Documento lido pelo Store com escopo. De outra empresa: `skipped`. |
 | `finance.account.rebuild` | `src/domain/jobs/finance.ts:7` | `ctx.store` com escopo |
 | `admin.backup.scheduled`, `admin.restore.run` | `src/domain/jobs/admin.ts:7, 10` | `ctx` da tarefa (§6) |
 
@@ -332,7 +332,7 @@ Não há envio de e-mail, push ou WhatsApp a partir de `notify`. O WhatsApp é s
 | Convite (`src/domain/users.ts:238`) | `ctx.companyId` |
 | Resposta de chamado (`src/domain/support.ts:219`) | A do chamado. Se o chamado for `"public"`, a do atendente. |
 | Comprovante de venda (`src/domain/sales.ts:1772`) | `ctx.companyId` |
-| Documento fiscal (`src/domain/fiscal/service.ts:1976`) | `ctx.companyId` |
+| Documento fiscal (`src/domain/fiscal/service.ts:1978`) | `ctx.companyId` |
 | Pacote contábil (`src/domain/fiscal/export.ts:360`) | `ctx.companyId` |
 | Aviso de cobrança (`src/domain/finance.ts:1694`) | `ctx.companyId` |
 | Cobrança de certificado (`src/domain/accounting/certificates.ts:471`) | `ctx.companyId` |

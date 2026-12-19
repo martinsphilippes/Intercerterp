@@ -1799,3 +1799,38 @@ começam desligadas.
   NFC-e, mas só foi provado contra uma SEFAZ de teste. Para a primeira loja de cada UF ainda não testada: “Testar
   conexão” e uma nota autorizada em homologação (NF-e e, se a loja usa, NFC-e) antes de liberar a produção daquela
   loja.
+
+## 77. Caixa preparado × NFC-e [Decisão do titular, 19/12/2026]
+
+- **O problema.** O preparo do caixa para vender sem internet vale 24 horas. Se a filial habilitasse a NFC-e nesse
+  intervalo, o caixa preparado antes seguia vendendo sem internet — venda sem nota no dia em que a loja liga a NFC-e.
+  E a venda que chegava depois entrava calada: o servidor concluía como venda normal e emitia a NFC-e com a data e a
+  hora do envio (horas depois da venda), sem avisar ninguém.
+- **Revogação.** Ao gravar a configuração fiscal (`saveFiscalConfig`), se a filial passa a emitir NFC-e de verdade
+  (NFC-e habilitada e provedor que não é o simulado), todo preparo ainda válido dos caixas dela é revogado
+  (`pdv_offline_packages.revokedAt` e `revokedReason = "nfce_enabled"`), com auditoria `pdv_offline.revoke`.
+  Configuração da empresa vale para as filiais sem configuração própria. Mudança que não liga a NFC-e de verdade não
+  revoga nada.
+- **No aparelho.** O PDV sem internet pergunta a situação do preparo a cada contato com o servidor
+  (`GET /api/pdv-offline/situacao`, a cada ciclo de envio e ao abrir). Revogado: apaga o preparo do aparelho, não
+  baixa outro sozinho e mostra o aviso “Este caixa não pode mais vender sem internet”, com o caminho (PDV on-line;
+  internet reserva). As vendas já guardadas não se perdem: seguem para o servidor. Enquanto o aparelho estiver sem
+  internet ele não tem como saber — por isso vale a regra seguinte.
+- **Venda que chega de filial com NFC-e.** Nunca entra calada. Vira pendência `nfce_branch`, com o motivo, na tela
+  PDV › Venda sem internet (e na contagem de pendências). Vale também para a venda feita depois da revogação, mesmo
+  que a filial tenha desligado a NFC-e. “Tentar de novo” e “Aceitar valor cobrado” não resolvem. O gerente decide:
+  **“Concluir e emitir a NFC-e agora”** (motivo obrigatório; a nota sai com a data e a hora da emissão, não as da
+  venda — decisão a tomar com o contador) ou **“Descartar”**. A decisão fica gravada na pendência
+  (`nfceAckBy`, `nfceAckAt`) e na auditoria (`pdv_offline.nfce_ack`).
+- **Ajustes da revisão independente.** (1) A decisão do gerente vem do navegador: só as quatro ações da lista valem;
+  valor desconhecido é recusado (antes caía numa conclusão sem conferência). (2) “Filial com NFC-e de verdade” usa a
+  mesma regra da emissão: a NFC-e só deixa de sair quando está **explicitamente desmarcada**; campo vazio (empresa
+  nova que nunca salvou a aba de documentos) conta como NFC-e ligada. (3) O gerente decide na filial da pendência; no
+  consolidado é recusado, a pendência nunca muda de filial e o envio sem filial fica no aparelho. (4) “Concluir e
+  emitir a NFC-e agora” só vale para pendência `nfce_branch`. (5) O aparelho só decide baixar outro preparo depois de
+  ler o que está guardado; confere a situação também ao guardar uma venda; e descarta o preparo quando o servidor
+  recusa o novo por NFC-e (`offline_blocked_nfce`).
+- **Limite conhecido.** O aparelho confere a situação a cada 30 segundos e a cada venda: entre um contato e outro o
+  preparo revogado ainda pode ser usado. A venda feita nesse intervalo cai na pendência do gerente.
+- **O que não muda.** Filial sem NFC-e de verdade: tudo como antes. Banco: só os campos novos
+  `pdv_offline_packages.revokedAt`/`revokedReason` e `pdv_offline_sales.nfceAckBy`/`nfceAckAt`.
