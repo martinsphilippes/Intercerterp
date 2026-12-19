@@ -177,3 +177,4 @@ pix_charges	36.04	tec.pagamentos	cobranças Pix de títulos
 pix_events	36.04	tec.pagamentos	avisos e consultas Pix aplicados (evita baixa em dobro)
 mobile_devices	37.05	plataforma.painel	celulares do app do gestor (só o hash da chave do aparelho e do PIN; inscrição dos avisos cifrada)
 pix_offline_checks	36.04	tec.pagamentos	Pix de venda feita sem internet: conferência de 24 h com o extrato (sem dado de cliente)
+dfe_nsu_state	03.03	compras.recebimento	notas recebidas direto na SEFAZ: último NSU por CNPJ e ambiente e espera da SEFAZ (1 hora / consumo indevido)

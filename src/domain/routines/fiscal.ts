@@ -63,3 +63,7 @@ registerRoutine("fiscal.stuck", async (store, companyId) => {
   }
   return { requeued: n };
 });
+
+// Notas recebidas direto na SEFAZ: busca automática diária — opcional, começa desligada (só a filial que ligar na tela
+// Compras › Recebimentos › Notas recebidas); respeita a espera de 1 hora e o bloqueio por consumo indevido.
+registerRoutine("fiscal.dfe_daily", async (store, companyId) => (await import("../fiscal/dfe-sefaz")).runDfeDaily(store, companyId));

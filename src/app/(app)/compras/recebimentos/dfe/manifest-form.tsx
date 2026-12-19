@@ -17,7 +17,7 @@ const OPTIONS = [
 export function ManifestForm({ id }: { id: string }) {
   const [kind, setKind] = useState("ciencia");
   return (
-    <ActionForm action={manifestDfeAction} className="flex flex-wrap items-center justify-end gap-2" confirm="Registrar esta manifestação na SEFAZ pelo provedor? O evento não pode ser desfeito.">
+    <ActionForm action={manifestDfeAction} className="flex flex-wrap items-center justify-end gap-2" confirm="Registrar esta manifestação na SEFAZ em nome da loja? É um evento fiscal e não pode ser desfeito.">
       {({ pending }) => (
         <>
           <input type="hidden" name="id" value={id} />

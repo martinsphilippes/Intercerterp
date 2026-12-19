@@ -77,7 +77,7 @@ const EQUIVALENT = Object.keys(ACTIONS_BY_EQUIVALENCE);
  * - Etapa 7, grupo 2: balcão e políticas comerciais (o modelo "Administrador" inclui todas as operações).
  * - Etapa 7, grupo 3: contatos, carteira, consentimentos, transportadoras, prorrogação de vencimento e régua de cobrança.
  */
-export const ACTIONS_NOT_SYNCED: string[] = ["pdv.counter", "sales.policies", "contacts.manage", "customers.wallet", "customers.consent", "carriers.manage", "finance.due_change", "finance.collection_rule", "fiscal.derived_nfe", "fiscal.shipments", "fiscal.dfe", "fiscal.dfe_manifest", "fiscal.contingency_monitor", "products.combo_fiscal", "products.tech_sheet", "products.structure", "products.cost_simulation", "products.variable_composition", "pix.configure", "pix.manual_confirm", "pix.charge", "pix.reconcile", "mobile.use", "mobile.devices"];
+export const ACTIONS_NOT_SYNCED: string[] = ["pdv.counter", "sales.policies", "contacts.manage", "customers.wallet", "customers.consent", "carriers.manage", "finance.due_change", "finance.collection_rule", "fiscal.derived_nfe", "fiscal.shipments", "fiscal.dfe", "fiscal.dfe_manifest", "fiscal.dfe_configure", "fiscal.contingency_monitor", "products.combo_fiscal", "products.tech_sheet", "products.structure", "products.cost_simulation", "products.variable_composition", "pix.configure", "pix.manual_confirm", "pix.charge", "pix.reconcile", "mobile.use", "mobile.devices"];
 /** Para perfis criados de agora em diante: a regra vale só para os que já existiam (o perfil novo nasce com ela avaliada). */
 export const EQUIVALENCE_DONE: string[] = [...EQUIVALENT];
 
