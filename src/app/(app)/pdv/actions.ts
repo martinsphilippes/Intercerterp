@@ -1,6 +1,6 @@
 "use server";
 
-import { moduleDecision } from "@/lib/server/modules";
+import { moduleDecision, crediarioPdvOn } from "@/lib/server/modules";
 import { runAction } from "@/lib/server/action";
 import { BusinessError } from "@/lib/core/errors";
 import { cancelCart, cartToSaleInput, createCart, ensureOpenCart, parkCart, removeCartItem, resumeCart, saveCart, type CartPatch } from "@/domain/carts";
@@ -136,6 +136,10 @@ export async function finalizeCartAction(cartId: string, payments: SalePaymentIn
     if (methods.some((m) => m && (m.kind === "crediario" || m.kind === "boleto"))) {
       const d = await moduleDecision(s.ctx, s.company, "financeiro.contas_receber");
       if (d.level !== "full") throw new BusinessError(`Venda a prazo (crediário/boleto) indisponível: ${d.reason}`, "module_disabled");
+    }
+    // 07.27: crediário no PDV é unidade própria (vendida à parte do 07.01)
+    if (methods.some((m) => m && m.kind === "crediario") && !(await crediarioPdvOn(s.ctx, s.company))) {
+      throw new BusinessError("Venda no crediário indisponível: a unidade “Crediário: venda e recebimento de parcelas no PDV” não está habilitada para esta empresa.", "module_disabled");
     }
     const nfce = await moduleDecision(s.ctx, s.company, "fiscal.nfce");
     const saleInput = cartToSaleInput(cart, clean);

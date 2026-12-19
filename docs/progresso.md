@@ -809,3 +809,9 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Achado ao montar a lista do teste final: o PDV sem internet só aceita dinheiro e cartão; venda sem internet com Pix
   ainda não acontece. O aviso (§71) e esta conferência ficam prontos, sem uso, até o titular decidir liberar o Pix no PDV
   sem internet (§72, “Hoje”).
+
+## Etapa 8, item 5 — crediário vendido à parte (19/12/2026, catálogo 2.8.12-proposta)
+
+- 18.25 sai do 07.01 e entra no 07.27, agora “Crediário: venda e recebimento de parcelas no PDV” (mesmo código e slug;
+  exige 07.01 e 18.02). Sem o 07.27, o crediário não aparece no PDV; parcela já vendida segue recebível no Financeiro.
+- Regras: regras-assumidas §73. Testes: `tests/etapa8-crediario.test.ts` (5).
