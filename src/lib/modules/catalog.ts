@@ -214,8 +214,8 @@ export const MODULES_CATALOG: ModuleDef[] = [
     existing: "exists",
   },
   {
-    key: "pdv.recebimento_crediario", name: "Recebimento de parcelas no PDV", family: "vendas", version: V, classification: "optional_function", availability: "available", kinds: [...RETAIL], parent: "vendas.pdv",
-    description: "Receber parcelas do crediário no caixa aberto (F9), com estorno.",
+    key: "pdv.recebimento_crediario", name: "Crediário: venda e recebimento de parcelas no PDV", family: "vendas", version: V, classification: "optional_function", availability: "available", kinds: [...RETAIL], parent: "vendas.pdv",
+    description: "Vender no crediário pelo PDV e receber parcelas no caixa aberto (F9), com estorno. Sem ele, o crediário não aparece como forma de pagamento do PDV.",
     requires: ["financeiro.contas_receber"],
     surfaces: { routes: ["/caixa/recebimentos"], features: ["recebimentoPdv"], permissions: ["pdv.receive_installments", "pdv.reverse_receipt"], embedded: ["PDV › Receber parcelas (F9)"] },
     deactivation: immediate({ obligations: ["Recebimentos já registrados continuam no caixa e no fechamento."] }), existing: "exists",

@@ -46,6 +46,14 @@ export function combined(doc: CompanyModulesDoc | null, keys: string[], kind: Co
   return { ...pick, level, enforcedLevel };
 }
 
+/** 07.27 — Crediário no PDV (venda no crediário e recebimento de parcelas): unidade própria, vendida à parte do 07.01. */
+export const CREDIARIO_PDV_MODULE = "pdv.recebimento_crediario";
+
+/** Sem o 07.27 habilitado, o crediário não é forma de pagamento do PDV (títulos já vendidos seguem no Financeiro). */
+export async function crediarioPdvOn(ctx: Pick<Ctx, "store" | "companyId">, company: Record<string, any> | null): Promise<boolean> {
+  return (await moduleDecision(ctx, company, CREDIARIO_PDV_MODULE)).level === "full";
+}
+
 export async function moduleDecision(ctx: Pick<Ctx, "store" | "companyId">, company: Record<string, any> | null, keys: string | string[]): Promise<AccessDecision> {
   const doc = await companyModules(ctx);
   return combined(doc, Array.isArray(keys) ? keys : [keys], kindOf(company));

@@ -29,7 +29,7 @@
 05.20	Precificação após a entrada	OP	src/domain/receipt-pricing.ts:164; src/app/(app)/compras/precificacao/page.tsx	[compras.precificacao]	
 05.21	Orçamento mensal de compras por filial	OP	src/domain/purchases.ts:622	[compras.aprovacoes]	
 05.22	Revisões e envio do pedido de compra ao fornecedor	OP	src/domain/purchases.ts:280; src/domain/purchases.ts:477	[compras.pedidos]	
-07.27	Recebimento de parcelas do crediário no PDV	OP	src/domain/pdv-receivables.ts:16; src/app/(app)/pdv/receivables-dialog.tsx	[pdv.recebimento_crediario]	
+07.27	Crediário: venda e recebimento de parcelas no PDV	OP	src/domain/pdv-receivables.ts:16; src/app/(app)/pdv/receivables-dialog.tsx; src/lib/server/modules.ts	Venda no crediário pelo PDV (inclui o 18.25) e recebimento de parcelas no caixa; vendido à parte do 07.01 [pdv.recebimento_crediario]	
 07.28	Terminais e checagem de periféricos	OP	src/domain/terminals.ts:148; src/app/(app)/administracao/terminais/[id]/teste-impressao/page.tsx	[vendas.pdv]	
 10.31	Venda com complemento entre depósitos por prioridade	OP	src/domain/warehouse-rules.ts:13	[tec.estoque]	
 10.32	Inventário em data-base (inventário fiscal) por NCM	OP	src/domain/inventory-fiscal.ts:22; src/app/(app)/estoque/inventario-fiscal/page.tsx	[estoque.inventario_fiscal]	

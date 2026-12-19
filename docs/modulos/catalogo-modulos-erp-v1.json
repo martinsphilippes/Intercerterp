@@ -1321,8 +1321,8 @@
     },
     {
       "key": "pdv.recebimento_crediario",
-      "name": "Recebimento de parcelas no PDV",
-      "description": "Receber parcelas do crediário no caixa aberto (F9), com estorno.",
+      "name": "Crediário: venda e recebimento de parcelas no PDV",
+      "description": "Vender no crediário pelo PDV e receber parcelas no caixa aberto (F9), com estorno. Sem ele, o crediário não aparece como forma de pagamento do PDV.",
       "family": "vendas",
       "version": "1.0.0",
       "classification": "optional_function",

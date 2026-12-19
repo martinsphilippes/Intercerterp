@@ -1652,3 +1652,18 @@ aviso falso. Tudo aditivo; só com o Pix integrado ligado.
   `src/domain/pdv-offline.ts`): venda sem internet com Pix ainda não acontece. O aviso do §71 e esta conferência ficam
   prontos, sem uso, até o titular decidir liberar o Pix no PDV sem internet. O texto do §69 (“venda feita sem internet
   não é bloqueada”) vale só para esse caso futuro.
+
+## 73. Crediário vendido à parte: 18.25 dentro do 07.27 [Decisão do titular, 19/12/2026]
+
+Etapa 8, item 5. A produção tem uma empresa (a Quantso, de teste); a conferência de uso está feita.
+
+- **Unidade.** O 18.25 Crediário sai do 07.01 Frente de caixa e passa a vir dentro do 07.27, que muda de nome para
+  “Crediário: venda e recebimento de parcelas no PDV” (mesmo código, mesmo slug e mesma chave `pdv.recebimento_crediario`;
+  exige 07.01 e 18.02). O slug publicado fica fixo no gerador (`PINNED_SLUGS`), para o Interos não perder a ligação.
+- **No PDV.** Sem o 07.27 habilitado, a forma de pagamento crediário não aparece na tela de pagamento e a conclusão da
+  venda recusa o crediário (`crediarioPdvOn`, `src/lib/server/modules.ts`). Boleto e as outras formas não mudam.
+- **O que não muda.** Empresa sem controle de módulos (anterior ao contrato por unidade) segue como estava. Parcela já
+  vendida continua sendo recebida em Financeiro › Contas a receber. Nenhum dado é apagado nem alterado.
+- **Atalho amplo do provisionamento.** O módulo amplo “pdv” do contrato antigo continua incluindo a chave do 07.27
+  (`CONTRACT_MODULE_V1_KEYS`); o contrato de referência são as unidades, e nelas o 07.27 é adicional. Não foi mexido para
+  não mudar o Interos nem os testes existentes.

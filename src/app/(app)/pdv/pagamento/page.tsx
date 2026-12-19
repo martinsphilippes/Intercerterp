@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/server/session";
+import { crediarioPdvOn } from "@/lib/server/modules";
 import { PageHeader } from "@/components/ui/page-header";
 import { Notice } from "@/components/ui/empty";
 import { LinkButton } from "@/components/ui/button";
@@ -70,8 +71,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
       </>
     );
   }
+  const crediarioOn = await crediarioPdvOn(s.ctx, s.company);
   const methods = (await listAll(store, "payment_methods", { filters: [["eq", "companyId", s.ctx.companyId], ["eq", "active", true]] }))
     .filter((m) => m.availablePdv !== false)
+    // 07.27: sem a unidade do crediário, a forma de pagamento crediário não aparece no PDV
+    .filter((m) => m.kind !== "crediario" || crediarioOn)
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   const terms = (await listAll(store, "payment_terms", { filters: [["eq", "companyId", s.ctx.companyId], ["eq", "active", true]] })).sort((a, b) => (a.installments ?? 1) - (b.installments ?? 1) || (a.firstDueDays ?? 0) - (b.firstDueDays ?? 0));
   const pixInteg = await getIntegration(store, s.ctx.companyId, s.ctx.branchId, "pix");

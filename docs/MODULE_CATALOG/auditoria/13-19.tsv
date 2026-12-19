@@ -158,7 +158,7 @@
 18.22	PARC	src/domain/period-close.ts:75	Fechamento por empresa; DRE consolida filiais financeiro.fechamento_periodo
 18.23	OP	src/lib/db/schema.ts:564	Vale-troca (credit_vouchers) vendas.devolucoes
 18.24	OP	src/domain/sales.ts:416	Limite de crédito checado no crediário cadastros.clientes
-18.25	OP	src/domain/sales.ts:406	Crediário próprio com carnê vendas.pdv
+18.25	OP	src/domain/sales.ts:413; src/lib/server/modules.ts	Crediário próprio com carnê; no PDV só com o 07.27 habilitado (vendido à parte do 07.01); parcela já vendida segue recebível em Financeiro › Contas a receber [pdv.recebimento_crediario]
 18.26	PARC	src/domain/finance-reports.ts:36	Só carteira pré-paga da rede rede.financeiro
 18.27	PARC	src/domain/sales.ts:950	Estorno em cancelamento e devolução vendas.devolucoes
 18.28	NAO	-	Um centro de custo por título
