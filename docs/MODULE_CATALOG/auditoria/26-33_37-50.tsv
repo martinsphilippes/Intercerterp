@@ -136,7 +136,7 @@
 37.14	PARC	src/app/(app)/comercio-digital/expedicao/page.tsx:80	separação web só de pedidos on-line ecommerce.loja
 37.15	NAO	-	Inexistente (grep sem ocorrência)
 37.16	NAO	-	Inexistente (grep sem ocorrência)
-38.01	OP	src/domain/collection-rule.ts:126; src/domain/routines/finance.ts:56	Régua por e-mail (com consentimento) e aviso na tela, sem custo por mensagem; WhatsApp automático EXT (provedor), lista para envio manual com o 18.41; recurso reguaCobranca financeiro.contas_receber
+38.01	OP	src/domain/collection-rule.ts:126; src/domain/routines/finance.ts:56	Régua de cobrança por e-mail (com consentimento) e aviso na tela, sem custo por mensagem; o WhatsApp automático EXT (dependia de provedor) saiu deste item e virou o 18.47 (planejado); o envio manual pelo WhatsApp segue no 18.41; recurso reguaCobranca financeiro.contas_receber
 38.02	OP	src/lib/core/notify.ts:61	rotinas diárias geram notificações deduplicadas plataforma.painel
 38.03	PARC	src/domain/routines/purchases.ts:14	follow-up de pedidos compras.pedidos
 38.04	PARC	src/domain/replenishment.ts:258	sugestão vira rascunho manual compras.reposicao

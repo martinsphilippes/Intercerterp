@@ -238,7 +238,7 @@ O exportador recebe a **sessão do usuário** e os parâmetros de URL (`src/lib/
 - Fechamento grava `expected`, `counted`, `differences` (contado − previsto por meio) e exige justificativa com divergência (`closeSession` `cash.ts:477-560`; `:512`, `:541-552`); reabertura `:569`.
 - Listagem/exportação `querySessions` (`src/app/(app)/caixa/queries.ts:18-77`): sessões com **`openedAt`** no período + as ainda abertas de antes (`:21`, `:28-32`); aberta: previsto calculado agora; fechada: valores gravados; diferença total = Σ `differences` (`:52`); filtro `divergencia=1` (`:76`).
 - **Conferência cega**: com o recurso ligado, previsto e total vendido de sessão aberta ficam ocultos até a contagem, exceto para supervisor (`cash.reopen`) — `expectedVisible` (`cash.ts:72-79`); `caixa/queries.ts:45-49`, `:67`; também nas vendas da sessão (`vendas/queries.ts:30-33`, `:60-62`).
-- Atividade de terminal só por derivação: `sales.terminalId`/`completedAt`, `cash_sessions.terminalId`/`openedAt`, auditoria de teste de impressão/conector (`src/domain/terminals.ts:172-190`, `:221-231`).
+- Atividade de terminal só por derivação: `sales.terminalId`/`completedAt`, `cash_sessions.terminalId`/`openedAt`, auditoria de teste de impressão/conector (`src/domain/terminals.ts:175-190`, `:221-231`).
 
 ### 4.3 Comércio digital — `online_orders` e `src/domain/ecommerce`
 

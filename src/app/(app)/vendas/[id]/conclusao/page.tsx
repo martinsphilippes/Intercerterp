@@ -22,6 +22,9 @@ import { EmailReceipt, FiscalStatus, NewSaleShortcut, ReceiptAutomation, WhatsAp
 export const metadata = { title: "Venda concluída" };
 export const dynamic = "force-dynamic";
 
+/** Janela em que a conclusão da venda ainda manda o DANFE da NFC-e sozinho para a impressão. */
+const DANFCE_AUTO_PRINT_WINDOW_MS = 10 * 60 * 1000;
+
 /** Venda concluída (Tela 8): situação comercial e fiscal separadas, comprovantes e início do próximo atendimento. */
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ comprovante?: string }> }) {
   const s = await requireSession("sales");
@@ -49,6 +52,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   // envio da nota por link (13.09): só com o recurso ligado e a nota autorizada
   const docLinkOn = doc?.status === "authorized" && (await featureOn(s, "envioDocumentos"));
   const docLinks = docLinkOn ? await listDocLinks(s.ctx, id) : [];
+  // 23.01: DANFE da NFC-e sozinho — só com a opção do terminal ligada e só na venda recém-concluída (reabrir uma venda antiga não reimprime)
+  const saleTerminal = sale.terminalId ? await store.get("terminals", sale.terminalId) : null;
+  const autoPrintDanfce = Boolean(saleTerminal?.autoPrintDanfce && saleTerminal.printerMode !== "none" && sale.completedAt && Date.now() - new Date(sale.completedAt).getTime() < DANFCE_AUTO_PRINT_WINDOW_MS);
   return (
     <>
       <ReceiptAutomation saleId={id} mode={comprovante ?? null} email={c?.email ?? null} />
@@ -148,6 +154,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               saleId={id}
               model={doc?.model ?? null}
               auto
+              autoPrintDanfce={autoPrintDanfce}
               initial={{ status: doc?.status ?? sale.fiscalStatus, message: doc?.statusMessage ?? null, documentId: doc?.id ?? null, number: doc?.number ?? null, simulated: Boolean(doc?.isSimulated), series: doc?.series ?? null, protocol: doc?.protocol ?? null, authorizedAt: doc?.authorizedAt ?? null, accessKey: doc?.accessKey ?? null, xmlFileId: doc?.xmlFileId ?? null }}
             />
           </Card>

@@ -8,7 +8,7 @@ import { canDo } from "@/lib/permissions";
 import { formatMoney } from "@/lib/money";
 import { formatDateTime } from "@/lib/dates";
 import { currentSession } from "@/domain/cash";
-import { OFFLINE_MAX_HOURS, listOfflineSales, offlineBlockReason, pdvOfflineSettings, realNfceBranch } from "@/domain/pdv-offline";
+import { OFFLINE_HARD_BLOCKS, OFFLINE_MAX_HOURS, listOfflineSales, offlineBlockReason, pdvOfflineSettings, realNfceBranch } from "@/domain/pdv-offline";
 import { OfflinePixForm, OfflineSwitch, PendingActions } from "./forms";
 
 export const metadata = { title: "PDV sem internet" };
@@ -109,7 +109,7 @@ export default async function Page() {
                   {r.serverTotal != null && r.serverTotal !== r.expectedTotal && <span>Regra atual: <strong>{formatMoney(r.serverTotal)}</strong></span>}
                   <span className="text-slate-600">{r.message}</span>
                 </div>
-                <PendingActions id={r.id} canAccept={r.problem !== "method_blocked"} />
+                <PendingActions id={r.id} canAccept={!OFFLINE_HARD_BLOCKS.has(String(r.problem ?? ""))} />
               </li>
             ))}
             {!pending.length && <li className="py-2 text-sm text-slate-500">Nenhuma pendência.</li>}

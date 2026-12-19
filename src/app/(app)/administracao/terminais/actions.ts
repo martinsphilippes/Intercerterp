@@ -21,6 +21,7 @@ function parse(fd: FormData): TerminalInput {
     defaultWarehouseId: fopt(fd, "defaultWarehouseId"),
     drawerOnCash: fbool(fd, "drawerOnCash"),
     connectorPrint: fbool(fd, "connectorPrint"),
+    autoPrintDanfce: fbool(fd, "autoPrintDanfce"),
   };
 }
 

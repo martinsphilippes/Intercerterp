@@ -179,6 +179,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 { label: "Leitor de código de barras", value: label(SCANNER_MODES, t.scannerMode) },
                 { label: "Gaveta de dinheiro", value: t.printerMode === "none" ? "Sem impressora" : t.drawerOnCash ? "Abre no recebimento em dinheiro (pela impressora)" : "Não abre automaticamente" },
                 { label: "Conector local", value: t.connectorUrl ?? "Não configurado" },
+                { label: "DANFE da NFC-e", value: t.autoPrintDanfce ? "Sai sozinho quando a nota é autorizada" : "O caixa clica em “Imprimir DANFE NFC-e”" },
                 t.printerMode === "connector" && { label: "Recibo", value: t.connectorPrint ? "Direto na térmica pelo conector (navegador como reserva)" : "Pelo diálogo do navegador" },
               ]}
             />

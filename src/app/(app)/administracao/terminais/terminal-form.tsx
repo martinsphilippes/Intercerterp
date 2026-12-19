@@ -76,6 +76,12 @@ export function TerminalForm({
                   <span className="text-xs text-slate-500">Desligado: o recibo continua saindo pelo diálogo de impressão do navegador, como hoje. Ligado: o recibo vai ao conector (POST /print); se o conector não responder, o navegador assume.</span>
                 </div>
               )}
+              {printer !== "none" && (
+                <div className="flex flex-col justify-end gap-1 pb-1 sm:col-span-4">
+                  <Checkbox name="autoPrintDanfce" label="Imprimir o DANFE da NFC-e sozinho quando a nota for autorizada" defaultChecked={Boolean(t.autoPrintDanfce)} />
+                  <span className="text-xs text-slate-500">Desligado: o caixa clica em “Imprimir DANFE NFC-e”, como hoje. Ligado: o DANFE vai para a impressão do navegador assim que a nota é autorizada. Para sair sem a janela de impressão, abra o Chrome com impressão direta (veja a ajuda desta tela).</span>
+                </div>
+              )}
               <Field label="Leitor de código de barras" className="sm:col-span-2">
                 <Select name="scannerMode" value={scanner} onChange={(e) => setScanner(e.target.value)} options={scannerModes} />
               </Field>
