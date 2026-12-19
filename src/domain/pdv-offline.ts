@@ -46,7 +46,14 @@ const IDEM_RE = /^[A-Za-z0-9_-]{16,80}$/;
 
 export interface PdvOfflineSettings {
   enabled: boolean;
+  /** Pix sem internet ("Pix a conferir"): recurso próprio, desligado por padrão. */
+  pixEnabled: boolean;
+  /** Valor máximo por venda em centavos — sem valor o Pix sem internet não liga. */
+  pixMaxPerSale: number;
 }
+
+/** Referência gravada quando o caixa não anotou o código do comprovante. */
+export const OFFLINE_PIX_NO_RECEIPT = "Pix a conferir";
 
 export class PdvOfflineError extends BusinessError {}
 
@@ -54,7 +61,8 @@ export class PdvOfflineError extends BusinessError {}
 
 export async function pdvOfflineSettings(store: Ctx["store"], companyId: string, branchId: string | null): Promise<PdvOfflineSettings> {
   const raw = await getSetting<Partial<PdvOfflineSettings>>(store, companyId, branchId, SETTINGS_KEY, {});
-  return { enabled: raw?.enabled === true };
+  const max = Number.isSafeInteger(raw?.pixMaxPerSale) && (raw!.pixMaxPerSale as number) > 0 ? (raw!.pixMaxPerSale as number) : 0;
+  return { enabled: raw?.enabled === true, pixEnabled: raw?.pixEnabled === true && max > 0, pixMaxPerSale: max };
 }
 
 export async function savePdvOfflineSettings(ctx: Ctx, branchId: string, input: Partial<PdvOfflineSettings>) {
@@ -62,10 +70,52 @@ export async function savePdvOfflineSettings(ctx: Ctx, branchId: string, input: 
   const branch = await ctx.store.getOrThrow("branches", branchId);
   assert(branch.companyId === ctx.companyId, "Filial de outra empresa.");
   const before = await pdvOfflineSettings(ctx.store, ctx.companyId, branchId);
-  const next: PdvOfflineSettings = { enabled: input.enabled === true };
+  // o Pix sem internet tem tela e auditoria próprias (savePdvOfflinePix): ligar ou desligar a venda sem internet não mexe nele
+  const next: PdvOfflineSettings = { enabled: input.enabled === true, pixEnabled: before.pixEnabled, pixMaxPerSale: before.pixMaxPerSale };
   await setSetting(ctx.store, ctx.companyId, branchId, SETTINGS_KEY, next, ctx.user.id);
-  await audit(ctx, { module: "pdv", action: "pdv_offline.settings", entityType: "branch", entityId: branchId, summary: `Venda sem internet ${next.enabled ? "ligada" : "desligada"} na filial ${branch.name}`, before: { ...before }, after: { ...next } });
+  await audit(ctx, { module: "pdv", action: "pdv_offline.settings", entityType: "branch", entityId: branchId, summary: `Venda sem internet ${next.enabled ? "ligada" : "desligada"} na filial ${branch.name}`, before: { enabled: before.enabled }, after: { enabled: next.enabled } });
   return next;
+}
+
+/**
+ * Pix no PDV sem internet (decisão do titular, etapa 8): recurso próprio, desligado em todas as empresas. Para ligar, a
+ * loja define o valor máximo por venda; acima dele o caixa não registra Pix sem internet. O cliente paga na chave ou no
+ * QR Code fixo da loja e o caixa registra como "Pix a conferir". Depende do Pix integrado, que é quem faz a conferência
+ * de 24 horas e o casamento com o Mercado Pago ou com o extrato (pix-offline.ts).
+ */
+export async function savePdvOfflinePix(ctx: Ctx, branchId: string, input: { enabled: boolean; maxPerSale?: number | null }) {
+  requireAction(ctx, "pdv.offline_manage");
+  const branch = await ctx.store.getOrThrow("branches", branchId);
+  assert(branch.companyId === ctx.companyId, "Filial de outra empresa.");
+  const before = await pdvOfflineSettings(ctx.store, ctx.companyId, branchId);
+  let max = before.pixMaxPerSale;
+  if (input.enabled) {
+    max = Number(input.maxPerSale ?? 0);
+    assert(Number.isSafeInteger(max) && max > 0, "Informe o valor máximo por venda para ligar o Pix sem internet.", "pix_offline_max_required");
+    const { PIX_FEATURE, pixOn } = await import("./payments/pix-integrated");
+    assert(await pixOn(ctx.store, ctx.companyId, branchId, PIX_FEATURE), "Ligue antes o Pix integrado (Administração › Parâmetros › Recursos): é ele que confere o “Pix a conferir” em 24 horas.", "pix_feature_off");
+  }
+  const next: PdvOfflineSettings = { enabled: before.enabled, pixEnabled: input.enabled === true, pixMaxPerSale: max };
+  await setSetting(ctx.store, ctx.companyId, branchId, SETTINGS_KEY, next, ctx.user.id);
+  await audit(ctx, {
+    module: "pdv", action: "pdv_offline.pix_settings", entityType: "branch", entityId: branchId,
+    summary: next.pixEnabled ? `Pix sem internet ligado na filial ${branch.name}, até ${formatMoney(max)} por venda` : `Pix sem internet desligado na filial ${branch.name}`,
+    before: { pixEnabled: before.pixEnabled, pixMaxPerSale: before.pixMaxPerSale }, after: { pixEnabled: next.pixEnabled, pixMaxPerSale: next.pixMaxPerSale },
+  });
+  return next;
+}
+
+/** Pix sem internet vale agora nesta filial? (ligado, com valor máximo e com o Pix integrado ligado) */
+export async function offlinePixLimit(store: Ctx["store"], companyId: string, branchId: string): Promise<number> {
+  const st = await pdvOfflineSettings(store, companyId, branchId);
+  if (!st.pixEnabled) return 0;
+  const { PIX_FEATURE, pixOn } = await import("./payments/pix-integrated");
+  return (await pixOn(store, companyId, branchId, PIX_FEATURE)) ? st.pixMaxPerSale : 0;
+}
+
+/** Meio Pix que o caixa pode registrar sem internet como "Pix a conferir". */
+export function isOfflinePixMethod(m: Doc): boolean {
+  return m.active !== false && m.availablePdv !== false && m.kind === "pix" && !m.requiresCustomer;
 }
 
 /** Filial com NFC-e real (não simulada): sem internet só na fase 3 (contingência off-line da NFC-e). */
@@ -156,21 +206,24 @@ export async function buildOfflinePackage(ctx: Ctx, terminalId: string): Promise
     }
   }
 
+  const pixMax = await offlinePixLimit(ctx.store, ctx.companyId, branchId);
   const methods: OfflineMethod[] = (await listAll(ctx.store, "payment_methods", { filters: [["eq", "companyId", ctx.companyId]] }))
-    .filter(isOfflineMethod)
+    .filter((m) => isOfflineMethod(m) || (pixMax > 0 && isOfflinePixMethod(m)))
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-    .map((m) => ({ id: m.id, name: m.name, kind: m.kind, allowsChange: Boolean(m.allowsChange), maxInstallments: m.maxInstallments ?? 1 }));
+    .map((m) => ({ id: m.id, name: m.name, kind: m.kind, allowsChange: Boolean(m.allowsChange), maxInstallments: m.maxInstallments ?? 1, ...(m.kind === "pix" ? { toVerify: true } : {}) }));
 
   const issuedAt = nowIso();
   const expiresAt = new Date(Date.parse(issuedAt) + OFFLINE_MAX_HOURS * 3600_000).toISOString();
   const doc = await ctx.store.create("pdv_offline_packages", {
     companyId: ctx.companyId, branchId, createdBy: ctx.user.id, terminalId, sessionId: session.id, operatorId: ctx.user.id, issuedAt, expiresAt, itemCount: items.length, priceTableId,
+    ...(pixMax > 0 ? { pixMaxPerSale: pixMax } : {}),
   });
   await audit(ctx, { module: "pdv", action: "pdv_offline.package", entityType: "terminal", entityId: terminalId, summary: `Pacote para vender sem internet baixado no terminal ${terminal.name} (${items.length} itens, válido até ${expiresAt.slice(0, 16).replace("T", " ")} UTC)`, after: { packageId: doc.id, sessionId: session.id, itemCount: items.length } });
   return {
     id: doc.id, version: 1, companyId: ctx.companyId, companyName: String(company.tradeName ?? company.name ?? ""), branchId, branchName: String(branch.name ?? ""),
     terminalId, terminalName: String(terminal.name ?? ""), sessionId: session.id, operator: { id: ctx.user.id, name: ctx.user.name }, issuedAt, expiresAt, priceTableId, items,
     promotions: { rules: [...rules.values()], tz: DEFAULT_TZ, branchId }, scale: { enabled: cfg.enabled, layout: String(cfg.layout), content: cfg.content, plu }, methods,
+    ...(pixMax > 0 ? { pix: { maxPerSale: pixMax } } : {}),
   };
 }
 
@@ -195,7 +248,7 @@ function cleanSale(raw: any): OfflineSale {
     })),
     payments: payments.map((p: any) => ({
       methodId: String(p?.methodId ?? ""), amount: int(p?.amount), received: Number.isSafeInteger(p?.received) ? p.received : null, installments: Number.isSafeInteger(p?.installments) ? p.installments : null,
-      nsu: str(p?.nsu, 40), authCode: str(p?.authCode, 40), cardBrand: str(p?.cardBrand, 30),
+      nsu: str(p?.nsu, 40), authCode: str(p?.authCode, 40), cardBrand: str(p?.cardBrand, 30), reference: str(p?.reference, 60)?.trim() || null,
     })),
     cpfOnInvoice: s.cpfOnInvoice ? onlyDigits(String(s.cpfOnInvoice)).slice(0, 14) || null : null,
     expectedTotal: int(s.expectedTotal),
@@ -212,11 +265,11 @@ const recordId = (companyId: string, idemKey: string) => detId("pdvoffsale", `${
 const toResult = (d: Doc): SyncResult => ({ idemKey: d.idemKey, status: d.status, saleId: d.saleId ?? null, saleNumber: d.saleNumber ?? null, message: d.message ?? null });
 
 /** Entrada da venda no formato do PDV on-line (cliente não identificado, sem desconto manual). */
-function saleInput(sale: OfflineSale, extra: Partial<FinalizeSaleInput> = {}): FinalizeSaleInput {
+function saleInput(sale: OfflineSale, extra: Partial<FinalizeSaleInput> = {}, pixIds?: Set<string>): FinalizeSaleInput {
   return {
     idemKey: `offline:${sale.idemKey}`, terminalId: sale.terminalId, occurredAt: sale.occurredAt, cpfOnInvoice: sale.cpfOnInvoice ?? null,
     items: sale.items.map((i) => ({ skuId: i.skuId, qty: i.qty })),
-    payments: sale.payments.map((p) => ({ methodId: p.methodId, amount: p.amount, received: p.received ?? undefined, installments: p.installments ?? undefined, nsu: p.nsu, authCode: p.authCode, cardBrand: p.cardBrand })),
+    payments: sale.payments.map((p) => ({ methodId: p.methodId, amount: p.amount, received: p.received ?? undefined, installments: p.installments ?? undefined, nsu: p.nsu, authCode: p.authCode, cardBrand: p.cardBrand, ...(pixIds?.has(p.methodId) ? { reference: p.reference || OFFLINE_PIX_NO_RECEIPT } : {}) })),
     notes: `Venda feita sem internet em ${sale.occurredAt.slice(0, 16).replace("T", " ")} UTC (sincronizada depois).`,
     ...extra,
   };
@@ -234,8 +287,13 @@ async function precheck(ctx: Ctx, sale: OfflineSale, pkg: Doc | null): Promise<{
     return { code: "session_changed", message: "O caixa em que a venda foi feita já foi fechado e outro foi aberto neste terminal: confira o dinheiro antes de concluir (a venda entraria no caixa atual)." };
   }
   const methods = await listAll(ctx.store, "payment_methods", { filters: [["eq", "id", [...new Set(sale.payments.map((p) => p.methodId))]]] });
-  const bad = sale.payments.find((p) => { const m = methods.find((x) => x.id === p.methodId); return !m || m.companyId !== ctx.companyId || !isOfflineMethod(m); });
-  if (bad) return { code: "method_blocked", message: "Forma de pagamento não aceita sem internet (só dinheiro e cartão em maquininha avulsa)." };
+  // Pix a conferir: só quando o pacote do caixa saiu com o Pix sem internet ligado, e até o valor máximo por venda dele
+  const pixMax = Number(pkg.pixMaxPerSale ?? 0);
+  const isPix = (m: Doc | undefined) => Boolean(m && pixMax > 0 && isOfflinePixMethod(m));
+  const bad = sale.payments.find((p) => { const m = methods.find((x) => x.id === p.methodId); return !m || m.companyId !== ctx.companyId || !(isOfflineMethod(m) || isPix(m)); });
+  if (bad) return { code: "method_blocked", message: pixMax > 0 ? "Forma de pagamento não aceita sem internet (só dinheiro, cartão em maquininha avulsa e Pix a conferir)." : "Forma de pagamento não aceita sem internet (só dinheiro e cartão em maquininha avulsa)." };
+  const pixTotal = sale.payments.filter((p) => isPix(methods.find((x) => x.id === p.methodId))).reduce((a, p) => a + p.amount, 0);
+  if (pixTotal > pixMax) return { code: "pix_over_limit", message: `Pix sem internet de ${formatMoney(pixTotal)} acima do valor máximo por venda (${formatMoney(pixMax)}).` };
   return null;
 }
 
@@ -255,6 +313,12 @@ export async function syncOfflineSale(ctx: Ctx, raw: unknown): Promise<SyncResul
   return conclude(ctx, id, sale, pkg, problem, null);
 }
 
+/** Meios Pix entre os pagamentos da venda (para gravar a referência do "Pix a conferir"). */
+async function offlinePixIds(ctx: Ctx, sale: OfflineSale): Promise<Set<string>> {
+  const methods = await listAll(ctx.store, "payment_methods", { filters: [["eq", "id", [...new Set(sale.payments.map((p) => p.methodId))]]] });
+  return new Set(methods.filter((m) => m.companyId === ctx.companyId && m.kind === "pix").map((m) => m.id));
+}
+
 /** Venda já concluída para esta chave (ex.: duas abas enviando ao mesmo tempo). */
 const existingSale = (ctx: Ctx, sale: OfflineSale) => ctx.store.get("sales", detId("sale", `offline:${sale.idemKey}`));
 
@@ -264,7 +328,7 @@ async function conclude(ctx: Ctx, id: string, sale: OfflineSale, pkg: Doc | null
   let serverTotal: number | null = problem?.serverTotal ?? null;
   if (!problem && !saleDoc) {
     try {
-      const input = saleInput(sale, extra ?? {});
+      const input = saleInput(sale, extra ?? {}, await offlinePixIds(ctx, sale));
       const prep = await prepareSale(ctx, input);
       serverTotal = prep.calc.total;
       if (prep.calc.total !== sale.expectedTotal && !extra) {

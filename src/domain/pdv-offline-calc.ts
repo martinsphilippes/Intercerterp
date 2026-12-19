@@ -33,6 +33,8 @@ export interface OfflineMethod {
   kind: string;
   allowsChange: boolean;
   maxInstallments: number;
+  /** Pix sem internet: o caixa registra como "Pix a conferir" (o cliente paga na chave ou no QR Code fixo da loja). */
+  toVerify?: boolean;
 }
 
 export interface OfflinePackage {
@@ -53,6 +55,8 @@ export interface OfflinePackage {
   promotions: { rules: PromoRule[]; tz: string; branchId: string };
   scale: { enabled: boolean; layout: string; content: "weight" | "value"; plu: Record<string, string> };
   methods: OfflineMethod[];
+  /** Pix sem internet ligado na filial: valor máximo por venda (centavos). Ausente = o caixa não registra Pix sem internet. */
+  pix?: { maxPerSale: number } | null;
 }
 
 export interface OfflineLine {
@@ -69,6 +73,8 @@ export interface OfflinePayment {
   nsu?: string | null;
   authCode?: string | null;
   cardBrand?: string | null;
+  /** Pix a conferir: código do comprovante, quando o caixa anotou (opcional). */
+  reference?: string | null;
 }
 
 /** Venda guardada no aparelho até sincronizar. */

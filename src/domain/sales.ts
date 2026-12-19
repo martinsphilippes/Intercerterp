@@ -688,6 +688,8 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
             cardBrand: p.cardBrand ?? null, feeAmount: fee, netAmount: p.amount - fee, settlementDate, confirmedAt: DEFERRED_KINDS.includes(kind) ? null : completedAt, manual: p.manual,
             voucherId: p.voucher?.id ?? null, titleId: titleIdForPay, dueDates,
             ...(p.loyalty ? { loyaltyPoints: p.loyalty.points } : {}),
+            // Pix registrado no caixa sem internet ("Pix a conferir"): linha própria no fechamento do caixa
+            ...(kind === "pix" && !p.intent && input.idemKey.startsWith("offline:") ? { toVerify: true } : {}),
             ...(p.cardRule?.source === "table" ? { feeBps: p.cardRule.feeBps, feeRule: p.cardRule.label } : {}),
           },
           payId,

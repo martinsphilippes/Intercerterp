@@ -3,7 +3,8 @@
 import { ActionForm } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";
-import { resolveOfflineSaleAction, savePdvOfflineSettingsAction } from "./actions";
+import { MoneyInput } from "@/components/ui/money-input";
+import { resolveOfflineSaleAction, savePdvOfflinePixAction, savePdvOfflineSettingsAction } from "./actions";
 
 export function OfflineSwitch({ branchId, enabled }: { branchId: string; enabled: boolean }) {
   return (
@@ -12,6 +13,29 @@ export function OfflineSwitch({ branchId, enabled }: { branchId: string; enabled
       <input type="hidden" name="enabled" value={enabled ? "0" : "1"} />
       <Button type="submit" size="sm" variant={enabled ? "danger" : "primary"}>{enabled ? "Desligar nesta filial" : "Ligar nesta filial"}</Button>
     </ActionForm>
+  );
+}
+
+/** Pix sem internet: sem o valor máximo por venda não liga. */
+export function OfflinePixForm({ branchId, enabled, maxPerSale }: { branchId: string; enabled: boolean; maxPerSale: number }) {
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      <ActionForm action={savePdvOfflinePixAction} className="flex flex-wrap items-end gap-2">
+        <input type="hidden" name="branchId" value={branchId} />
+        <input type="hidden" name="enabled" value="1" />
+        <label className="text-sm">Valor máximo por venda
+          <MoneyInput name="maxPerSale" defaultValue={maxPerSale} required ariaLabel="Valor máximo por venda no Pix sem internet" className="w-36" />
+        </label>
+        <Button type="submit" size="sm" variant="primary">{enabled ? "Salvar o valor máximo" : "Ligar o Pix sem internet"}</Button>
+      </ActionForm>
+      {enabled && (
+        <ActionForm action={savePdvOfflinePixAction} confirm="Desligar o Pix sem internet nesta filial?">
+          <input type="hidden" name="branchId" value={branchId} />
+          <input type="hidden" name="enabled" value="0" />
+          <Button type="submit" size="sm" variant="danger">Desligar</Button>
+        </ActionForm>
+      )}
+    </div>
   );
 }
 

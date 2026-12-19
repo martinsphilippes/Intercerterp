@@ -9,7 +9,7 @@ import { formatMoney } from "@/lib/money";
 import { formatDateTime } from "@/lib/dates";
 import { currentSession } from "@/domain/cash";
 import { OFFLINE_MAX_HOURS, listOfflineSales, offlineBlockReason, pdvOfflineSettings, realNfceBranch } from "@/domain/pdv-offline";
-import { OfflineSwitch, PendingActions } from "./forms";
+import { OfflinePixForm, OfflineSwitch, PendingActions } from "./forms";
 
 export const metadata = { title: "PDV sem internet" };
 export const dynamic = "force-dynamic";
@@ -57,6 +57,14 @@ export default async function Page() {
               <p className="text-sm text-slate-600">{settings.enabled ? "Venda sem internet ligada." : "Venda sem internet desligada (padrão)."} {realNfce && "Esta filial emite NFC-e de verdade: a venda sem internet fica bloqueada até a contingência off-line da NFC-e no caixa."}</p>
             </div>
             <OfflineSwitch branchId={branchId} enabled={settings.enabled} />
+          </div>
+          <div className="mt-4 border-t pt-4">
+            <h3 className="font-medium">Pix sem internet (“Pix a conferir”)</h3>
+            <p className="mb-2 text-sm text-slate-600">
+              {settings.pixEnabled ? `Ligado: o caixa registra Pix sem internet até ${formatMoney(settings.pixMaxPerSale)} por venda.` : "Desligado (padrão). Para ligar, defina o valor máximo por venda."}{" "}
+              O cliente paga na chave ou no QR Code fixo da loja e o caixa registra como “Pix a conferir”. Quando a internet volta, a venda entra na conferência de 24 horas (Financeiro › Pix) e, no fechamento do caixa, aparece em linha separada. Exige o Pix integrado ligado.
+            </p>
+            <OfflinePixForm branchId={branchId} enabled={settings.pixEnabled} maxPerSale={settings.pixMaxPerSale} />
           </div>
         </section>
       )}

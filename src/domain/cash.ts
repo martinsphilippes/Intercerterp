@@ -246,6 +246,9 @@ export interface SessionSummary {
 }
 
 /** Previsto por meio de pagamento (dinheiro físico separado de cartões/Pix). */
+/** Chave da linha "Pix a conferir" no resumo e no fechamento do caixa. */
+export const PIX_TO_VERIFY_KEY = "pix_to_verify";
+
 export async function sessionSummary(ctx: Ctx, sessionId: string): Promise<SessionSummary> {
   const session = await ctx.store.getOrThrow("cash_sessions", sessionId);
   const movements = await listAll(ctx.store, "cash_movements", { filters: [["eq", "sessionId", sessionId]], orderBy: [{ field: "occurredAt", dir: "asc" }] });
@@ -256,10 +259,11 @@ export async function sessionSummary(ctx: Ctx, sessionId: string): Promise<Sessi
     payments.push(...(await listAll(ctx.store, "sale_payments", { filters: [["eq", "saleId", saleIds.slice(i, i + 100)]] })));
   }
   const byMethod: SessionSummary["byMethod"] = {};
-  const labels: Record<string, string> = { cash: "Dinheiro", debit: "Cartão de débito", credit: "Cartão de crédito", pix: "Pix", store_credit: "Vale-crédito", loyalty: "Pontos de fidelidade", crediario: "Crediário", boleto: "Boleto", voucher: "Voucher", other: "Outros" };
+  const labels: Record<string, string> = { cash: "Dinheiro", debit: "Cartão de débito", credit: "Cartão de crédito", pix: "Pix", [PIX_TO_VERIFY_KEY]: "Pix a conferir", store_credit: "Vale-crédito", loyalty: "Pontos de fidelidade", crediario: "Crediário", boleto: "Boleto", voucher: "Voucher", other: "Outros" };
   for (const p of payments) {
     if (p.status === "cancelled" || p.status === "failed") continue;
-    const k = p.methodKind;
+    // "Pix a conferir" (venda feita sem internet): linha separada, sem se misturar com dinheiro nem com Pix confirmado
+    const k = p.methodKind === "pix" && p.toVerify === true ? PIX_TO_VERIFY_KEY : p.methodKind;
     byMethod[k] ??= { label: labels[k] ?? p.methodName ?? k, expected: 0, count: 0 };
     byMethod[k].expected += p.amount; // valor aplicado na venda (sem troco)
     byMethod[k].count += 1;

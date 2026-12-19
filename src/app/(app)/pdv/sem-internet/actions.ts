@@ -1,7 +1,8 @@
 "use server";
 
-import { runAction, fstr, fopt } from "@/lib/server/action";
-import { PDV_OFFLINE_MODULE, resolveOfflineSale, savePdvOfflineSettings } from "@/domain/pdv-offline";
+import { runAction, fstr, fopt, fint } from "@/lib/server/action";
+import { formatMoney } from "@/lib/money";
+import { PDV_OFFLINE_MODULE, resolveOfflineSale, savePdvOfflinePix, savePdvOfflineSettings } from "@/domain/pdv-offline";
 
 const PATH = "/pdv/sem-internet";
 
@@ -9,6 +10,14 @@ export async function savePdvOfflineSettingsAction(fd: FormData) {
   return runAction({ entitlement: PDV_OFFLINE_MODULE, action: "savePdvOfflineSettingsAction", module: "pdv", op: "view", revalidate: [PATH] }, async (s) => {
     const r = await savePdvOfflineSettings(s.ctx, fstr(fd, "branchId"), { enabled: fstr(fd, "enabled") === "1" });
     return { ok: true as const, message: r.enabled ? "Venda sem internet ligada nesta filial." : "Venda sem internet desligada nesta filial." };
+  });
+}
+
+/** Pix sem internet ("Pix a conferir"): liga com o valor máximo por venda, ou desliga. */
+export async function savePdvOfflinePixAction(fd: FormData) {
+  return runAction({ entitlement: PDV_OFFLINE_MODULE, action: "savePdvOfflinePixAction", module: "pdv", op: "view", revalidate: [PATH] }, async (s) => {
+    const r = await savePdvOfflinePix(s.ctx, fstr(fd, "branchId"), { enabled: fstr(fd, "enabled") === "1", maxPerSale: fint(fd, "maxPerSale", 0) });
+    return { ok: true as const, message: r.pixEnabled ? `Pix sem internet ligado nesta filial, até ${formatMoney(r.pixMaxPerSale)} por venda. Prepare o caixa de novo para valer no aparelho.` : "Pix sem internet desligado nesta filial." };
   });
 }
 
