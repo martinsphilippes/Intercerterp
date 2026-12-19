@@ -13,7 +13,7 @@
 26.12	NAO	-	sem assinatura do cliente
 26.13	NAO	-	sem laudos
 26.14	NAO	-	sem garantia de serviço
-26.15	EXT	src/domain/fiscal/service.ts:2043	NFS-e avulsa via Focus NFe fiscal.nfse
+26.15	EXT	src/domain/fiscal/service.ts:2047	NFS-e avulsa via Focus NFe fiscal.nfse
 26.16	NAO	-	sem recorrência de serviço
 26.17	NAO	-	inexistente
 26.18	NAO	-	inexistente
@@ -73,7 +73,7 @@
 30.12	NAO	-	Inexistente (grep sem ocorrência)
 30.13	NAO	-	Inexistente (grep sem ocorrência)
 31.01	PLAN	docs/analise-gestao-contabil.md:156	usuários sem cargo/jornada
-31.02	PARC	src/lib/db/schema.ts:1044	departamentos só do escritório contábil contabil.carteira
+31.02	PARC	src/lib/db/schema.ts:1046	departamentos só do escritório contábil contabil.carteira
 31.03	PLAN	docs/analise-gestao-contabil.md:156	perfis são permissões, não cargos
 31.04	NAO	-	Inexistente (grep sem ocorrência)
 31.05	NAO	-	Inexistente (grep sem ocorrência)
@@ -94,7 +94,7 @@
 31.20	NAO	-	Inexistente (grep sem ocorrência)
 32.01	PLAN	docs/analise-gestao-contabil.md:149	sem tabela de tarefas (jobs é fila técnica)
 32.02	PLAN	docs/analise-gestao-contabil.md:149	inexistente
-32.03	PARC	src/lib/db/schema.ts:1056	responsáveis por cliente contábil contabil.carteira
+32.03	PARC	src/lib/db/schema.ts:1058	responsáveis por cliente contábil contabil.carteira
 32.04	PARC	src/app/(app)/fiscal/relatorios/page.tsx:451	calendário só de obrigações fiscais tec.fiscal
 32.05	PLAN	docs/analise-gestao-contabil.md:149	checklists ausentes
 32.06	PARC	src/domain/fiscal/obligations.ts:104	obrigações recorrentes geradas, não tarefas genéricas tec.fiscal
@@ -107,11 +107,11 @@
 32.13	PARC	src/lib/core/notify.ts:97	ocorrências com resolução na origem plataforma.painel
 32.14	NAO	-	Inexistente (grep sem ocorrência)
 32.15	NAO	-	Inexistente (grep sem ocorrência)
-33.01	PARC	src/lib/db/schema.ts:1411; src/app/api/files/[id]/route.ts	arquivos com conferência de permissão plataforma.arquivos
+33.01	PARC	src/lib/db/schema.ts:1413; src/app/api/files/[id]/route.ts	arquivos com conferência de permissão plataforma.arquivos
 33.02	PLAN	docs/analise-gestao-contabil.md:240	sem pastas
 33.03	PLAN	docs/analise-gestao-contabil.md:240	só files.kind técnico
 33.04	PLAN	docs/analise-gestao-contabil.md:240	sem versões
-33.05	PARC	src/lib/db/schema.ts:1062	conferência de entregas do escritório contabil.entregas
+33.05	PARC	src/lib/db/schema.ts:1064	conferência de entregas do escritório contabil.entregas
 33.06	PLAN	docs/analise-gestao-contabil.md:65	sem assinatura eletrônica
 33.07	PLAN	docs/analise-gestao-contabil.md:216	vencimentos só de certificados
 33.08	PARC	src/app/documento/[token]/page.tsx:13	link por token de orçamento/pedido vendas.documentos
@@ -305,7 +305,7 @@
 49.10	NAO	-	inexistente
 49.11	PLAN	docs/analise-gestao-contabil.md:245	avaliação ausente
 49.12	OP	src/domain/support.ts:333	mensagens do chamado plataforma.painel
-50.01	PARC	src/lib/db/schema.ts:1271	tema só da loja virtual ecommerce.loja
+50.01	PARC	src/lib/db/schema.ts:1273	tema só da loja virtual ecommerce.loja
 50.02	PARC	src/app/(app)/layout.tsx	menu segue módulos ativos; sem personalização plataforma.administracao
 50.03	NAO	-	sem personalização de painel
 50.04	PARC	src/domain/collection-templates.ts:1	modelos de etiqueta e mensagem; DANFE fixo financeiro.cobranca_whatsapp

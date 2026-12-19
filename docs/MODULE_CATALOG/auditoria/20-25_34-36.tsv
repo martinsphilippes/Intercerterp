@@ -97,7 +97,7 @@
 24.12	PARC	src/app/api/loja/gateway/[provider]/[storeId]/route.ts:30	Só recebe avisos ecommerce.loja
 24.13	OP	src/domain/data-import.ts:579	CSV de cadastros, saldos e títulos implantacao.importacao
 24.14	OP	src/lib/exporters.ts:102	Exportação CSV/XLSX plataforma.administracao
-24.15	PARC	src/lib/db/schema.ts:1044	Departamentos só no escritório contabil.carteira
+24.15	PARC	src/lib/db/schema.ts:1046	Departamentos só no escritório contabil.carteira
 24.16	PARC	src/domain/roles.ts:212	Funções = perfis plataforma.administracao
 24.17	PARC	src/app/actions/session.ts:60	Bloqueio após 5 falhas, 2FA por perfil plataforma.acesso
 24.18	OP	src/lib/server/session.ts:49	Restrição por empresa, filial, módulo plataforma.acesso

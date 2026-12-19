@@ -25,6 +25,7 @@ import { PeriodLinks } from "../_components/period-links";
 import { FormDialogButton } from "../_components/form-dialog";
 import { batchRetransmitAction, toggleContingencyAction } from "../actions";
 import { cscRefProblem } from "@/domain/integrations";
+import { fiscalSecretStatus } from "@/domain/fiscal/sefaz/secrets";
 import { ContingencyMonitor } from "../_components/contingency-monitor";
 
 export const metadata = { title: "NFC-e" };
@@ -57,7 +58,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const link = (extra: Record<string, string | null>) => `/fiscal/nfce${qs({ ...extra, page: null }, pp)}`;
   const canFix = canDo(s.user, "fiscal.issue") && Boolean(s.branch);
   const count = (x: string) => base.filter((r) => inStatus(r, x)).length;
-  const cscOk = cfg ? (cfg.provider === "simulated" ? null : Boolean(cfg.cscId && cfg.cscTokenRef && !cscRefProblem(cfg.cscTokenRef) && process.env[cfg.cscTokenRef])) : null;
+  // SEFAZ direto: QR Code versão 3 (sem CSC) nos dois ambientes; o CSC só é exigido com a opção "versão 2" em produção
+  const qrV3 = cfg?.provider === "sefaz" && !(cfg.nfceQrV2 === true && cfg.environment === "producao");
+  // SEFAZ direto com a versão 2: o CSC vem do cofre fiscal (filial → empresa); a variável é só a alternativa antiga
+  const cscVault = cfg?.provider === "sefaz" && !qrV3 ? await fiscalSecretStatus(s.ctx.store, s.ctx.companyId, s.ctx.branchId ?? null, "csc") : null;
+  const cscOk = cfg
+    ? cfg.provider === "simulated" || qrV3
+      ? null
+      : Boolean(cfg.cscId && ((cscVault?.defined && cscVault.readable) || (cfg.cscTokenRef && !cscRefProblem(cfg.cscTokenRef) && process.env[cfg.cscTokenRef])))
+    : null;
   const seriesInUse = [...new Set((await listAll(s.ctx.store, "terminals", { filters: [["eq", "companyId", s.ctx.companyId], ...(s.ctx.branchId ? [["eq", "branchId", s.ctx.branchId] as any] : [])] })).map((t) => t.nfceSeries ?? cfg?.nfceSeries ?? 1))].sort();
   const columns: Column<DocRow>[] = [
     { key: "number", label: "NFC-e", sortable: true, fixed: true, cell: (r) => <span>{r.numberLabel}<span className="block text-xs font-normal text-slate-500">Série {r.series ?? "—"}</span></span> },
@@ -96,7 +105,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           canTest={can(s.user, "fiscal", "view")}
           extra={
             <>
-              <span>CSC: {cscOk == null ? "não exigido na simulação" : cscOk ? <Badge tone="good">configurado</Badge> : cfg?.cscTokenRef && cscRefProblem(cfg.cscTokenRef) ? <Badge tone="bad">variável com nome não permitido</Badge> : <Badge tone="bad">ausente (ID ou variável)</Badge>}</span>
+              <span>CSC: {cscOk == null ? (qrV3 ? "não exigido (QR Code versão 3)" : "não exigido na simulação") : cscOk ? <Badge tone="good">configurado</Badge> : cfg?.cscTokenRef && cscRefProblem(cfg.cscTokenRef) ? <Badge tone="bad">variável com nome não permitido</Badge> : <Badge tone="bad">{cfg?.provider === "sefaz" ? "ausente (ID ou CSC no cofre)" : "ausente (ID ou variável)"}</Badge>}</span>
               <span>Série(s) em uso: {seriesInUse.join(", ") || cfg?.nfceSeries || 1}</span>
             </>
           }

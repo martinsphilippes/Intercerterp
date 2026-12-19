@@ -883,3 +883,16 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Santa Catarina: NFC-e recusada com mensagem clara. Primeira nota de produção de cada UF avisa a plataforma.
 - Regras: regras-assumidas §79. Banco: tabela nova `fiscal_production_releases` (só acréscimo).
   Testes: `tests/etapa9-liberacao-producao.test.ts`, contra uma SEFAZ falsa com TLS mútuo.
+
+## Etapa 9, item 2.4 — QR Code versão 3 em produção (19/12/2026, catálogo 2.8.19-proposta)
+
+- **O que mudou:** no SEFAZ direto, a NFC-e sai com o QR Code versão 3 (sem CSC) em homologação **e em produção**.
+  A versão 2 (com CSC) continua no sistema como opção da filial, só em produção, desmarcada por padrão.
+- **Onde:** `src/domain/fiscal/sefaz/qrcode.ts` (`nfceQr`), `src/domain/fiscal/sefaz/provider.ts`, campo novo
+  `fiscal_configs.nfceQrV2`, Fiscal › Configurações fiscais › "Conexão e ambiente", Fiscal › NFC-e (não cobra CSC na
+  versão 3).
+- **Não mudou:** `nfceUrls` e a tabela de endereços; a Focus NFe; o CSC no cofre (um só, o de produção); nenhum
+  teste existente.
+- **Regras:** `docs/regras-assumidas.md` §80 (inclui até quando a versão 2 é aceita).
+- **Testes:** `tests/etapa9-qr-v3.test.ts` (8).
+- **Catálogo:** só a nota do 04.02; continuam 73 unidades e 63 vendáveis; 04.02 continua EXT.

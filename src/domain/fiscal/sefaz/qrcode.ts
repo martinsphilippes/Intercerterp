@@ -6,7 +6,8 @@ import { esc, NfeXmlError } from "./xml-nfe";
 /**
  * QR Code da NFC-e e grupo `infNFeSupl`.
  *
- * Versão por UF e ambiente vem da tabela de web services (`data/webservices.json` → `nfce.qr`):
+ * Versão em uso: `nfceQr` (v3 nos dois ambientes; v2 só em produção e só com a opção da filial). A tabela de web
+ * services (`data/webservices.json` → `nfce.qr`) dá os endereços por UF e ambiente:
  *  - 200 (QR v2, Manual do DANFE NFC-e/QR Code 5.x): exige CSC e ID do CSC; hash SHA-1 do texto + CSC.
  *      on-line:  chave|2|tpAmb|cIdToken|hash
  *      off-line: chave|2|tpAmb|dia|vNF|digVal(hex)|cIdToken|hash
@@ -26,6 +27,18 @@ export function nfceUrls(uf: string, env: SefazEnvironment): { qrUrl: string; ve
   if (!qr || !urlChave) throw new NfeXmlError(`UF ${uf} sem endereço de consulta da NFC-e (QR Code) na tabela de web services.`);
   const version = qr.version === "300" ? "300" : "200";
   return { qrUrl: qr.url, version, urlChave };
+}
+
+/**
+ * Versão do QR Code que o sistema USA (decisão do titular, 19/12/2026 — etapa 9, item 2.4):
+ *  - versão 3 (NT 2025.001, sem CSC) é o padrão nos DOIS ambientes;
+ *  - versão 2 (com CSC) fica como opção da filial (`fiscal_configs.nfceQrV2`), só em PRODUÇÃO, para o estado que
+ *    recusar a versão 3. Em homologação a opção não tem efeito: o CSC guardado é um só, o de produção.
+ * Os endereços continuam vindo de `nfceUrls` (a coluna `version` da tabela passa a ser só informativa).
+ */
+export function nfceQr(uf: string, env: SefazEnvironment, opts: { v2?: boolean | null } = {}): { qrUrl: string; version: "200" | "300"; urlChave: string } {
+  const t = nfceUrls(uf, env);
+  return { qrUrl: t.qrUrl, urlChave: t.urlChave, version: env === "producao" && opts.v2 === true ? "200" : "300" };
 }
 
 /** URL de consulta pela chave (DANFCE) da UF, ou null quando a UF não está na tabela. */

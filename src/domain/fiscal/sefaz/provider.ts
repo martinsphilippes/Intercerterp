@@ -12,7 +12,7 @@ import { CertificateError, loadPfx, signXml, type SigningCredentials } from "./s
 import { callService, cutElement, httpsTransport, parseXml, SoapTransportError, type SoapTransport } from "./soap";
 import { nfeDateTime, UF_CODE } from "./uf";
 import { NFCE_BLOCKED_UF } from "../production-release";
-import { buildQrCode, digestValueOf, insertSupl, nfceUrls } from "./qrcode";
+import { buildQrCode, digestValueOf, insertSupl, nfceQr } from "./qrcode";
 import { buildDisableXml, buildEventXml, envEvento, EVENT_CANCEL, EVENT_CCE, procEvento, procInut } from "./xml-events";
 import { buildNfeXml, NFE_NS, NfeXmlError, nfeText, type Emitter, type ResponsibleTech } from "./xml-nfe";
 
@@ -363,7 +363,8 @@ export class SefazProvider implements FiscalProvider {
     const uf = emitter.address.uf;
     let qrCode: string | null = null;
     if (model === "nfce") {
-      const urls = nfceUrls(uf, this.environment);
+      // QR Code versão 3 nos dois ambientes; versão 2 só em produção e só com a opção da filial (etapa 9, item 2.4)
+      const urls = nfceQr(uf, this.environment, { v2: this.cfg.nfceQrV2 === true });
       const csc = urls.version === "200" ? await this.csc() : null;
       const destDoc = onlyDigits(String(payload.cnpj_destinatario ?? payload.cpf_destinatario ?? ""));
       qrCode = buildQrCode({
@@ -660,7 +661,7 @@ export class SefazProvider implements FiscalProvider {
         const q = (await this.call({ environment: this.environment, uf, model: "nfce" }, "NfeStatusServico", `<consStatServ xmlns="${NFE_NS}" versao="4.00"><tpAmb>${tpAmb}</tpAmb><cUF>${UF_CODE[uf]}</cUF><xServ>STATUS</xServ></consStatServ>`)).parsed?.retConsStatServ ?? {};
         ok = ok && String(q.cStat) === "107";
         detail.nfce = q.cStat != null ? String(q.cStat) : null;
-        const v = nfceUrls(uf, this.environment).version;
+        const v = nfceQr(uf, this.environment, { v2: this.cfg.nfceQrV2 === true }).version;
         const cscOk = v === "300" || Boolean((await this.csc()) && this.cfg.cscId);
         if (!cscOk) ok = false;
         detail.nfceQrOk = cscOk;
