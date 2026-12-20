@@ -26,6 +26,13 @@ export function schedulePostDeployOnce() {
         g.__intercertPostDeploy = false; // falha passageira (banco fora do ar): a próxima página tenta de novo
         console.error(`[platform_setup] não concluída: ${e instanceof Error ? e.message : "erro"}`);
       }
+      // etapa 10 (20/12/2026): conferência só de leitura da Focus em produção — uma linha de números por servidor
+      try {
+        const [{ getStore }, { logFocusProductionCensus }] = await Promise.all([import("../db"), import("@/domain/maintenance/focus-production-census")]);
+        await logFocusProductionCensus(getStore());
+      } catch (e) {
+        console.error(`[focus_producao] não concluída: ${e instanceof Error ? e.message : "erro"}`);
+      }
     });
   } catch {
     g.__intercertPostDeploy = false; // fora de uma requisição: nada a fazer
