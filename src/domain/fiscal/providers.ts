@@ -408,6 +408,19 @@ const g = globalThis as unknown as { __simFiscal?: SimulatedFiscalProvider };
  * Resolve o provedor configurado. Sem credencial (variável ausente) → null (estado "pendente de configuração").
  * Com `store`, o simulador persiste o estado remoto no banco.
  */
+/**
+ * Etapa 11 — nome da variável da chave da Focus NFe para um ambiente (nunca o valor). `tokenRef` é a variável de sempre;
+ * `tokenRefProducao` (opcional, vazio = desligado) é a chave de produção separada. Homologação: a de sempre. Produção:
+ * a de produção; vazia, a de sempre (como hoje — o teste da liberação confere se ela vale na produção da Focus).
+ * Vínculo removido (`tokenRef` = "") não tem chave nenhuma.
+ */
+export function focusTokenRefFor(config: Record<string, any> | null | undefined, env: "homologacao" | "producao"): string | null {
+  if (!config || config.tokenRef === "") return null;
+  const base = String(config.tokenRef || "FOCUSNFE_TOKEN");
+  const prod = String(config.tokenRefProducao ?? "").trim() || null;
+  return env === "producao" ? (prod ?? base) : base;
+}
+
 export function fiscalProviderFrom(config: Record<string, any> | null, store?: Store): FiscalProvider | null {
   if (!config?.provider) return null;
   if (config.provider === "simulated") {
@@ -417,7 +430,9 @@ export function fiscalProviderFrom(config: Record<string, any> | null, store?: S
   }
   if (config.provider === "focusnfe") {
     if (config.tokenRef === "") return null; // vínculo de credencial removido
-    const ref = config.tokenRef || "FOCUSNFE_TOKEN";
+    // etapa 11: em produção, a variável da chave de produção (quando preenchida); vazia, a de sempre (nada muda)
+    const ref = focusTokenRefFor(config, config.environment === "producao" ? "producao" : "homologacao");
+    if (!ref) return null;
     // nome não permitido (ex.: segredo do sistema gravado antes da validação): não configurado — a variável nunca é lida
     if (fiscalTokenRefProblem(ref)) return null;
     const token = process.env[ref];

@@ -937,3 +937,12 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Campos novos (só acréscimo): `provider` na tabela de liberações e `sentEnvironment` nos documentos fiscais.
   Revisão independente feita; os riscos apontados foram corrigidos. Regras: `docs/regras-assumidas.md` §82.
   Testes: `tests/etapa10-focus-trava.test.ts`. Catálogo não muda.
+
+## Etapa 11 — liberação pela Focus testa a chave de produção (20/12/2026)
+
+- Ao liberar produção pela Focus, o sistema testa a chave de homologação e a de produção da filial (só a conferência,
+  nenhuma nota é emitida). Faltou ou foi recusada a de produção: não libera e a tela diz o motivo.
+- Campo novo e opcional "variável da chave de produção" na configuração fiscal (vazio = como antes).
+- O resultado dos testes fica gravado na liberação (`focusKeyTests`, sem a chave) e na auditoria.
+- Só acréscimo no banco (2 campos). Regras: `docs/regras-assumidas.md` §83.
+  Testes: `tests/etapa11-focus-chave-producao.test.ts`. Catálogo não muda.

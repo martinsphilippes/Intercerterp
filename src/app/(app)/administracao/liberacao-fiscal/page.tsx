@@ -73,6 +73,13 @@ export default async function Page() {
                           : "O estado já tinha liberação em outra filial. Prova: teste de conexão."}{" "}
                         Teste de conexão: {m.release!.testCStat ?? "credencial aceita pela Focus NFe"} ({m.release!.testEnvironment === "producao" ? "produção" : "homologação"}).
                       </p>
+                      {Array.isArray(m.release!.focusKeyTests) && m.release!.focusKeyTests.length > 0 && (
+                        <p className="text-slate-600">
+                          Chaves da Focus NFe testadas na liberação:{" "}
+                          {(m.release!.focusKeyTests as Array<{ environment: string; ok: boolean; at: string }>).map((t) => `${t.environment === "producao" ? "produção" : "homologação"} ${t.ok ? "aceita" : "recusada"}`).join("; ")}
+                          {" "}({formatDateTime((m.release!.focusKeyTests as Array<{ at: string }>)[0].at)}).
+                        </p>
+                      )}
                       {m.release!.accountantName && <p className="text-slate-600">Contador: {m.release!.accountantName} — OK em {formatDate(m.release!.accountantOkDate)}.</p>}
                       {m.release!.note && <p className="text-slate-600">Observação: {m.release!.note}</p>}
                       <p className="text-slate-600">

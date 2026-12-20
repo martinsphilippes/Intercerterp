@@ -866,10 +866,13 @@ export async function fetchXmlByKey(ctx: Ctx, key: string): Promise<{ ok: true; 
   if (!cfg || cfg.provider !== "focusnfe") return { ok: false, message: "Nenhuma integração capaz de baixar XML pela chave está configurada (requer Focus NFe com manifestação do destinatário). Importe o arquivo XML recebido do fornecedor." };
   // vínculo de credencial com nome não permitido (ex.: variável do sistema) nunca é lido
   const { fiscalTokenRefProblem } = await import("./integrations");
-  const refProblem = fiscalTokenRefProblem(cfg.tokenRef || "FOCUSNFE_TOKEN");
+  // etapa 11: em produção, a chave de produção separada quando preenchida (vazia, a de sempre)
+  const { focusTokenRefFor } = await import("./fiscal/providers");
+  const tokenRef = focusTokenRefFor(cfg, cfg.environment === "producao" ? "producao" : "homologacao") ?? (cfg.tokenRef || "FOCUSNFE_TOKEN");
+  const refProblem = fiscalTokenRefProblem(tokenRef);
   if (refProblem) return { ok: false, message: `Integração Focus NFe com vínculo de credencial inválido: ${refProblem} Importe o arquivo XML.` };
-  const token = process.env[cfg.tokenRef || "FOCUSNFE_TOKEN"];
-  if (!token) return { ok: false, message: `Integração Focus NFe sem credencial (${cfg.tokenRef || "FOCUSNFE_TOKEN"}). Importe o arquivo XML.` };
+  const token = process.env[tokenRef];
+  if (!token) return { ok: false, message: `Integração Focus NFe sem credencial (${tokenRef}). Importe o arquivo XML.` };
   const base = cfg.environment === "producao" ? "https://api.focusnfe.com.br" : "https://homologacao.focusnfe.com.br";
   try {
     const res = await fetch(`${base}/v2/nfes_recebidas/${k}.xml`, { headers: { Authorization: "Basic " + Buffer.from(`${token}:`).toString("base64") }, signal: AbortSignal.timeout(20000) });
