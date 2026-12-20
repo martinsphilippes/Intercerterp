@@ -1953,3 +1953,35 @@ Etapa 9, item 2.5, e ajustes de catálogo (04.07 e 38.01).
 - **38.01 (régua de cobrança).** A nota ficou limpa: e-mail com consentimento e aviso na tela; os outros canais são
   citados só pelo código (18.41 manual, 18.47 planejado).
 - **Testes:** `tests/etapa9-catalogo-textos.test.ts`.
+
+## 82. Trava de produção na Focus NFe [Decisão do titular, 20/12/2026]
+
+- **Regra.** A mesma liberação do SEFAZ direto (§79) vale para a Focus NFe: NF-e e NFC-e em produção pela Focus só
+  com a liberação daquela filial, daquele modelo, daquela UF e daquele CNPJ. Sem liberação, o envio é recusado antes
+  de qualquer chamada à Focus (`focusProductionRefusal` em `src/domain/fiscal/production-release.ts`, usada no envio
+  e na inutilização em `src/domain/fiscal/service.ts`). A recusa fica no documento e na auditoria
+  (`fiscal.document.production_refused` e `fiscal.numbers.disable_refused`).
+- **Conferência antes de programar (só leitura).** Em 20/12/2026 a linha `[focus_producao]` do servidor de produção
+  mostrou zero: nenhuma configuração, empresa, filial ou nota da Focus em produção. A trava não muda nada de quem já
+  emite.
+- **O que não muda.** Homologação pela Focus (nada é recusado lá). Cancelamento, carta de correção e consulta de nota
+  já emitida. Nota que a Focus já recebeu: a consulta prévia de sempre vem antes da trava, então nada fica perdido.
+  NFS-e fica fora (a liberação é só da NF-e e da NFC-e). Os textos do SEFAZ direto continuam iguais.
+- **Liberação.** Mesma tela (Administração › Liberação da produção fiscal), só o administrador da plataforma. A filial
+  pode usar o SEFAZ direto ou a Focus NFe. Teste de conexão: no SEFAZ direto, 107; na Focus, a Focus precisa aceitar a
+  credencial da filial na hora (a Focus não devolve o 107 da SEFAZ). O registro guarda o caminho (`provider`).
+- **Prova.** Vale por filial e modelo, qualquer que seja o provedor do teste: NF-e/NFC-e autorizada em homologação
+  pela filial, pelo SEFAZ direto ou pela Focus (nota de simulação ou de produção não vale; chave com a UF, o CNPJ e o
+  modelo da filial). Na Focus não há estado próprio do emissor: vale o ambiente do documento, que agora o emissor
+  acerta para o ambiente em que a Focus de fato enviou. Da segunda filial da UF em diante, basta o teste (regra igual).
+- **Ambiente do envio.** No envio pela Focus o documento grava `sentEnvironment` (o ambiente para onde a Focus de fato
+  enviou). Só nota com esse campo em homologação vale como prova pela Focus; nota antiga da Focus (sem o campo) não
+  serve, porque antes o documento podia guardar o ambiente do rascunho. Se o servidor trocar o endereço da Focus por
+  variável (`FOCUSNFE_BASE_URL`), o ambiente é o do endereço: apontar para a produção da Focus conta como produção.
+- **Santa Catarina.** A NFC-e em SC continua sem liberação possível (§79), então a NFC-e de produção pela Focus em SC
+  fica recusada. A homologação em SC pela Focus não muda. Inutilização pela Focus só aceita NF-e ou NFC-e.
+- **Primeira nota de produção.** O aviso ao administrador da plataforma (§79) vale também para a Focus, só para nota
+  enviada de fato em produção depois desta trava (consulta de nota antiga não conta).
+- **Ponto de atenção.** O token da Focus é diferente em homologação e em produção; o teste feito na liberação confere
+  o token do ambiente em que a filial está naquele momento.
+- **Testes:** `tests/etapa10-focus-trava.test.ts` (Focus falsa: nenhuma chamada sai do teste).

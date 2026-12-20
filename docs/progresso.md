@@ -924,3 +924,16 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - `src/app/(app)/administracao/teste-real/test-list.tsx`: mostra a lista na tela "Teste real", em blocos que abrem e
   fecham. Só texto e leitura: não tem botão, não grava nada e não marca nada como aprovado.
 - Testes: `tests/etapa10-lista-teste.test.ts` (ordem, sem A6, códigos existem no catálogo, sem formulário). Catálogo não muda.
+
+## Etapa 10 — trava de produção na Focus NFe (20/12/2026)
+
+- Antes de programar: a conferência só de leitura (linha `[focus_producao]` do servidor) mostrou zero empresa, filial,
+  configuração ou nota da Focus em produção.
+- A mesma regra de liberação do SEFAZ direto vale para a Focus: NF-e e NFC-e em produção pela Focus só com a liberação
+  da filial e do modelo; sem ela, o envio e a inutilização são recusados antes de chamar a Focus, com auditoria.
+- A prova vale por filial e modelo, qualquer que seja o provedor (nota de homologação do SEFAZ direto ou da Focus).
+  Na Focus, o teste de conexão confere a credencial (a Focus não devolve o 107).
+- Homologação, cancelamento, carta de correção e consulta não mudam. NFS-e fora. Textos do SEFAZ direto iguais.
+- Campos novos (só acréscimo): `provider` na tabela de liberações e `sentEnvironment` nos documentos fiscais.
+  Revisão independente feita; os riscos apontados foram corrigidos. Regras: `docs/regras-assumidas.md` §82.
+  Testes: `tests/etapa10-focus-trava.test.ts`. Catálogo não muda.

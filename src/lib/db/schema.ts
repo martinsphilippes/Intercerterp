@@ -1043,6 +1043,9 @@ export const COLLECTIONS: CollectionDef[] = [
       competenceDate: date, presence: s(2), lastEmailTo: s(200), exitAt: dt,
       // natureza de operação escolhida no assistente (FIS-11/07, opcional — chave da tabela de naturezas)
       operationKey: s(40),
+      // etapa 10, item c: ambiente para onde a Focus NFe de fato enviou o documento (gravado no envio). Só nota com este
+      // campo vale como prova de homologação pela Focus e dispara o aviso da primeira nota de produção.
+      sentEnvironment: s(20),
     },
     indexes: [u("u_ref", "ref"), k("i_model_date", "companyId", "model", "issuedAt"), k("i_origin", "originType", "originId")],
   },
@@ -1832,6 +1835,8 @@ export const COLLECTIONS: CollectionDef[] = [
       ufProofReleaseId: id(), testAt: dt, testEnvironment: s(20), testCStat: s(10), testMessage: s(500), proofs: json,
       accountantName: s(200), accountantOkDate: date, note: s(500), revokedAt: dt, revokedBy: id(), revokedByName: s(200), revokeReason: s(500),
       firstProdAt: dt, firstProdDocId: id(), firstProdStatus: s(20), firstProdCode: s(20), firstProdAuthorizedAt: dt, history: json,
+      // etapa 10, item c: caminho da filial na liberação (sefaz | focusnfe) — a mesma liberação vale para os dois
+      provider: s(20),
     },
     indexes: [k("i_company", "companyId"), k("i_uf_model", "uf", "model")],
   },

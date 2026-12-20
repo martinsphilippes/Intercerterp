@@ -75,11 +75,17 @@ export class FocusNfeProvider implements FiscalProvider {
   readonly id = "focusnfe";
   readonly simulated = false;
   readonly baseUrl: string;
+  /** ambiente para onde esta instância envia (etapa 10: a trava de produção e o ambiente do documento usam este) */
+  readonly environment: "homologacao" | "producao";
   constructor(
     private readonly token: string,
     environment: "homologacao" | "producao",
     baseUrlOverride?: string,
   ) {
+    // endereço trocado por variável do servidor: o ambiente é o do endereço da Focus de verdade (padrão fechado —
+    // apontar para a produção da Focus conta como produção, qualquer que seja a configuração da filial)
+    const o = String(baseUrlOverride ?? "").toLowerCase();
+    this.environment = /(^|[/.])api\.focusnfe\.com\.br/.test(o) ? "producao" : /homologacao\.focusnfe\.com\.br/.test(o) ? "homologacao" : environment;
     this.baseUrl = (baseUrlOverride || (environment === "producao" ? "https://api.focusnfe.com.br" : "https://homologacao.focusnfe.com.br")).replace(/\/$/, "");
   }
 
@@ -192,7 +198,8 @@ export class FocusNfeProvider implements FiscalProvider {
     // 404 com JSON válido comprova autenticação; 401/403 indica credencial inválida.
     const { httpStatus, json } = await this.call("GET", `/v2/nfe/teste-conexao-${cnpj || "intercert"}-${Date.now()}`);
     if (httpStatus === 401 || httpStatus === 403) return { ok: false, httpStatus, message: `Credencial recusada pelo provedor (HTTP ${httpStatus}). Verifique o token na variável de ambiente.` };
-    if (httpStatus === 404 || httpStatus === 200) return { ok: true, httpStatus, message: `Autenticação aceita pela Focus NFe (${this.baseUrl}, HTTP ${httpStatus}).` };
+    // detalhe (etapa 10): a liberação da produção confere que o teste foi feito agora, pela Focus, e em qual ambiente
+    if (httpStatus === 404 || httpStatus === 200) return { ok: true, httpStatus, message: `Autenticação aceita pela Focus NFe (${this.baseUrl}, HTTP ${httpStatus}).`, detail: { provider: "focusnfe", environment: this.environment, uf: "", nfe: null, nfce: null } };
     return { ok: false, httpStatus, message: `Resposta inesperada do provedor (HTTP ${httpStatus}): ${json?.mensagem ?? ""}` };
   }
 }
