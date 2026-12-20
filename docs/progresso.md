@@ -915,3 +915,12 @@ permissão própria (fora da sincronização automática de perfis já gravados)
   UMA linha `[focus_producao]` só com números (configurações, filiais efetivas, notas autorizadas em produção pela Focus).
   Não grava nada no banco (testado: o banco fica idêntico antes e depois).
 - Testes: `tests/etapa10-focus-censo.test.ts`. Catálogo não muda.
+
+## Etapa 10 — lista de teste na tela "Teste real" (20/12/2026)
+
+- `src/domain/release/test-list.ts`: a lista inteira e corrigida (blocos A a G, com F6 e as linhas novas da etapa 9,
+  sem o A6), na ordem recomendada: C2 antes da NFC-e e A13 a A17 por último. Cada teste diz o que fazer, o que deve
+  aparecer e qual item do catálogo ele libera.
+- `src/app/(app)/administracao/teste-real/test-list.tsx`: mostra a lista na tela "Teste real", em blocos que abrem e
+  fecham. Só texto e leitura: não tem botão, não grava nada e não marca nada como aprovado.
+- Testes: `tests/etapa10-lista-teste.test.ts` (ordem, sem A6, códigos existem no catálogo, sem formulário). Catálogo não muda.
