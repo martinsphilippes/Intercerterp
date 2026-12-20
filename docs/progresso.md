@@ -907,3 +907,11 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - **38.01:** nota limpa. Linha de teste antigo ajustada com autorização do titular: `tests/etapa7-grupo3.test.ts:229`.
 - **Regras:** `docs/regras-assumidas.md` §81. **Testes:** `tests/etapa9-catalogo-textos.test.ts`.
 - **Catálogo:** nenhuma situação mudou; continuam 73 unidades e 63 vendáveis.
+
+## Etapa 10 — conferência da Focus em produção, só leitura (20/12/2026)
+
+- Pedido do titular antes da trava de produção da Focus: saber se existe empresa ou filial com a Focus em "produção".
+- `src/domain/maintenance/focus-production-census.ts`: logo depois da publicação, cada servidor escreve no registro
+  UMA linha `[focus_producao]` só com números (configurações, filiais efetivas, notas autorizadas em produção pela Focus).
+  Não grava nada no banco (testado: o banco fica idêntico antes e depois).
+- Testes: `tests/etapa10-focus-censo.test.ts`. Catálogo não muda.
