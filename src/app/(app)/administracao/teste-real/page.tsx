@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { canDo } from "@/lib/permissions";
 import { REAL_TEST_MODULES, realTestReadiness, type CheckItem } from "@/domain/release/real-test";
 import { moduleDecision } from "@/lib/server/modules";
+import { TestList } from "./test-list";
 
 export const metadata = { title: "Teste real" };
 export const dynamic = "force-dynamic";
@@ -78,6 +79,7 @@ export default async function Page() {
         ))}
       </div>
       <p className="mt-4 text-xs text-slate-500">O roteiro de cada teste e o lugar para anotar o resultado estão em docs/validacao.md (seção 6).</p>
+      <TestList />
     </>
   );
 }
