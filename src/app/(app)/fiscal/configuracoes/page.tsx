@@ -81,6 +81,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const cscProblem = cfg?.cscTokenRef ? cscRefProblem(cfg.cscTokenRef) : null;
   const certPassProblem = cfg?.certificate?.passwordRef ? secretRefProblem(cfg.certificate.passwordRef, { label: "Senha", example: "CERT_A1_SENHA" }) : null;
   const tokenDefined = cfg?.tokenRef && !tokenProblem ? Boolean(process.env[cfg.tokenRef]) : false;
+  const prodTokenProblem = cfg?.tokenRefProducao ? fiscalTokenRefProblem(cfg.tokenRefProducao) : null;
+  const prodTokenDefined = cfg?.tokenRefProducao && !prodTokenProblem ? Boolean(process.env[cfg.tokenRefProducao]) : false;
   const cscDefined = cfg?.cscTokenRef && !cscProblem ? Boolean(process.env[cfg.cscTokenRef]) : false;
   const certPassDefined = cfg?.certificate?.passwordRef && !certPassProblem ? Boolean(process.env[cfg.certificate.passwordRef]) : false;
   const vault = await fiscalSecretStatus(s.ctx.store, s.ctx.companyId, branch?.id ?? null, "cert_password");
@@ -317,6 +319,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                   <Field label="Provedor"><Select name="provider" defaultValue={cfg.provider ?? "simulated"} options={[{ value: "focusnfe", label: "Focus NFe" }, { value: "simulated", label: "Simulação (sem validade fiscal)" }, { value: "sefaz", label: "SEFAZ direto (sem custo de provedor)" }, { value: "nfse_nacional", label: "NFS-e Padrão Nacional (sem custo de provedor)" }]} /></Field>
                   <Field label="Ambiente" hint="Homologação e produção são contextos distintos no provedor."><Select name="environment" defaultValue={cfg.environment ?? "homologacao"} options={[{ value: "homologacao", label: "Homologação (testes)" }, { value: "producao", label: "Produção (validade fiscal)" }]} /></Field>
                   <Field label="Variável de ambiente do token" hint={<span>Somente o NOME. {cfg.tokenRef ? <RefBadge problem={tokenProblem} defined={Boolean(tokenDefined)} /> : null}</span>}><Input name="tokenRef" defaultValue={cfg.tokenRef ?? "FOCUSNFE_TOKEN"} /></Field>
+                  {cfg.provider === "focusnfe" && (
+                    <Field label="Focus NFe — variável da chave de produção (opcional)" hint={<span>Somente o NOME. A Focus usa uma chave para homologação e outra para produção; a liberação da produção testa as duas. Vazio: em produção vale a variável acima. {cfg.tokenRefProducao ? <RefBadge problem={prodTokenProblem} defined={Boolean(prodTokenDefined)} /> : null}</span>}><Input name="tokenRefProducao" defaultValue={cfg.tokenRefProducao ?? ""} placeholder="FOCUSNFE_TOKEN_PRODUCAO" /></Field>
+                  )}
                   <Field label="CSC da NFC-e — ID (idToken)"><Input name="cscId" defaultValue={cfg.cscId ?? ""} /></Field>
                   <Field label="CSC da NFC-e — variável do código" hint={<span>Somente o NOME. {cfg.cscTokenRef ? <RefBadge problem={cscProblem} defined={Boolean(cscDefined)} definedLabel="definida" missingLabel="não definida" /> : null}</span>}><Input name="cscTokenRef" defaultValue={cfg.cscTokenRef ?? "NFCE_CSC"} /></Field>
                 </FormGrid>

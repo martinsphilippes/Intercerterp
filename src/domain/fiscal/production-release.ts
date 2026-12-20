@@ -148,11 +148,72 @@ export interface ConnectionDetail {
 }
 
 export interface ReleaseCondition {
-  key: "provider" | "model" | "uf" | "connection" | "proof" | "accountant";
+  key: "provider" | "model" | "uf" | "connection" | "proof" | "accountant" | "focus_key_homologacao" | "focus_key_producao";
   ok: boolean;
   /** null = só dá para saber na hora (teste de conexão) */
   pending?: boolean;
   text: string;
+}
+
+// ───────────────────────────── etapa 11: chaves da Focus (homologação e produção)
+
+export type FocusKeyEnv = "homologacao" | "producao";
+const KEY_LABEL: Record<FocusKeyEnv, string> = { homologacao: "homologação", producao: "produção" };
+
+/** Resultado do teste de uma chave da Focus: nunca guarda a chave, só o resultado. */
+export interface FocusKeyTest {
+  environment: FocusKeyEnv;
+  ok: boolean;
+  message: string;
+  httpStatus: number | null;
+  at: string;
+}
+export type FocusKeyTests = Record<FocusKeyEnv, FocusKeyTest>;
+
+/** Problema da chave que se vê sem chamar a Focus (variável não configurada, nome não permitido ou não definida). */
+export async function focusKeyStaticProblem(cfg: Doc | null, env: FocusKeyEnv): Promise<string | null> {
+  const { focusTokenRefFor } = await import("./providers");
+  const { fiscalTokenRefProblem } = await import("../integrations");
+  const label = KEY_LABEL[env];
+  if (cfg?.tokenRef === "") return `Falta a chave de ${label} da Focus NFe: o vínculo de credencial foi removido (Central de integrações).`;
+  const ref = focusTokenRefFor(cfg, env);
+  if (!ref) return `Falta a chave de ${label} da Focus NFe (Fiscal › Configurações fiscais › Conexão e ambiente).`;
+  const p = fiscalTokenRefProblem(ref);
+  if (p) return `Chave de ${label} da Focus NFe com nome de variável não permitido: ${p}`;
+  if (!process.env[ref]) return `Falta a chave de ${label} da Focus NFe: a variável ${ref} não está definida no servidor.`;
+  return null;
+}
+
+/**
+ * Testa as duas chaves da Focus da filial: só a conferência da chave (consulta de uma referência que não existe),
+ * nenhuma nota é emitida. A chave de produção é testada no endereço de produção da Focus; a de homologação, no de
+ * homologação. A chave nunca aparece no resultado.
+ */
+export async function testFocusKeys(cfg: Doc | null, cnpj: string): Promise<FocusKeyTests> {
+  const { FocusNfeProvider, focusTokenRefFor } = await import("./providers");
+  const out = {} as FocusKeyTests;
+  for (const env of ["homologacao", "producao"] as const) {
+    const label = KEY_LABEL[env];
+    const at = nowIso();
+    const problem = await focusKeyStaticProblem(cfg, env);
+    if (problem) {
+      out[env] = { environment: env, ok: false, message: problem, httpStatus: null, at };
+      continue;
+    }
+    const provider = new FocusNfeProvider(String(process.env[focusTokenRefFor(cfg, env)!]), env, process.env.FOCUSNFE_BASE_URL || undefined);
+    // endereço trocado por variável do servidor apontando para o outro ambiente: o teste não diria nada desta chave
+    if (provider.environment !== env) {
+      out[env] = { environment: env, ok: false, message: `Chave de ${label} da Focus NFe não testada: o endereço da Focus configurado no servidor é de ${KEY_LABEL[provider.environment]}.`, httpStatus: null, at };
+      continue;
+    }
+    try {
+      const r = (await provider.test(cnpj)) as { ok: boolean; message: string; httpStatus?: number };
+      out[env] = { environment: env, ok: r.ok, message: (r.ok ? `Chave de ${label} aceita pela Focus NFe.` : `Chave de ${label} recusada pela Focus NFe: ${r.message}`).slice(0, 400), httpStatus: r.httpStatus ?? null, at };
+    } catch (e: any) {
+      out[env] = { environment: env, ok: false, message: `Chave de ${label} da Focus NFe não conferida (falha de conexão): ${String(e?.message ?? e)}`.slice(0, 400), httpStatus: null, at };
+    }
+  }
+  return out;
 }
 
 export interface ProofNote {
@@ -221,7 +282,7 @@ export interface ReleaseCheck {
  * Confere as condições da filial e do modelo. Sem `test`, a condição da conexão fica "a conferir na hora" (a tela usa
  * assim); a liberação sempre passa o resultado do teste feito naquele instante.
  */
-export async function releaseConditions(ctx: Ctx, branchId: string, model: ReleaseModel, test?: { ok: boolean; message: string; detail?: ConnectionDetail | null } | null): Promise<ReleaseCheck> {
+export async function releaseConditions(ctx: Ctx, branchId: string, model: ReleaseModel, test?: { ok: boolean; message: string; detail?: ConnectionDetail | null } | null, keyTests?: FocusKeyTests | null): Promise<ReleaseCheck> {
   const label = RELEASE_MODEL_LABEL[model];
   const [company, branch] = await Promise.all([ctx.store.get("companies", ctx.companyId), ctx.store.get("branches", branchId)]);
   assert(branch && branch.companyId === ctx.companyId, "Filial não encontrada nesta empresa.");
@@ -270,6 +331,20 @@ export async function releaseConditions(ctx: Ctx, branchId: string, model: Relea
         ? `Teste de conexão: 107 para a ${label} (${test!.detail!.environment}).`
         : `Teste de conexão sem a resposta 107 para a ${label}: ${String(test?.message ?? "sem resposta").slice(0, 300)}`,
   });
+
+  // etapa 11: Focus — as duas chaves (homologação e produção). Sem o teste (tela), mostra o que falta sem chamar a Focus.
+  if (isFocus) {
+    for (const env of ["homologacao", "producao"] as const) {
+      const key = env === "homologacao" ? ("focus_key_homologacao" as const) : ("focus_key_producao" as const);
+      if (keyTests === undefined) {
+        const problem = await focusKeyStaticProblem(cfg, env);
+        conditions.push({ key, ok: !problem, pending: !problem, text: problem ?? `Chave de ${KEY_LABEL[env]} da Focus NFe: o sistema testa na hora da liberação (só a conferência da chave; nenhuma nota é emitida).` });
+      } else {
+        const t = keyTests?.[env];
+        conditions.push({ key, ok: Boolean(t?.ok), text: t?.message ?? `Chave de ${KEY_LABEL[env]} da Focus NFe não testada.` });
+      }
+    }
+  }
 
   const id = releaseId(ctx.companyId, branchId, model);
   const proven = ufOk ? await ufProven(ctx.store, uf, model, id) : null;
@@ -358,17 +433,19 @@ export async function releaseProduction(ctx: Ctx, input: { branchId: string; mod
   }
 
   // o sistema confere sozinho: teste de conexão feito agora, com o certificado da filial
-  const { testFiscalConnection } = await import("./service");
+  const { testFiscalConnection, getFiscalConfig } = await import("./service");
   const test = (await testFiscalConnection(ctx, branch.id)) as { ok: boolean; message: string; detail?: ConnectionDetail | null };
-  const check = await releaseConditions(ctx, branch.id, model, test);
+  // etapa 11: Focus — testa também as duas chaves (homologação e produção); só a conferência, nenhuma nota é emitida
+  const cfgNow = await getFiscalConfig(ctx.store, ctx.companyId, branch.id);
+  const viaProvider = cfgNow?.provider === "focusnfe" ? "focusnfe" : "sefaz";
+  const keyTests = viaProvider === "focusnfe" ? await testFocusKeys(cfgNow, emitterCnpj(company, branch)) : null;
+  const check = await releaseConditions(ctx, branch.id, model, test, keyTests);
   if (!check.ok) {
     const missing = check.conditions.filter((c) => !c.ok).map((c) => c.text);
     await audit(ctx, { module: "fiscal", action: "production.release_refused", entityType: "fiscal_production_release", entityId: id, summary: `Liberação da produção (${label}) recusada: ${missing.join(" | ")}`.slice(0, 480), result: "failure", branchId: branch.id });
     throw new BusinessError(`Não liberado. ${missing.join(" ")}`, "release_conditions");
   }
 
-  const { getFiscalConfig } = await import("./service");
-  const viaProvider = (await getFiscalConfig(ctx.store, ctx.companyId, branch.id))?.provider === "focusnfe" ? "focusnfe" : "sefaz";
   const data: Record<string, any> = {
     companyId: ctx.companyId,
     branchId: branch.id,
@@ -385,6 +462,7 @@ export async function releaseProduction(ctx: Ctx, input: { branchId: string; mod
     testAt: nowIso(),
     testEnvironment: test.detail?.environment ?? null,
     testCStat: viaProvider === "focusnfe" ? null : "107",
+    focusKeyTests: keyTests ? [keyTests.homologacao, keyTests.producao] : null,
     testMessage: String(test.message ?? "").slice(0, 500),
     proofs: check.firstOfUf ? check.proofs : [],
     accountantName: model === "nfce" ? accountantName.slice(0, 200) : null,
@@ -408,11 +486,11 @@ export async function releaseProduction(ctx: Ctx, input: { branchId: string; mod
     }
   }
   const proofText = check.firstOfUf ? `primeira filial da UF; prova: ${label} nº ${check.proofs.map((p) => p.number ?? "?").join(", ")} em homologação` : "UF já liberada em outra filial; prova: teste de conexão";
-  const testText = viaProvider === "focusnfe" ? "credencial aceita pela Focus NFe" : "teste de conexão 107";
+  const testText = viaProvider === "focusnfe" ? "credencial aceita pela Focus NFe; chaves de homologação e de produção aceitas" : "teste de conexão 107";
   await audit(ctx, {
     module: "fiscal", action: "production.release", entityType: "fiscal_production_release", entityId: id, branchId: branch.id,
     summary: `Produção liberada ${viaProvider === "focusnfe" ? "na Focus NFe" : "no SEFAZ direto"}: ${label}, filial ${branch.name}, UF ${check.uf} (${proofText}; ${testText}${model === "nfce" ? `; contador ${accountantName}, OK em ${accountantOkDate}` : ""})`.slice(0, 480),
-    before: before ? snapshot(before) : null, after: { ...snapshot(doc), firstOfUf: doc.firstOfUf, proofs: doc.proofs, accountantName: doc.accountantName, accountantOkDate: doc.accountantOkDate },
+    before: before ? snapshot(before) : null, after: { ...snapshot(doc), firstOfUf: doc.firstOfUf, proofs: doc.proofs, accountantName: doc.accountantName, accountantOkDate: doc.accountantOkDate, focusKeyTests: doc.focusKeyTests ?? null },
   });
   return doc;
 }

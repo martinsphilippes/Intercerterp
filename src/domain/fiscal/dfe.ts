@@ -42,8 +42,9 @@ export async function dfeAccess(ctx: Ctx): Promise<Access> {
   const cfg = await ctx.store.get("fiscal_configs", detId("fiscalcfg", `${ctx.companyId}|${branchId}`));
   if (!cfg || cfg.provider !== "focusnfe") return { ok: false, message: "A consulta de notas recebidas usa a integração Focus NFe da filial, que não está configurada. Até lá, importe o XML recebido do fornecedor." };
   const { fiscalTokenRefProblem } = await import("../integrations");
-  const ref = cfg.tokenRef || "FOCUSNFE_TOKEN";
-  if (cfg.tokenRef === "" || fiscalTokenRefProblem(ref)) return { ok: false, message: "Integração Focus NFe sem vínculo de credencial válido. Revise em Fiscal › Configurações." };
+  const { focusTokenRefFor } = await import("./providers");
+  const ref = focusTokenRefFor(cfg, cfg.environment === "producao" ? "producao" : "homologacao") ?? "";
+  if (cfg.tokenRef === "" || !ref || fiscalTokenRefProblem(ref)) return { ok: false, message: "Integração Focus NFe sem vínculo de credencial válido. Revise em Fiscal › Configurações." };
   const token = process.env[ref];
   if (!token) return { ok: false, message: "Integração Focus NFe sem credencial no servidor. Revise em Fiscal › Configurações." };
   const branch = await ctx.store.get("branches", branchId);

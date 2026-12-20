@@ -1982,6 +1982,26 @@ Etapa 9, item 2.5, e ajustes de catálogo (04.07 e 38.01).
   fica recusada. A homologação em SC pela Focus não muda. Inutilização pela Focus só aceita NF-e ou NFC-e.
 - **Primeira nota de produção.** O aviso ao administrador da plataforma (§79) vale também para a Focus, só para nota
   enviada de fato em produção depois desta trava (consulta de nota antiga não conta).
-- **Ponto de atenção.** O token da Focus é diferente em homologação e em produção; o teste feito na liberação confere
-  o token do ambiente em que a filial está naquele momento.
+- **Ponto de atenção.** O token da Focus é diferente em homologação e em produção. Resolvido na etapa 11 (§83): a
+  liberação testa as duas chaves.
 - **Testes:** `tests/etapa10-focus-trava.test.ts` (Focus falsa: nenhuma chamada sai do teste).
+
+## 83. Liberação pela Focus testa a chave de produção [Decisão do titular, 20/12/2026]
+
+- **Regra.** Ao liberar uma filial e um modelo para produção pela Focus NFe, o sistema testa a chave de homologação
+  (no endereço de homologação da Focus) e a chave de produção (no endereço de produção). Se a chave de produção faltar
+  ou for recusada, a liberação não é concluída e a tela diz o motivo. Só a conferência da chave (consulta de uma
+  referência que não existe): nenhuma nota é emitida.
+- **Onde fica a chave de produção.** Campo novo e opcional "Focus NFe — variável da chave de produção" em Fiscal ›
+  Configurações fiscais › Conexão e ambiente (`fiscal_configs.tokenRefProducao`): só o NOME da variável do servidor,
+  com a mesma regra de nome da variável de sempre. Vazio: em produção vale a variável de sempre, exatamente como antes
+  (`focusTokenRefFor` em `src/domain/fiscal/providers.ts`); aí o teste da liberação confere se ela vale na produção da
+  Focus — a chave de homologação é recusada lá, e a liberação para.
+- **Na tela, antes de liberar.** Sem chamar a Focus, a tela já mostra se a variável da chave falta, tem nome não
+  permitido ou não está definida no servidor (condições "chave de homologação" e "chave de produção").
+- **Registro.** O resultado dos dois testes fica na liberação (`fiscal_production_releases.focusKeyTests`: ambiente,
+  aceita ou não, mensagem, código HTTP e hora — nunca a chave) e na auditoria. Recusa: auditoria
+  `fiscal.production.release_refused` com o motivo.
+- **Emissão.** Com a variável preenchida, a nota de produção pela Focus usa a chave de produção; as consultas de notas
+  recebidas e de XML pela chave também. Homologação e SEFAZ direto não mudam.
+- **Testes:** `tests/etapa11-focus-chave-producao.test.ts` (Focus falsa: nenhuma chamada sai do teste).

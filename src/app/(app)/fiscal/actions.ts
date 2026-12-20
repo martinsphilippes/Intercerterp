@@ -270,6 +270,10 @@ export async function saveConfigAction(fd: FormData) {
       assert(/^[A-Z][A-Z0-9_]{1,80}$/.test(tokenRef), "Informe o NOME da variável de ambiente do token (ex.: FOCUSNFE_TOKEN), nunca o token.");
       const cscTokenRef = fopt(fd, "cscTokenRef");
       if (cscTokenRef) assert(/^[A-Z][A-Z0-9_]{1,80}$/.test(cscTokenRef), "Informe o NOME da variável do CSC.");
+      // etapa 11: variável da chave de produção da Focus (opcional; vazia = a de sempre)
+      const tokenRefProducao = fopt(fd, "tokenRefProducao");
+      if (tokenRefProducao) assert(/^[A-Z][A-Z0-9_]{1,80}$/.test(tokenRefProducao), "Informe o NOME da variável da chave de produção (ex.: FOCUSNFE_TOKEN_PRODUCAO), nunca a chave.");
+      if (fd.has("tokenRefProducao")) Object.assign(data, { tokenRefProducao: tokenRefProducao ?? null });
       Object.assign(data, { provider, environment: fstr(fd, "environment") === "producao" ? "producao" : "homologacao", tokenRef, cscId: fopt(fd, "cscId"), cscTokenRef, nfceQrV2: fbool(fd, "nfceQrV2") });
     } else if (section === "taxdefault") {
       Object.assign(data, { defaultTaxGroupId: fopt(fd, "defaultTaxGroupId"), approxTaxBps: parseBps(fstr(fd, "approxTax") || "0") });

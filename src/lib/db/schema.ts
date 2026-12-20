@@ -997,6 +997,8 @@ export const COLLECTIONS: CollectionDef[] = [
     label: "Configurações fiscais",
     fields: {
       ...ctx, scopeKey: s(200, true), provider: s(40), environment: s(20), tokenRef: s(120), nfeEnabled: bool, nfceEnabled: bool,
+      // etapa 11: NOME da variável da chave de PRODUÇÃO da Focus NFe (opcional; vazio = a variável de sempre)
+      tokenRefProducao: s(120),
       nfseEnabled: bool, nfeSeries: int, nfeNextNumber: int, nfceSeries: int, nfceNextNumber: int, nfseSeries: s(10),
       rpsNextNumber: int, nfseStandard: s(20), cscId: s(20), cscTokenRef: s(120), contingency: bool, contingencyReason: s(300),
       // etapa 9, item 2.4: QR Code da NFC-e na versão 2 (com CSC) só nesta filial e só em produção; desligado = versão 3
@@ -1837,6 +1839,8 @@ export const COLLECTIONS: CollectionDef[] = [
       firstProdAt: dt, firstProdDocId: id(), firstProdStatus: s(20), firstProdCode: s(20), firstProdAuthorizedAt: dt, history: json,
       // etapa 10, item c: caminho da filial na liberação (sefaz | focusnfe) — a mesma liberação vale para os dois
       provider: s(20),
+      // etapa 11: resultado do teste das chaves da Focus (homologação e produção) feito na liberação — nunca a chave
+      focusKeyTests: json,
     },
     indexes: [k("i_company", "companyId"), k("i_uf_model", "uf", "model")],
   },

@@ -141,6 +141,11 @@ export async function saveFiscalConfig(ctx: Ctx, branchId: string | null, data: 
     const p = fiscalTokenRefProblem(data.tokenRef);
     assert(!p, p ?? "", "secret_ref");
   }
+  // etapa 11: variável da chave de produção da Focus (opcional) — mesma regra de nome da variável de sempre
+  if ("tokenRefProducao" in data && data.tokenRefProducao) {
+    const p = fiscalTokenRefProblem(data.tokenRefProducao);
+    assert(!p, p ?? "", "secret_ref");
+  }
   if ("cscTokenRef" in data && data.cscTokenRef) {
     const p = cscRefProblem(data.cscTokenRef);
     assert(!p, p ?? "", "secret_ref");
@@ -154,6 +159,7 @@ export async function saveFiscalConfig(ctx: Ctx, branchId: string | null, data: 
   const connChanged =
     !before ||
     ["provider", "environment", "tokenRef", "simulateOutage"].some((k) => k in data && before[k] !== data[k]) ||
+    ("tokenRefProducao" in data && (before.tokenRefProducao ?? null) !== (data.tokenRefProducao ?? null)) ||
     // etapa 9, item 2.4: trocar a versão do QR Code da NFC-e pede teste novo (o teste confere o CSC da versão 2)
     ("nfceQrV2" in data && Boolean(before.nfceQrV2) !== Boolean(data.nfceQrV2));
   if (connChanged) {
