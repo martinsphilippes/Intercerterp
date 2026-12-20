@@ -1397,8 +1397,11 @@ async function applyResult(ctx: Ctx, doc: Doc, r: ProviderResult, eventType: str
     lastAttemptAt: nowIso(),
   };
   // SEFAZ direto: o ambiente do documento é o da transmissão de verdade (o rascunho pode ter nascido em outro ambiente)
-  const sentEnv = provider.id === "sefaz" ? (r.raw as any)?.environment : null;
+  // Focus NFe (etapa 10): o ambiente é o da instância que transmitiu (a configuração pode ter mudado depois do rascunho)
+  const sentEnv = provider.id === "sefaz" ? (r.raw as any)?.environment : provider.id === "focusnfe" ? (provider as { environment?: string }).environment : null;
   if ((sentEnv === "producao" || sentEnv === "homologacao") && sentEnv !== doc.environment && ["authorized", "rejected", "denied", "processing"].includes(status)) patch.environment = sentEnv;
+  // Focus: registra o ambiente do envio de verdade (só no envio; consulta não grava) — base da prova e do aviso
+  if (provider.id === "focusnfe" && eventType === "send" && (sentEnv === "producao" || sentEnv === "homologacao")) patch.sentEnvironment = sentEnv;
   if (r.accessKey) patch.accessKey = r.accessKey;
   if (r.number && (doc.model === "nfse" || !doc.number)) patch.number = r.number;
   if (r.series && !doc.series) patch.series = r.series;
@@ -1413,7 +1416,7 @@ async function applyResult(ctx: Ctx, doc: Doc, r: ProviderResult, eventType: str
   const updated = await ctx.store.update("fiscal_documents", doc.id, patch);
   await addEvent(ctx, doc.id, eventType, status, r.message ?? DOC_STATUS_LABEL[status], undefined, r.raw, r.protocol);
   // primeira nota de produção de cada UF no SEFAZ direto: avisa o administrador da plataforma (nunca derruba a emissão)
-  if (provider.id === "sefaz" && ((r.raw as any)?.environment ?? updated.environment) === "producao") await (await import("./production-release")).noteProductionResult(ctx, updated, r).catch(() => undefined);
+  if ((provider.id === "sefaz" || provider.id === "focusnfe") && (provider.id === "sefaz" ? ((r.raw as any)?.environment ?? updated.environment) : updated.sentEnvironment) === "producao") await (await import("./production-release")).noteProductionResult(ctx, updated, r).catch(() => undefined);
   // Arquivo XML autorizado: guarda cópia no armazenamento próprio (contabilidade/backup)
   if (status === "authorized" && r.xmlPath && !doc.xmlFileId && !provider.simulated) {
     try {
@@ -1635,6 +1638,15 @@ export async function transmitDocument(ctx: Ctx, documentId: string, opts: { onB
     return hold(
       `Já existe ${MODEL_LABEL[dup.model]} ${dup.number ? "nº " + dup.number : dup.ref} ${DOC_STATUS_LABEL[dup.status].toLowerCase()} para esta operação (${ORIGIN_LABEL[doc.originType] ?? doc.originType}). Cancele-a antes de transmitir este documento, ou descarte este documento.`,
     );
+  // etapa 10, item c — trava de produção na Focus NFe: a mesma regra de liberação do SEFAZ direto (por filial e modelo)
+  if (provider.id === "focusnfe") {
+    const { focusProductionRefusal, emitterCnpj } = await import("./production-release");
+    const refused = await focusProductionRefusal(ctx.store, { companyId: ctx.companyId, branchId: doc.branchId ?? null, model: doc.model, environment: (provider as { environment?: string }).environment, cnpj: emitterCnpj(company, branch) });
+    if (refused) {
+      await audit(ctx, { module: "fiscal", action: "document.production_refused", entityType: "fiscal_document", entityId: doc.id, summary: `Emissão em produção pela Focus NFe recusada: ${refused.message}`.slice(0, 480), result: "failure", branchId: doc.branchId });
+      return hold(refused.message);
+    }
+  }
   // verificação prévia de disponibilidade (parâmetro): não envia se o último teste (≤10 min) falhou ou o novo teste falhar
   if (cfg.checkAvailability) {
     const fresh = cfg.lastTestAt && Date.now() - new Date(cfg.lastTestAt).getTime() < 10 * 60000;
@@ -1943,6 +1955,17 @@ export async function disableNumbers(ctx: Ctx, input: { branchId: string; model:
   const provider = providerFor(ctx.store, cfg);
   assert(provider, "Provedor fiscal indisponível.");
   const branch = await ctx.store.getOrThrow("branches", input.branchId);
+  // etapa 10, item c — inutilização em produção pela Focus NFe: mesma trava da emissão (nada é enviado sem liberação)
+  if (provider!.id === "focusnfe") {
+    assert(input.model === "nfe" || input.model === "nfce", "Modelo inválido: a inutilização é da NF-e ou da NFC-e.");
+    const { focusProductionRefusal, emitterCnpj } = await import("./production-release");
+    const company = await ctx.store.get("companies", ctx.companyId);
+    const refused = await focusProductionRefusal(ctx.store, { companyId: ctx.companyId, branchId: input.branchId, model: input.model, environment: (provider as { environment?: string }).environment, cnpj: emitterCnpj(company, branch) });
+    if (refused) {
+      await audit(ctx, { module: "fiscal", action: "numbers.disable_refused", entityType: "fiscal_config", entityId: cfg?.id ?? input.branchId, summary: `Inutilização ${MODEL_LABEL[input.model]} série ${input.series} nº ${input.from}–${input.to} pela Focus NFe recusada: ${refused.message}`.slice(0, 480), reason: input.justification, result: "failure", branchId: input.branchId });
+      throw new BusinessError(refused.message, refused.code);
+    }
+  }
   let r: ProviderResult;
   try {
     r = await provider!.disable({ cnpj: onlyDigits(branch.cnpj), series: input.series, from: input.from, to: input.to, justification: input.justification.trim(), model: input.model });

@@ -82,19 +82,49 @@ function guard(ctx: Ctx) {
  */
 export async function emissionRefusal(
   store: Store,
-  i: { companyId: string; branchId: string | null; model: ReleaseModel; uf: string; cnpj?: string | null; environment: "homologacao" | "producao"; productionOpen?: boolean },
+  i: { companyId: string; branchId: string | null; model: ReleaseModel; uf: string; cnpj?: string | null; environment: "homologacao" | "producao"; productionOpen?: boolean; via?: string },
 ): Promise<{ code: string; message: string } | null> {
   if (i.model === "nfce" && NFCE_BLOCKED_UF[i.uf]) return { code: "UF_NAO_ATENDIDA", message: NFCE_BLOCKED_UF[i.uf] };
   if (i.environment !== "producao" || i.productionOpen) return null;
   const label = RELEASE_MODEL_LABEL[i.model];
-  const closed = `SEFAZ direto em produção ainda não liberado para esta filial (${label}). A liberação é por filial e por modelo, feita pelo administrador da plataforma depois da homologação real. Use o ambiente de homologação nesta filial.`;
-  if (!i.branchId) return { code: "HOMOLOGACAO", message: `SEFAZ direto em produção: não foi possível identificar a filial emitente pelo CNPJ, e a liberação é por filial (${label}), depois da homologação real. Confira o CNPJ das filiais.` };
+  // caminho usado na emissão (o padrão é o SEFAZ direto; a Focus NFe passa o próprio nome — etapa 10, item c)
+  const via = i.via ?? "SEFAZ direto";
+  const closed = `${via} em produção ainda não liberado para esta filial (${label}). A liberação é por filial e por modelo, feita pelo administrador da plataforma depois da homologação real. Use o ambiente de homologação nesta filial.`;
+  if (!i.branchId) return { code: "HOMOLOGACAO", message: `${via} em produção: não foi possível identificar a filial emitente pelo CNPJ, e a liberação é por filial (${label}), depois da homologação real. Confira o CNPJ das filiais.` };
   const rel = await store.get("fiscal_production_releases", releaseId(i.companyId, i.branchId, i.model));
   if (!rel || rel.status !== "released" || rel.companyId !== i.companyId) return { code: "HOMOLOGACAO", message: closed };
   if (rel.uf !== i.uf) return { code: "HOMOLOGACAO", message: `A produção desta filial (${label}) foi liberada para a UF ${rel.uf}, mas a filial agora está em ${i.uf || "UF não preenchida"}. Peça nova liberação ao administrador da plataforma (vale a regra da homologação real por UF).` };
   // a liberação é do estabelecimento (CNPJ) que provou a homologação: trocar o CNPJ da filial pede nova liberação
   if (rel.cnpj && i.cnpj && rel.cnpj !== onlyDigits(i.cnpj)) return { code: "HOMOLOGACAO", message: `A produção desta filial (${label}) foi liberada para o CNPJ ${rel.cnpj}, mas a filial agora emite com outro CNPJ. Peça nova liberação ao administrador da plataforma (vale a regra da homologação real).` };
   return null;
+}
+
+/**
+ * Etapa 10, item c — trava de produção na Focus NFe. A mesma regra do SEFAZ direto: NF-e e NFC-e em produção pela Focus
+ * só com a liberação daquela filial, daquele modelo, daquela UF e daquele CNPJ. A homologação da Focus não muda (nada
+ * é recusado lá). Cancelamento, carta de correção e consulta de nota já emitida não passam por aqui. NFS-e fica fora
+ * (a liberação é só da NF-e e da NFC-e). Padrão fechado: qualquer dúvida recusa.
+ */
+export const FOCUS_VIA = "Focus NFe";
+export async function focusProductionRefusal(
+  store: Store,
+  i: { companyId: string; branchId: string | null; model: string; environment: string | null | undefined; cnpj?: string | null },
+): Promise<{ code: string; message: string } | null> {
+  if (i.environment !== "producao" || !(RELEASE_MODELS as readonly string[]).includes(i.model)) return null;
+  const model = i.model as ReleaseModel;
+  try {
+    const company = await store.get("companies", i.companyId);
+    let branchId = i.branchId;
+    let branch = branchId ? await store.get("branches", branchId) : null;
+    const cnpj = onlyDigits(i.cnpj ?? "") || emitterCnpj(company, branch);
+    if (!branch || branch.companyId !== i.companyId) {
+      branchId = await resolveEmitterBranch(store, i.companyId, cnpj);
+      branch = branchId ? await store.get("branches", branchId) : null;
+    }
+    return await emissionRefusal(store, { companyId: i.companyId, branchId: branch ? branch.id : null, model, uf: emitterUf(company, branch), cnpj, environment: "producao", via: FOCUS_VIA });
+  } catch {
+    return { code: "HOMOLOGACAO", message: `${FOCUS_VIA} em produção: não foi possível conferir a liberação desta filial (depois da homologação real, por filial e modelo). Tente de novo.` };
+  }
 }
 
 /** Liberação em vigor da filial e do modelo (ou null). */
@@ -138,6 +168,9 @@ export interface ProofNote {
  * Notas que servem de prova: daquele modelo, autorizadas em homologação por aquela filial, pelo SEFAZ direto. O
  * ambiente e a chave são conferidos no estado gravado pelo emissor (`fiscal_sefaz_state`), não só no documento: nota
  * que foi transmitida em produção, de simulação ou gravada por fora não serve.
+ * Etapa 10: a prova vale por filial e modelo, qualquer que seja o provedor do teste — nota autorizada em homologação
+ * pela Focus NFe também serve (a Focus não grava estado próprio aqui: valem o ambiente gravado no envio de verdade
+ * — `sentEnvironment`, desde a etapa 10; nota mais antiga não serve —, a chave e o protocolo).
  */
 export async function proofNotes(store: Store, companyId: string, company: Doc | null, branch: Doc, model: ReleaseModel, uf: string): Promise<ProofNote[]> {
   const docs = await listAll(store, "fiscal_documents", {
@@ -145,7 +178,7 @@ export async function proofNotes(store: Store, companyId: string, company: Doc |
   });
   const cnpj = emitterCnpj(company, branch);
   const candidates = docs
-    .filter((d) => d.companyId === companyId && d.provider === "sefaz" && d.isSimulated !== true && d.protocol && d.authorizedAt && d.ref)
+    .filter((d) => d.companyId === companyId && (d.provider === "sefaz" || d.provider === "focusnfe") && d.isSimulated !== true && d.protocol && d.authorizedAt && d.ref)
     .filter((d) => {
       const key = onlyDigits(d.accessKey ?? "");
       // chave: UF (2) + ano e mês (4) + CNPJ (14) + modelo (2) …
@@ -155,6 +188,12 @@ export async function proofNotes(store: Store, companyId: string, company: Doc |
   const out: ProofNote[] = [];
   for (const d of candidates) {
     if (out.length >= 3) break;
+    if (d.provider === "focusnfe") {
+      // só nota com o ambiente do envio gravado (desde a etapa 10) e enviado de fato em homologação
+      if (d.sentEnvironment !== "homologacao") continue;
+      out.push({ id: d.id, number: d.number ?? null, series: d.series ?? null, accessKey: onlyDigits(d.accessKey), protocol: String(d.protocol), authorizedAt: String(d.authorizedAt) });
+      continue;
+    }
     const st = await store.get("fiscal_sefaz_state", detId("sefazstate", d.ref));
     if (!st || st.companyId !== companyId || st.environment !== "homologacao" || !["authorized", "cancelled"].includes(st.status) || onlyDigits(st.accessKey ?? "") !== onlyDigits(d.accessKey)) continue;
     out.push({ id: d.id, number: d.number ?? null, series: d.series ?? null, accessKey: onlyDigits(d.accessKey), protocol: String(d.protocol), authorizedAt: String(d.authorizedAt) });
@@ -192,7 +231,13 @@ export async function releaseConditions(ctx: Ctx, branchId: string, model: Relea
   const conditions: ReleaseCondition[] = [];
 
   const isSefaz = cfg?.provider === "sefaz";
-  conditions.push({ key: "provider", ok: isSefaz, text: isSefaz ? "A filial usa o SEFAZ direto." : "A filial não usa o SEFAZ direto (Fiscal › Configurações fiscais › Conexão e ambiente). A liberação só existe para esse caminho." });
+  // etapa 10: a mesma liberação vale para a Focus NFe (a trava de produção é a mesma)
+  const isFocus = cfg?.provider === "focusnfe";
+  conditions.push({
+    key: "provider",
+    ok: isSefaz || isFocus,
+    text: isSefaz ? "A filial usa o SEFAZ direto." : isFocus ? "A filial usa a Focus NFe." : "A filial não usa o SEFAZ direto nem a Focus NFe (Fiscal › Configurações fiscais › Conexão e ambiente). A liberação só existe para esses caminhos.",
+  });
 
   const enabled = model === "nfe" ? cfg?.nfeEnabled !== false && Boolean(cfg) : cfg?.nfceEnabled === true;
   conditions.push({ key: "model", ok: enabled, text: enabled ? `${label} habilitada na filial.` : `${label} não está habilitada na filial (Fiscal › Configurações fiscais).` });
@@ -205,12 +250,21 @@ export async function releaseConditions(ctx: Ctx, branchId: string, model: Relea
   const sameUf = !test?.detail || test.detail.uf === uf;
   // NFC-e: além do 107, o QR Code precisa estar pronto (versão 2 sem CSC configurado não emite)
   const qrOk = model !== "nfce" || test?.detail?.nfceQrOk !== false;
-  const connOk = Boolean(test?.detail && test.detail.provider === "sefaz" && cStat === "107" && sameUf && qrOk);
+  const connOk = isFocus
+    ? Boolean(test?.ok && test.detail && test.detail.provider === "focusnfe")
+    : Boolean(test?.detail && test.detail.provider === "sefaz" && cStat === "107" && sameUf && qrOk);
   conditions.push({
     key: "connection",
     ok: connOk,
     pending: test === undefined,
-    text: test === undefined
+    // Focus: o teste confere a credencial na Focus (ela não devolve o 107 da SEFAZ)
+    text: isFocus
+      ? test === undefined
+        ? "Teste de conexão: o sistema testa na hora da liberação e exige que a Focus NFe aceite a credencial da filial."
+        : connOk
+          ? `Teste de conexão: credencial aceita pela Focus NFe (${test!.detail!.environment}).`
+          : `Teste de conexão: a Focus NFe não aceitou a credencial: ${String(test?.message ?? "sem resposta").slice(0, 300)}`
+      : test === undefined
       ? `Teste de conexão: o sistema testa na hora da liberação e exige a resposta 107 para a ${label}.`
       : connOk
         ? `Teste de conexão: 107 para a ${label} (${test!.detail!.environment}).`
@@ -229,7 +283,9 @@ export async function releaseConditions(ctx: Ctx, branchId: string, model: Relea
       ? `A UF ${uf} já tem ${label} liberada em outra filial: basta o teste de conexão.`
       : proofs.length
         ? `Primeira filial da UF ${uf}: ${label} nº ${proofs.map((p) => p.number ?? "?").join(", ")} autorizada em homologação por esta filial.`
-        : `Primeira filial da UF ${uf || "?"}: falta uma ${label} autorizada em homologação por esta filial, pelo SEFAZ direto (nota de simulação não vale).`,
+        : isFocus
+          ? `Primeira filial da UF ${uf || "?"}: falta uma ${label} autorizada em homologação por esta filial, pela Focus NFe ou pelo SEFAZ direto (nota de simulação não vale).`
+          : `Primeira filial da UF ${uf || "?"}: falta uma ${label} autorizada em homologação por esta filial, pelo SEFAZ direto (nota de simulação não vale).`,
   });
 
   return { ok: conditions.every((c) => c.ok), uf, cnpj: emitterCnpj(company, branch), firstOfUf, ufProofReleaseId: proven?.id ?? null, proofs, conditions };
@@ -311,10 +367,13 @@ export async function releaseProduction(ctx: Ctx, input: { branchId: string; mod
     throw new BusinessError(`Não liberado. ${missing.join(" ")}`, "release_conditions");
   }
 
+  const { getFiscalConfig } = await import("./service");
+  const viaProvider = (await getFiscalConfig(ctx.store, ctx.companyId, branch.id))?.provider === "focusnfe" ? "focusnfe" : "sefaz";
   const data: Record<string, any> = {
     companyId: ctx.companyId,
     branchId: branch.id,
     model,
+    provider: viaProvider,
     uf: check.uf,
     cnpj: check.cnpj,
     status: "released",
@@ -325,7 +384,7 @@ export async function releaseProduction(ctx: Ctx, input: { branchId: string; mod
     ufProofReleaseId: check.ufProofReleaseId,
     testAt: nowIso(),
     testEnvironment: test.detail?.environment ?? null,
-    testCStat: "107",
+    testCStat: viaProvider === "focusnfe" ? null : "107",
     testMessage: String(test.message ?? "").slice(0, 500),
     proofs: check.firstOfUf ? check.proofs : [],
     accountantName: model === "nfce" ? accountantName.slice(0, 200) : null,
@@ -349,9 +408,10 @@ export async function releaseProduction(ctx: Ctx, input: { branchId: string; mod
     }
   }
   const proofText = check.firstOfUf ? `primeira filial da UF; prova: ${label} nº ${check.proofs.map((p) => p.number ?? "?").join(", ")} em homologação` : "UF já liberada em outra filial; prova: teste de conexão";
+  const testText = viaProvider === "focusnfe" ? "credencial aceita pela Focus NFe" : "teste de conexão 107";
   await audit(ctx, {
     module: "fiscal", action: "production.release", entityType: "fiscal_production_release", entityId: id, branchId: branch.id,
-    summary: `Produção liberada no SEFAZ direto: ${label}, filial ${branch.name}, UF ${check.uf} (${proofText}; teste de conexão 107${model === "nfce" ? `; contador ${accountantName}, OK em ${accountantOkDate}` : ""})`.slice(0, 480),
+    summary: `Produção liberada ${viaProvider === "focusnfe" ? "na Focus NFe" : "no SEFAZ direto"}: ${label}, filial ${branch.name}, UF ${check.uf} (${proofText}; ${testText}${model === "nfce" ? `; contador ${accountantName}, OK em ${accountantOkDate}` : ""})`.slice(0, 480),
     before: before ? snapshot(before) : null, after: { ...snapshot(doc), firstOfUf: doc.firstOfUf, proofs: doc.proofs, accountantName: doc.accountantName, accountantOkDate: doc.accountantOkDate },
   });
   return doc;
@@ -378,14 +438,16 @@ export async function revokeProductionRelease(ctx: Ctx, input: { branchId: strin
 // ───────────────────────────── primeira nota de produção de cada UF
 
 /**
- * Chamado quando chega o resultado de uma nota de produção do SEFAZ direto. Guarda o primeiro resultado da filial e
+ * Chamado quando chega o resultado de uma nota de produção do SEFAZ direto (e, desde a etapa 10, da Focus NFe). Guarda o primeiro resultado da filial e
  * avisa o administrador da plataforma no primeiro resultado da UF (autorizada, ou o código da rejeição) e, se o
  * primeiro foi rejeição, também na primeira autorização. Nunca leva XML nem dado do destinatário.
  */
 export async function noteProductionResult(ctx: Ctx, doc: Doc, r: { status: string; statusCode?: string | null; raw?: unknown }): Promise<void> {
   // ambiente da transmissão de verdade (o emissor devolve); o do documento pode ser o do rascunho
   const environment = (r.raw as { environment?: string } | null | undefined)?.environment ?? doc.environment;
-  if (environment !== "producao" || doc.provider !== "sefaz" || doc.isSimulated === true) return;
+  if (environment !== "producao" || (doc.provider !== "sefaz" && doc.provider !== "focusnfe") || doc.isSimulated === true) return;
+  // Focus: só nota enviada de fato em produção depois desta trava (nota antiga consultada não conta como "primeira")
+  if (doc.provider === "focusnfe" && doc.sentEnvironment !== "producao") return;
   if (!(RELEASE_MODELS as readonly string[]).includes(doc.model) || !doc.branchId) return;
   if (!["authorized", "rejected", "denied"].includes(r.status)) return;
   const model = doc.model as ReleaseModel;

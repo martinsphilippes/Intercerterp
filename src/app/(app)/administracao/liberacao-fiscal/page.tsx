@@ -14,12 +14,12 @@ export const dynamic = "force-dynamic";
 
 /**
  * Etapa 9, item 2.3 — o administrador da plataforma libera a produção do SEFAZ direto por filial e por modelo
- * (NF-e e NFC-e separadas). O sistema confere as condições sozinho; sem liberação, a produção continua recusada.
+ * (NF-e e NFC-e separadas). Etapa 10, item c: a mesma liberação vale para a Focus NFe. O sistema confere as condições sozinho; sem liberação, a produção continua recusada.
  */
 export default async function Page() {
   const s = await requireSession("admin", "view");
   const crumbs = [{ label: "Administração" }, { label: "Liberação da produção fiscal" }];
-  const header = <PageHeader title="Liberação da produção fiscal" crumbs={crumbs} description="Libera a emissão de produção no SEFAZ direto, por filial e por modelo (NF-e e NFC-e separadas). Sem liberação, a produção continua recusada." />;
+  const header = <PageHeader title="Liberação da produção fiscal" crumbs={crumbs} description="Libera a emissão de produção no SEFAZ direto e na Focus NFe, por filial e por modelo (NF-e e NFC-e separadas). Sem liberação, a produção continua recusada." />;
   if (!s.user.isAdmin || !canDo(s.user, RELEASE_ACTION)) {
     return (
       <>
@@ -42,7 +42,7 @@ export default async function Page() {
       {header}
       <div className="mb-4 text-sm">Empresa: <strong>{s.company.tradeName || s.company.name}</strong></div>
       <Notice tone="info" title="Como funciona">
-        O sistema confere sozinho: o teste de conexão precisa responder 107 e, na primeira filial de cada estado, precisa existir uma nota daquele modelo autorizada em homologação por aquela filial. Da segunda filial do estado em diante, basta o teste de conexão. Na NFC-e, informe o contador que deu o OK e a data. Fica registrado quem liberou, quando, o estado e as notas que serviram de prova. A primeira nota de produção de cada estado avisa você com o resultado.
+        O sistema confere sozinho: o teste de conexão precisa responder 107 (na Focus NFe, a Focus precisa aceitar a credencial da filial) e, na primeira filial de cada estado, precisa existir uma nota daquele modelo autorizada em homologação por aquela filial. A nota de prova pode ter saído pelo SEFAZ direto ou pela Focus NFe: vale por filial e modelo. Da segunda filial do estado em diante, basta o teste de conexão. Na NFC-e, informe o contador que deu o OK e a data. Fica registrado quem liberou, quando, o estado e as notas que serviram de prova. A primeira nota de produção de cada estado avisa você com o resultado.
       </Notice>
       {rows.length === 0 && <Notice tone="warn" title="Nenhuma filial ativa nesta empresa" />}
       {rows.map((r) => (
@@ -50,7 +50,7 @@ export default async function Page() {
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h2 className="font-semibold">{r.branchName}</h2>
             <Badge tone="neutral">UF {r.uf || "não preenchida"}</Badge>
-            <Badge tone={r.provider === "sefaz" ? "good" : "neutral"}>{r.provider === "sefaz" ? "SEFAZ direto" : r.provider ? `Caminho: ${PROVIDER_LABEL[r.provider] ?? r.provider}` : "Sem configuração fiscal"}</Badge>
+            <Badge tone={r.provider === "sefaz" || r.provider === "focusnfe" ? "good" : "neutral"}>{r.provider === "sefaz" ? "SEFAZ direto" : r.provider ? `Caminho: ${PROVIDER_LABEL[r.provider] ?? r.provider}` : "Sem configuração fiscal"}</Badge>
             {r.environment && <Badge tone={r.environment === "producao" ? "warn" : "neutral"}>Ambiente: {r.environment === "producao" ? "produção" : "homologação"}</Badge>}
           </div>
           {r.lastTestAt && <p className="mb-3 text-xs text-slate-500">Último teste de conexão: {formatDateTime(r.lastTestAt)} — {r.lastTestResult}</p>}
@@ -71,7 +71,7 @@ export default async function Page() {
                         {m.release!.firstOfUf
                           ? `Primeira filial do estado. Prova: ${((m.release!.proofs as any[]) ?? []).map((p) => `nota nº ${p.number ?? "?"} (protocolo ${p.protocol})`).join("; ")} em homologação.`
                           : "O estado já tinha liberação em outra filial. Prova: teste de conexão."}{" "}
-                        Teste de conexão: {m.release!.testCStat} ({m.release!.testEnvironment === "producao" ? "produção" : "homologação"}).
+                        Teste de conexão: {m.release!.testCStat ?? "credencial aceita pela Focus NFe"} ({m.release!.testEnvironment === "producao" ? "produção" : "homologação"}).
                       </p>
                       {m.release!.accountantName && <p className="text-slate-600">Contador: {m.release!.accountantName} — OK em {formatDate(m.release!.accountantOkDate)}.</p>}
                       {m.release!.note && <p className="text-slate-600">Observação: {m.release!.note}</p>}
