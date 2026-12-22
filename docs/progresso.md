@@ -955,3 +955,12 @@ permissão própria (fora da sincronização automática de perfis já gravados)
   termina no WhatsApp da loja. A vitrine continua no ar e a publicação não muda.
 - Nenhum campo novo no banco, nenhum dado alterado. Regras: `docs/regras-assumidas.md` §84.
   Testes: `tests/fase0-pagamento-simulado.test.ts`. Catálogo não muda.
+
+## Food, fase 1 — cardápio, horários, pausa e prévia (22/12/2026, catálogo 2.8.21-proposta)
+
+- Telas novas em "Cardápio (Food)": itens, adicionais e sabores, categorias e tamanhos, horários e feriados, pausar item
+  e prévia no celular. Tudo desligado até a empresa ligar o recurso `cardapioFood`.
+- Só tabelas novas (13, `food_*`). Nenhum dado de empresa alterado.
+- Duas permissões novas: "Montar cardápio" e "Pausar item". Nenhum perfil existente muda.
+- Catálogo: 14.01, 14.36 e 14.09 entram como previstas (`plannedUnits`), não vendáveis. As 73 unidades e o pacote Varejo
+  não mudam. Regras: `docs/regras-assumidas.md` §85. Testes: `tests/food-fase1.test.ts`.

@@ -689,6 +689,13 @@ export const MODULES_CATALOG: ModuleDef[] = [
     deactivation: immediate({ afterOff: "hidden", obligations: ["Pendências de sincronização já recebidas continuam visíveis para o gerente resolver (tentar de novo, aceitar o valor cobrado ou descartar)."] }), existing: "exists",
   },
   {
+    // Food, fase 1: em construção. "planned" = não contratável até o teste real do Food; ao virar unidade, muda para "available"
+    key: "food.cardapio", name: "Cardápio digital (Food)", family: "comercio_digital", version: V, classification: "commercial", availability: "planned", kinds: [...RETAIL], requires: ["cadastros.produtos"],
+    description: "Em construção (Fase 1 pronta): cardápio com categorias, tamanhos, meio a meio, grupos de escolha, horários e pausas por filial e prévia no celular. Ainda não recebe pedido; só pode ser contratado depois do teste real.",
+    surfaces: { routes: ["/cardapio"], features: ["cardapioFood"], permissions: ["food.menu", "food.pause"] },
+    deactivation: immediate({ afterOff: "hidden" }), existing: "gap",
+  },
+  {
     key: "ecommerce.marketplaces", name: "Integração de pedidos com marketplaces", family: "comercio_digital", version: V, classification: "optional_function", availability: "planned", kinds: [...RETAIL], parent: "ecommerce.loja",
     description: "Importação de pedidos e sincronização de estoque com marketplaces. Hoje só há contas preparadas.", surfaces: {}, deactivation: immediate(), existing: "gap",
   },

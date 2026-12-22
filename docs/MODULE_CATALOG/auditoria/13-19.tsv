@@ -19,7 +19,7 @@
 13.18	NAO	-	Inexistente
 13.19	PLAN	src/domain/ecommerce/channels.ts:48	Contas preparadas sem conector
 13.20	NAO	-	Nenhuma IA no código
-14.01	NAO	-	Só loja genérica, não é cardápio
+14.01	DEV	src/domain/food/menu.ts; src/app/(app)/cardapio/page.tsx	Fase 1 pronta (montar cardápio e prévia no celular), desligada; ainda não recebe pedido e só vira unidade vendável depois do teste real [food.cardapio]
 14.02	NAO	-	Sem mesas
 14.03	NAO	-	Sem comandas
 14.04	OP	src/domain/carts.ts:540; src/app/(app)/pdv/balcao/page.tsx	Pré-venda de balcão sem caixa, paga no caixa (recurso Balcão, permissão pdv.counter) [vendas.pdv]
@@ -30,8 +30,8 @@
 14.09	NAO	-	Sem KDS
 14.10	NAO	-	Inexistente
 14.11	NAO	-	Inexistente
-14.12	NAO	-	Sem adicionais/modificadores
-14.13	NAO	-	Inexistente
+14.12	DEV	src/domain/food/engine.ts; src/app/(app)/cardapio/grupos/page.tsx	Grupos de escolha com mínimo, máximo e limite por opção; preço por tamanho [food.cardapio]
+14.13	DEV	src/domain/food/engine.ts	Tamanhos e meio a meio (sabor mais caro ou média) [food.cardapio]
 14.14	PARC	src/domain/product-components.ts:26	Kit genérico serve de combo produtos.kits
 14.15	NAO	-	Inexistente
 14.16	NAO	-	Inexistente
@@ -50,8 +50,8 @@
 14.29	PARC	src/domain/scale-barcode.ts:39	Balança etiquetadora genérica produtos.balanca
 14.30	NAO	-	Inexistente
 14.31	NAO	-	Inexistente
-14.32	NAO	-	Inexistente
-14.33	NAO	-	Inexistente
+14.32	DEV	src/domain/food/pause.ts; src/app/(app)/cardapio/pausas/page.tsx	Pausa por filial (hoje, horas ou até voltar) e filial que não vende o item [food.cardapio]
+14.33	DEV	src/domain/food/schedule.ts; src/app/(app)/cardapio/horarios/page.tsx	Horário da filial, da categoria e do item no fuso da filial, com feriados [food.cardapio]
 14.34	NAO	-	Inexistente
 14.35	NAO	-	Inexistente
 15.01	OP	src/domain/product-components.ts:217	Kit e composto, até 20 componentes produtos.kits

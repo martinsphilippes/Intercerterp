@@ -1,0 +1,5 @@
+# Unidades PREVISTAS: ainda não são unidades comerciais (não contam nos totais, não são vendáveis nem ativáveis).
+# Viram unidade em unidades.tsv só no PR do teste real. Colunas: código, chave v1 (ou -), depende de, inclui, tipos de empresa, fase
+14.01	food.cardapio	01.04	14.12,14.13,14.32,14.33	retail	Food, fase 1 (pronta, desligada)
+14.36	-	14.01	-	retail	Food, fases 2 e 3
+14.09	-	14.36	14.10,14.11,14.23	retail	Food, fase 4

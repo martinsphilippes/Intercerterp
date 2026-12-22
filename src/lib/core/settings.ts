@@ -105,6 +105,8 @@ export const FEATURE_DEFAULTS: Record<string, boolean> = {
   // Etapa 7, grupo 7 (app do gestor no celular): tudo nasce desligado
   appGestor: false,
   avisosCelular: false,
+  // Food, fase 1 (cardápio): nasce desligado; montar o cardápio não vende nada
+  cardapioFood: false,
 };
 
 /**

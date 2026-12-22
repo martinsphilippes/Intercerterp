@@ -632,6 +632,7 @@
           "compras.pedidos",
           "compras.recebimento",
           "vendas.consulta_precos",
+          "food.cardapio",
           "clientes.fidelidade",
           "vendas.devolucoes",
           "pdv.recebimento_crediario",
@@ -4605,6 +4606,53 @@
       "notes": null
     },
     {
+      "key": "food.cardapio",
+      "name": "Cardápio digital (Food)",
+      "description": "Em construção (Fase 1 pronta): cardápio com categorias, tamanhos, meio a meio, grupos de escolha, horários e pausas por filial e prévia no celular. Ainda não recebe pedido; só pode ser contratado depois do teste real.",
+      "family": "comercio_digital",
+      "version": "1.0.0",
+      "classification": "commercial",
+      "availability": "planned",
+      "existing": "gap",
+      "companyKinds": [
+        "retail"
+      ],
+      "parent": null,
+      "dependencies": {
+        "required": [
+          "cadastros.produtos"
+        ],
+        "requiredAnyOf": [],
+        "transitive": [
+          "cadastros.produtos"
+        ],
+        "technicalComponents": [
+          "tec.precos",
+          "tec.estoque"
+        ],
+        "dependents": []
+      },
+      "optionalIntegrations": [],
+      "configurationPrerequisites": [],
+      "surfaces": {
+        "routes": [
+          "/cardapio"
+        ],
+        "features": [
+          "cardapioFood"
+        ],
+        "permissions": [
+          "food.menu",
+          "food.pause"
+        ]
+      },
+      "deactivation": {
+        "mode": "immediate",
+        "afterOff": "hidden"
+      },
+      "notes": null
+    },
+    {
       "key": "ecommerce.marketplaces",
       "name": "Integração de pedidos com marketplaces",
       "description": "Importação de pedidos e sincronização de estoque com marketplaces. Hoje só há contas preparadas.",
@@ -5527,6 +5575,22 @@
       "classification": "permission",
       "governedBy": [
         "plataforma.administracao"
+      ]
+    },
+    {
+      "key": "food.menu",
+      "label": "Montar cardápio: itens, tamanhos, preços, grupos de escolha, horários e filiais que vendem",
+      "classification": "permission",
+      "governedBy": [
+        "food.cardapio"
+      ]
+    },
+    {
+      "key": "food.pause",
+      "label": "Pausar item: tirar e voltar item ou adicional do cardápio na filial (sem acesso a preço)",
+      "classification": "permission",
+      "governedBy": [
+        "food.cardapio"
       ]
     }
   ],

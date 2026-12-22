@@ -463,6 +463,12 @@ export const PARAMS: ParamDef[] = [
     help: "Com o App do gestor ligado, cada pessoa pode ativar os avisos no próprio celular. O aviso mostra só o tipo (ex.: “Compra aguardando análise”), nunca nome ou CPF de cliente; o detalhe só aparece dentro do app, com login. A chave dos avisos é gerada pelo próprio sistema e guardada cifrada no cofre.",
     usedBy: "App do gestor (celular)",
   },
+  // Food, fase 1 (nasce desligado)
+  {
+    key: "feature.cardapioFood", group: "Recursos", label: "Cardápio (Food)", type: "bool", scopes: ["company"], default: false,
+    help: "Monta o cardápio de restaurante, lanchonete ou pizzaria: categorias, tamanhos, meio a meio, adicionais, horários e pausas por filial, com prévia no celular. Ainda não recebe pedidos.",
+    usedBy: "Cardápio (Food)",
+  },
 ];
 
 export const PARAM_MAP: Record<string, ParamDef> = Object.fromEntries(PARAMS.map((p) => [p.key, p]));

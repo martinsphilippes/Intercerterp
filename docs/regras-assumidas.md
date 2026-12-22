@@ -2023,3 +2023,32 @@ Etapa 9, item 2.5, e ajustes de catálogo (04.07 e 38.01).
 - **Conferência só de leitura.** Depois da publicação, cada servidor escreve a linha `[pagamento_simulado]`, só com
   números (`src/domain/maintenance/simulated-payment-census.ts`).
 - **Testes:** `tests/fase0-pagamento-simulado.test.ts`.
+
+## 85. Food, fase 1: cardápio, horários, pausa e prévia [Decisão do titular, 22/12/2026]
+
+- **O que é.** Só a montagem do cardápio e a prévia. Ainda não há pedido, entrega nem pagamento (fases 2 e 3). Nasce
+  desligado (`feature.cardapioFood`) e vale só para empresa de varejo.
+- **Um cardápio, várias filiais.** Itens e preços são da empresa. Por filial: horário, pausa e o que ela vende. A tabela
+  de preço já tem o campo da filial (hoje sempre vazio), e a leitura já prefere o preço da filial quando existir.
+- **Tamanhos.** Cada tamanho tem o próprio preço. Sabor e adicional têm um preço geral e, se for diferente, o do tamanho.
+- **Meio a meio.** A loja escolhe entre "sabor mais caro" (padrão) e "média dos sabores", no mesmo tamanho. A regra
+  aparece para o cliente. A média arredonda meio centavo para cima. Até 4 sabores.
+- **Quantidade da mesma opção.** Cada repetição conta: 2x bacon são 2 escolhas no mínimo e no máximo do grupo. Além do
+  limite do grupo, cada opção tem o próprio limite.
+- **Pausa × não vende.** Pausa é falta do momento (hoje, algumas horas ou até alguém voltar) e o item aparece como
+  indisponível. "A filial não vende" tira o item do cardápio daquela filial.
+- **"Hoje"** vai até o fim do expediente em curso, mesmo depois da meia-noite, no fuso da filial. A volta é calculada na
+  leitura: não depende de rotina diária.
+- **Adicional pausado** não pausa o item. Grupo obrigatório sem opção disponível tira o item do cardápio.
+- **Sem horário** a filial aparece como "horário não definido", nunca como aberta. Dia especial da filial vale antes do geral.
+- **Preço só no servidor.** A prévia manda as escolhas e recebe o preço de `quoteItem` (`src/domain/food/engine.ts`), a
+  mesma conta que a loja vai usar na fase 2.
+- **Produto do ERP** é obrigatório no item e opcional no tamanho e na opção (servirá para nota e estoque na fase 5).
+- **Preço vazio.** Item ou tamanho sem preço próprio usa o preço do produto do ERP; com sabores, vale só o do sabor (não
+  soma os dois). Tamanho que fica sem preço não é vendido.
+- **Duas pessoas editando.** Quem salva por último com a tela antiga recebe aviso para recarregar; nada é desfeito.
+- **Horário de categoria e de item** faz parte do cardápio único: quem monta o cardápio muda para todas as filiais.
+- **Permissões.** "Montar cardápio" (`food.menu`) e "Pausar item" (`food.pause`, sem ver preço). Nenhum perfil existente
+  as recebe sozinho. Nada é apagado, só desligado; criação, preço, pausa e volta ficam na auditoria.
+- **Catálogo.** As unidades do Food ficam numa lista à parte (`plannedUnits`), não vendáveis, até o teste real.
+- **Testes:** `tests/food-fase1.test.ts`.

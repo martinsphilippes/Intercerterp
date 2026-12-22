@@ -57,6 +57,19 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    // Food, fase 1: só aparece com o recurso ligado. A pausa pede o módulo Suporte (que todo perfil tem) para a cozinha
+    // poder pausar sem ganhar acesso a Produtos, custos e preços
+    label: "Cardápio (Food)",
+    items: [
+      { href: "/cardapio", label: "Itens do cardápio", module: "products", icon: "BookOpen", action: "food.menu", feature: "cardapioFood" },
+      { href: "/cardapio/grupos", label: "Adicionais e sabores", module: "products", icon: "Layers", action: "food.menu", feature: "cardapioFood" },
+      { href: "/cardapio/estrutura", label: "Categorias e tamanhos", module: "products", icon: "Tags", action: "food.menu", feature: "cardapioFood" },
+      { href: "/cardapio/horarios", label: "Horários e feriados", module: "products", icon: "CalendarClock", action: "food.menu", feature: "cardapioFood" },
+      { href: "/cardapio/pausas", label: "Pausar item", module: "support", icon: "CirclePause", action: "food.pause", feature: "cardapioFood" },
+      { href: "/cardapio/previa", label: "Prévia no celular", module: "products", icon: "Smartphone", action: "food.menu", feature: "cardapioFood" },
+    ],
+  },
+  {
     label: "Produtos e estoque",
     items: [
       { href: "/produtos", label: "Produtos e serviços", module: "products", icon: "Package" },
