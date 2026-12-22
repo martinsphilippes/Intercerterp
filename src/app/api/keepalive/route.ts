@@ -3,6 +3,7 @@ import { getStore } from "@/lib/db";
 import { dbOutageOf, outageLogLine } from "@/lib/db/outage";
 import { unscoped } from "@/lib/db/scoped-store";
 import { getSetting, setSetting } from "@/lib/core/settings";
+import { runProductionEmittersOnce } from "@/domain/maintenance/production-emitters-census";
 import { runModuleContractCensusOnce } from "@/domain/maintenance/module-contract-census";
 
 /**
@@ -24,7 +25,8 @@ export async function GET(req: NextRequest) {
   try {
     const before = await getSetting<{ at?: string; count?: number } | null>(store, "platform", null, "keepalive", null);
     await setSetting(store, "platform", null, "keepalive", { at, count: (before?.count ?? 0) + 1 });
-    // contagem única, só de leitura, autorizada para a madrugada de 23/12/2026 (retirada depois)
+    // contagens únicas, só de leitura, autorizadas para a madrugada de 23/12/2026 (retiradas depois)
+    await runProductionEmittersOnce(store);
     await runModuleContractCensusOnce(store);
     return NextResponse.json({ ok: true, at, previous: before?.at ?? null });
   } catch (e) {

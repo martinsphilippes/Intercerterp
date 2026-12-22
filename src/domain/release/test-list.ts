@@ -140,6 +140,10 @@ export const TEST_BLOCKS: TestBlock[] = [
         releases: ["04.01"],
         todo: ["Fiscal › NF-e › “Inutilizar numeração”. Escolha números não usados."],
         expect: ["Aparece “Inutilização homologada”."],
+        notes: [
+          "Na Bahia, em São Paulo e no Acre este teste não é exigido: o pedido acabou em novembro de 2026, na NF-e e na NFC-e (Nota Técnica 2023.002 v1.02, item 2.5). Lá o 04.01 é liberado sem o A4.",
+          "Nos outros estados, inclusive no Ceará, o teste continua valendo.",
+        ],
       },
       {
         code: "A5",
@@ -503,15 +507,26 @@ export const TEST_BLOCKS: TestBlock[] = [
         code: "A14",
         title: "Cancelar a NFC-e (prazo: 30 minutos)",
         releases: ["04.02"],
-        todo: ["Fiscal › NFC-e, abra a nota, “Cancelar”."],
-        expect: ["Situação “Cancelado”."],
+        todo: [
+          "Fiscal › NFC-e, abra a nota, “Cancelar”. Em “A mercadoria já saiu da loja?”, responda “Sim” e tente cancelar.",
+          "Repita respondendo “Não, ainda está na loja”.",
+        ],
+        expect: ["Com “Sim”, o sistema recusa e manda fazer a devolução.", "Com “Não”, a situação vira “Cancelado”."],
       },
       {
         code: "A15",
         title: "Contingência",
         releases: ["04.13"],
-        todo: ["Fiscal › NFC-e › “Ativar contingência”. Faça uma venda.", "Depois, “Encerrar contingência”."],
-        expect: ["A nota fica “Na fila de envio” e aparece no “Monitor de contingência”.", "Ao encerrar, vira “Autorizado”."],
+        todo: [
+          "Fiscal › NFC-e › “Ativar contingência”, com “Sim: emitir com QR Code”. Faça uma venda, imprima a nota e leia o QR Code. Depois, “Encerrar contingência”.",
+          "Ative de novo, com “Não: só guardar na fila”. Faça outra venda e espere mais de 5 minutos.",
+          "Depois, “Encerrar contingência”.",
+        ],
+        expect: [
+          "Na primeira, a nota sai com “EMITIDA EM CONTINGÊNCIA” e vira “Autorizado” sozinha, com a mesma chave impressa.",
+          "Na segunda, a tela avisa que o cliente está sem nota válida, e a nota fica “Na fila de envio” e aparece no “Monitor de contingência”.",
+          "Ao encerrar, a segunda vira “Autorizado”, com a hora do envio.",
+        ],
         notes: ["A contingência automática por queda da SEFAZ não dá para provocar na loja; só foi testada com SEFAZ simulada."],
       },
       {

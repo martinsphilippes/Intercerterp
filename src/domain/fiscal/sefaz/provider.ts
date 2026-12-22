@@ -338,6 +338,23 @@ export class SefazProvider implements FiscalProvider {
     return this.save(st.ref, { status: "contingency", data: { result: "processing", replacedOnlineKey: replaced, offlineReason: reason.slice(0, 300), lastTryAt: nowIso() } });
   }
 
+  /**
+   * Contingência pedida na tela (a mercadoria vai sair): emite direto com tpEmis 9 e QR Code assinado. Só para nota sem
+   * nenhum estado — com qualquer envio anterior, segue o caminho normal, que consulta antes de reenviar.
+   */
+  async issueOffline(ref: string, payload: Record<string, any>, reason: string): Promise<ProviderResult> {
+    try {
+      if (await this.load(ref)) return await this.send("nfce", ref, payload);
+      const refused = await this.refusal("nfce", String(payload.cnpj_emitente ?? ""), this.environment);
+      if (refused) return refused;
+      const at = String(payload.data_emissao ?? this.now().toISOString());
+      await this.prepare(ref, payload, "nfce", { cNF: null, contingency: { at, reason: nfeText(`Problema tecnico na emissao da NFC-e: ${reason}`, 256) } });
+      return this.result(await this.save(ref, { status: "contingency", data: { result: "processing", offlineReason: reason.slice(0, 300) } }));
+    } catch (e) {
+      return this.failure(e);
+    }
+  }
+
   /** Transmite a NFC-e off-line (o mesmo XML); a cadência é a da consulta periódica do serviço fiscal. */
   private async effectuate(st: State): Promise<State> {
     await this.save(st.ref, { data: { lastTryAt: nowIso() } });

@@ -9,6 +9,8 @@ import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Badge, SimBadge, StatusBadge } from "@/components/ui/badge";
 import { Button, LinkButton, buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";
+import { Notice } from "@/components/ui/empty";
+import { HELD_NOTE_TEXT } from "@/domain/fiscal/nfce-rules";
 import { useToast } from "@/components/ui/toast";
 import { refreshFiscalAction, sendReceiptAction } from "./actions";
 import { MODEL_NAME } from "./labels";
@@ -39,6 +41,10 @@ export interface FiscalDocInfo {
   authorizedAt?: string | null;
   accessKey?: string | null;
   xmlFileId?: string | null;
+  /** NFC-e emitida em contingência com QR Code: já vale para o cliente e pode ser impressa */
+  offline?: boolean;
+  /** NFC-e só guardada na fila: o cliente está sem nota válida */
+  held?: boolean;
 }
 
 const fmtKey = (k: string) => k.replace(/(\d{4})(?=\d)/g, "$1 ");
@@ -49,7 +55,7 @@ export function FiscalStatus({ saleId, model, initial, auto, autoPrintDanfce }: 
   // 23.01: com a opção do terminal ligada, o DANFE da NFC-e vai para a impressão assim que a nota é autorizada (uma vez por nota nesta aba)
   const [printDoc, setPrintDoc] = useState<string | null>(null);
   useEffect(() => {
-    if (!autoPrintDanfce || !state.documentId || (model ?? "nfce") !== "nfce" || !["authorized", "contingency"].includes(state.status)) return;
+    if (!autoPrintDanfce || !state.documentId || (model ?? "nfce") !== "nfce" || !(state.offline || ["authorized", "contingency"].includes(state.status))) return;
     const key = `danfce-impresso:${state.documentId}`;
     try {
       if (window.sessionStorage.getItem(key)) return;
@@ -58,7 +64,7 @@ export function FiscalStatus({ saleId, model, initial, auto, autoPrintDanfce }: 
       // navegador sem sessionStorage: imprime mesmo assim
     }
     setPrintDoc(state.documentId);
-  }, [autoPrintDanfce, model, state.documentId, state.status]);
+  }, [autoPrintDanfce, model, state.documentId, state.status, state.offline]);
   const [pending, start] = useTransition();
   const toast = useToast();
   const router = useRouter();
@@ -94,7 +100,11 @@ export function FiscalStatus({ saleId, model, initial, auto, autoPrintDanfce }: 
         )}
         {pending && <Badge tone="info">consultando…</Badge>}
       </div>
-      <p className="text-sm text-slate-600">{FISCAL_TEXT[state.status] ?? state.status}</p>
+      {state.held ? (
+        <Notice tone="bad" title={HELD_NOTE_TEXT}>Se a mercadoria vai sair, abra a nota (link acima) e use “Emitir agora com QR Code”. Se a opção não aparecer, chame o gerente.</Notice>
+      ) : (
+        <p className="text-sm text-slate-600">{state.offline ? "NFC-e emitida em contingência, com QR Code: já vale para o cliente. Imprima e entregue; o envio à SEFAZ é automático." : (FISCAL_TEXT[state.status] ?? state.status)}</p>
+      )}
       {authorized && (
         <dl className="grid grid-cols-1 gap-1 text-xs text-slate-600">
           {state.protocol && <div><dt className="inline text-slate-500">Protocolo: </dt><dd className="inline font-mono">{state.protocol}</dd></div>}
@@ -109,7 +119,7 @@ export function FiscalStatus({ saleId, model, initial, auto, autoPrintDanfce }: 
             <RefreshCcw className="size-4" /> Consultar situação
           </Button>
         )}
-        {state.documentId && ["authorized", "contingency"].includes(state.status) && (
+        {state.documentId && (state.offline || ["authorized", "contingency"].includes(state.status)) && (
           <LinkButton size="sm" href={`/fiscal/${m}/${state.documentId}/imprimir`} target="_blank">
             <Printer className="size-4" /> {m === "nfce" ? "Imprimir DANFE NFC-e" : "Imprimir DANFE"}
           </LinkButton>

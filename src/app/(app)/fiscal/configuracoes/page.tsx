@@ -395,11 +395,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
           <ActionForm action={saveConfigAction} className="space-y-4">
             <input type="hidden" name="section" value="contingency" />
             <input type="hidden" name="scope" value={branch ? "branch" : "company"} />
-            <Checkbox name="contingency" label="Contingência ativa nesta filial (NFC-e novas ficam retidas na fila, sem autorização)" defaultChecked={Boolean(cfg.contingency)} />
+            <Checkbox name="contingency" label={cfg.provider === "sefaz" ? "Contingência ativa nesta filial" : "Contingência ativa nesta filial (NFC-e novas ficam só na fila: cliente SEM nota válida)"} defaultChecked={Boolean(cfg.contingency)} />
+            {cfg.provider === "sefaz" && (
+              <Field label="O que fazer com as NFC-e novas" hint="Na fila, o cliente fica SEM nota válida: use só se a mercadoria não vai sair da loja.">
+                <Select
+                  name="contingencyMode"
+                  defaultValue={cfg.contingency && !cfg.contingencyQr ? "fila" : "qr"}
+                  options={[
+                    { value: "qr", label: "Emitir com QR Code, válida para o cliente (a mercadoria vai sair)" },
+                    { value: "fila", label: "Só guardar na fila, sem emitir" },
+                  ]}
+                />
+              </Field>
+            )}
             <Field label="Motivo"><Textarea name="contingencyReason" defaultValue={cfg.contingencyReason ?? ""} /></Field>
             {cfg.contingency && <p className="text-xs text-amber-800">Ativa desde {formatDateTime(cfg.contingencySince)}. Desativar libera a fila para transmissão automática.</p>}
             {cfg.provider === "simulated" && <Checkbox name="simulateOutage" label="Simular indisponibilidade do provedor (somente simulação — para treinar o fluxo de pendências/retransmissão)" defaultChecked={Boolean(cfg.simulateOutage)} />}
-            <Notice tone="info">A contingência offline legal da NFC-e (tpEmis 9, XML assinado localmente) é realizada pelo provedor quando habilitada na conta dele; o retorno “contingência offline” do provedor é refletido no documento. Esta opção do sistema apenas retém a fila de transmissão.</Notice>
+            {cfg.provider === "sefaz" ? <Notice tone="info">Quando a SEFAZ cai, o sistema já emite sozinho a nota com QR Code. Ative aqui só se quiser forçar, por exemplo com a SEFAZ muito lenta.</Notice> : <Notice tone="info">A contingência offline legal da NFC-e (tpEmis 9, XML assinado localmente) é realizada pelo provedor quando habilitada na conta dele; o retorno “contingência offline” do provedor é refletido no documento. Esta opção do sistema apenas retém a fila de transmissão.</Notice>}
             {canEdit && <div className="flex justify-end gap-2">{discard}{submit("Salvar")}</div>}
           </ActionForm>
         </Card>

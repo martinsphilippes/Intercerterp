@@ -16,6 +16,7 @@ import { can, canDo } from "@/lib/permissions";
 import type { SessionInfo } from "@/lib/server/session";
 import { cancelWindow, DOC_STATUS_LABEL, FREIGHT_MODE_LABEL, getFiscalConfig, INACTIVE, OPERATION_ORIGINS, PRESENCE_LABEL, PURPOSE_LABEL, type DocItem } from "@/domain/fiscal/service";
 import { currentIssues, currentWarnings } from "@/domain/fiscal/nfe";
+import { HELD_NOTE_TEXT, heldWithoutNote, offlineKey } from "@/domain/fiscal/nfce-rules";
 import { reformTotals } from "@/domain/fiscal/reform";
 import { rejectionHelp } from "@/domain/help-content";
 import { TPAG_LABEL } from "@/domain/fiscal/providers";
@@ -127,9 +128,18 @@ export async function DocDetail({ s, doc, tab }: { s: SessionInfo; doc: Doc; tab
             defaultEmail={doc.lastEmailTo ?? doc.recipient?.email ?? null}
             editHref={doc.originType === "disable" ? null : editHref}
             originType={doc.originType ?? null}
+            canIssueOffline={heldWithoutNote(doc) && doc.provider === "sefaz"}
+            offlineKey={offlineKey(doc)}
           />
         }
       />
+      {heldWithoutNote(doc) && (
+        <div className="mb-4">
+          <Notice tone="bad" title={HELD_NOTE_TEXT}>
+            {doc.provider === "sefaz" ? "Se a mercadoria vai sair, use “Emitir agora com QR Code” e entregue a nota impressa." : "Neste provedor o sistema não emite a nota com QR Code em contingência: a nota só vale depois de autorizada."}
+          </Notice>
+        </div>
+      )}
       {/* 04.15/04.16: só com o recurso notasDerivadas ligado (senão não renderiza nada) */}
       <DerivedPanel s={s} doc={doc} canIssue={canIssue} />
       {doc.isSimulated && (
