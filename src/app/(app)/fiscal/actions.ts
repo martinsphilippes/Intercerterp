@@ -9,6 +9,8 @@ import {
   correctionLetter,
   createNfse,
   disableNumbers,
+  getFiscalConfig,
+  issueHeldOffline,
   queryDocument,
   retransmit,
   retransmitBatch,
@@ -22,6 +24,7 @@ import {
 } from "@/domain/fiscal/service";
 import { buildNfe, normalizeNfeInput, refreshFromCatalog, saveNfe, type NfeInput } from "@/domain/fiscal/nfe";
 import { saveIssuer, setNextNumber, uploadCertificate, saveTaxGroup, deleteTaxGroup, saveReformAdherence, type TaxGroupInput } from "@/domain/fiscal/config";
+import { offlineIssued } from "@/domain/fiscal/nfce-rules";
 import { reformFromForm } from "@/domain/fiscal/reform";
 import { completeFromForm, natureKeyFromForm, saveCompleteSettings, saveNature, saveSimplesCredit } from "@/domain/fiscal/tax-complete";
 import { requireFeature } from "@/lib/server/features";
@@ -67,8 +70,21 @@ export async function refreshAction(id: string) {
 
 export async function cancelAction(id: string, fd: FormData) {
   return runAction({ entitlement: "tec.fiscal", action: "cancelAction", module: "fiscal", op: "edit", requireBranch: true, revalidate: R }, async (s) => {
-    const d = await cancelDocument(s.ctx, id, fstr(fd, "reason"));
+    const cur = await s.ctx.store.get("fiscal_documents", id);
+    const answer = fstr(fd, "goodsLeft");
+    // NFC-e autorizada: a tela precisa dizer se a mercadoria já saiu (se saiu, o caminho é a devolução)
+    if (cur?.companyId === s.ctx.companyId && cur?.model === "nfce" && cur.status === "authorized") assert(["sim", "nao"].includes(answer), "Responda se a mercadoria já saiu da loja.");
+    const d = await cancelDocument(s.ctx, id, fstr(fd, "reason"), answer ? { goodsLeft: answer !== "nao" } : {});
     return { ok: true as const, message: d.status === "cancelled" ? "Cancelamento homologado pelo provedor." : `Documento ${DOC_STATUS_LABEL[d.status].toLowerCase()}.` };
+  });
+}
+
+/** NFC-e só guardada na fila da contingência: emite agora com QR Code (a mercadoria vai sair). */
+export async function issueOfflineAction(id: string) {
+  return runAction({ entitlement: "tec.fiscal", action: "issueOfflineAction", module: "fiscal", op: "edit", requireBranch: true, revalidate: R }, async (s) => {
+    const d = await issueHeldOffline(s.ctx, id);
+    if (!offlineIssued(d) && d.status !== "authorized") return { ok: false as const, error: `A nota NÃO foi emitida: ${d.statusMessage ?? DOC_STATUS_LABEL[d.status]}` };
+    return { ok: true as const, message: "NFC-e emitida com QR Code. Imprima e entregue ao cliente; o envio à SEFAZ é automático." };
   });
 }
 
@@ -279,7 +295,7 @@ export async function saveConfigAction(fd: FormData) {
       Object.assign(data, { defaultTaxGroupId: fopt(fd, "defaultTaxGroupId"), approxTaxBps: parseBps(fstr(fd, "approxTax") || "0") });
       assert(data.approxTaxBps >= 0 && data.approxTaxBps <= 10000, "Percentual de tributos aproximados inválido.");
     } else if (section === "contingency") {
-      Object.assign(data, { contingency: fbool(fd, "contingency"), contingencyReason: fopt(fd, "contingencyReason"), simulateOutage: fbool(fd, "simulateOutage") });
+      Object.assign(data, { contingency: fbool(fd, "contingency"), contingencyReason: fopt(fd, "contingencyReason"), ...(fd.has("contingencyMode") ? { contingencyQr: fstr(fd, "contingencyMode") === "qr" } : {}), simulateOutage: fbool(fd, "simulateOutage") });
       if (data.contingency) assert(data.contingencyReason, "Informe o motivo da contingência.");
     } else assert(false, "Seção inválida.");
     await saveFiscalConfig(s.ctx, scope, data);
@@ -480,8 +496,10 @@ export async function toggleContingencyAction(on: boolean, fd: FormData) {
     const branchId = requireBranch(s.ctx);
     const reason = fopt(fd, "reason");
     if (on) assert(reason && reason.length >= 5, "Informe o motivo da contingência.");
-    await saveFiscalConfig(s.ctx, branchId, on ? { contingency: true, contingencyReason: reason } : { contingency: false });
-    return { ok: true as const, message: on ? "Contingência ativada: novas NFC-e ficam retidas na fila até a normalização." : "Contingência encerrada: a fila retida foi liberada para transmissão." };
+    // com QR Code só no SEFAZ direto; nos outros provedores o sistema apenas guarda a nota na fila
+    const qr = on && fstr(fd, "mode") === "qr" && (await getFiscalConfig(s.ctx.store, s.ctx.companyId, branchId))?.provider === "sefaz";
+    await saveFiscalConfig(s.ctx, branchId, on ? { contingency: true, contingencyReason: reason, contingencyQr: qr } : { contingency: false });
+    return { ok: true as const, message: on ? (qr ? "Contingência ativada: as NFC-e novas saem com QR Code, válidas para o cliente." : "Fila manual ativada: as NFC-e novas NÃO são emitidas e o cliente fica sem nota válida.") : "Contingência encerrada: a fila retida foi liberada para transmissão." };
   });
 }
 

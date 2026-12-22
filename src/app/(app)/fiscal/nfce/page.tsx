@@ -26,6 +26,8 @@ import { FormDialogButton } from "../_components/form-dialog";
 import { batchRetransmitAction, toggleContingencyAction } from "../actions";
 import { cscRefProblem } from "@/domain/integrations";
 import { fiscalSecretStatus } from "@/domain/fiscal/sefaz/secrets";
+import { heldWithoutNote, offlineQrOn } from "@/domain/fiscal/nfce-rules";
+import { ContingencyModeChoice } from "../_components/nfce-questions";
 import { ContingencyMonitor } from "../_components/contingency-monitor";
 
 export const metadata = { title: "NFC-e" };
@@ -88,11 +90,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         description={`Vendas fiscais do caixa, contingência, cancelamentos e transmissões — período ${formatDate(from)} a ${formatDate(to)}. Retransmitir nunca cria documento, venda ou recebimento novo.`}
         actions={
           <>
-            {s.ctx.branchId && canDo(s.user, "fiscal.cancel") && <DisableDialog model="nfce" series={String(cfg?.nfceSeries ?? 1)} gaps={gaps} />}
+            {s.ctx.branchId && canDo(s.user, "fiscal.cancel") && <DisableDialog model="nfce" series={String(cfg?.nfceSeries ?? 1)} gaps={gaps} uf={s.branch?.uf} />}
             {s.branch && canDo(s.user, "fiscal.configure") && cfg && (cfg.contingency ? (
               <ActionButton action={toggleContingencyAction.bind(null, false)} label="Encerrar contingência" icon={<Wifi className="size-4" />} confirm="Encerrar a contingência e liberar a fila para transmissão?" />
             ) : (
-              <FormDialogButton action={toggleContingencyAction.bind(null, true)} label="Ativar contingência" icon={<WifiOff className="size-4" />} title="Ativar contingência da filial" name="reason" fieldLabel="Motivo (ex.: SEFAZ indisponível, sem internet)" min={5} max={300} description="Com a contingência ativa, as NFC-e novas ficam retidas na fila do sistema (não transmitidas e não autorizadas). O cupom impresso traz a tarja 'pendente de autorização'. A contingência offline legal (tpEmis 9) é feita pelo provedor quando habilitada nele." submitLabel="Ativar contingência" />
+              <FormDialogButton action={toggleContingencyAction.bind(null, true)} label="Ativar contingência" icon={<WifiOff className="size-4" />} title="Ativar contingência da filial" name="reason" fieldLabel="Motivo (ex.: SEFAZ indisponível, sem internet)" min={5} max={300} extra={cfg.provider === "sefaz" ? <ContingencyModeChoice /> : <Notice tone="bad" title="O cliente fica SEM nota válida">Neste provedor, o sistema só guarda as NFC-e novas na fila. Use apenas se a mercadoria não vai sair da loja.</Notice>} description="Use quando houver problema com a SEFAZ." submitLabel="Ativar contingência" />
             ))}
             {can(s.user, "pdv", "view") && <LinkButton href="/pdv" variant="accent"><Monitor className="size-4" /> Abrir PDV</LinkButton>}
           </>
@@ -113,10 +115,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
       )}
       {/* 04.13: só com o recurso monitorContingencia ligado e a permissão própria */}
       <ContingencyMonitor s={s} />
-      {cfg?.contingency && (
+      {cfg?.contingency && offlineQrOn(cfg) && (
         <div className="mb-4">
-          <Notice tone="warn" title={`Contingência ativa desde ${formatDateTime(cfg.contingencySince)}`}>
-            Motivo: {cfg.contingencyReason ?? "—"}. As NFC-e novas ficam retidas na fila e não são consideradas autorizadas. Ao normalizar, encerre a contingência (a fila é liberada) ou use a retransmissão em lote.
+          <Notice tone="warn" title={`Contingência com QR Code ativa desde ${formatDateTime(cfg.contingencySince)}`}>
+            Motivo: {cfg.contingencyReason ?? "—"}. As NFC-e novas saem com QR Code, válidas para o cliente: entregue a nota impressa. O envio à SEFAZ é automático. Encerre a contingência quando a SEFAZ voltar.
+          </Notice>
+        </div>
+      )}
+      {cfg?.contingency && !offlineQrOn(cfg) && (
+        <div className="mb-4">
+          <Notice tone="bad" title={`Cliente SEM nota válida: fila manual ativa desde ${formatDateTime(cfg.contingencySince)}`}>
+            Motivo: {cfg.contingencyReason ?? "—"}. As NFC-e novas ficam só guardadas, sem emissão. {cfg.provider === "sefaz" ? "Se a mercadoria vai sair, abra a nota e use “Emitir agora com QR Code”. " : ""}Ao normalizar, encerre a contingência (a fila é liberada) ou use a retransmissão em lote.
           </Notice>
         </div>
       )}
@@ -148,7 +157,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
               <tbody>
                 {[...queue, ...rejectedOpen].slice(0, 50).map((d) => (
                   <tr key={d.id}>
-                    <td><Link className="text-brand-700 hover:underline" href={`/fiscal/nfce/${d.id}`}>{d.number ? `nº ${d.number}/${d.series}` : d.ref}</Link> {d.contingency && <Badge tone="warn">Contingência</Badge>}</td>
+                    <td><Link className="text-brand-700 hover:underline" href={`/fiscal/nfce/${d.id}`}>{d.number ? `nº ${d.number}/${d.series}` : d.ref}</Link> {d.contingency && <Badge tone="warn">Contingência</Badge>} {heldWithoutNote(d) && <Badge tone="bad">Cliente sem nota válida</Badge>}</td>
                     <td>{formatDateTime(d.issuedAt)}</td>
                     <td><StatusBadge kind="fiscal" status={d.status} /></td>
                     <td className="max-w-md truncate text-xs text-slate-600" title={d.statusMessage ?? ""}>{d.statusMessage ?? DOC_STATUS_LABEL[d.status]}</td>

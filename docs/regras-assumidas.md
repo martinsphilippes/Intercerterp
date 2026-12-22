@@ -2072,3 +2072,17 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
 - **Prazos.** Dados do pedido por 90 dias; telefones bloqueados por 180 dias; os dois com limpeza automática.
 - **2A (retirada) e 2B (entrega).** A 2B só começa depois de a 2A funcionar em loja piloto e de o contador responder se a
   taxa pode sair como frete na NFC-e.
+
+## 87. NFC-e: hora da nota guardada, contingência com QR Code, mercadoria que já saiu e inutilização [Decisão do titular, 22/12/2026]
+
+- **Hora de emissão.** NFC-e que esperou para sair (fila manual, tarefa atrasada) ou foi recusada pelo atraso (704) leva a
+  hora do envio. A hora da venda não muda; a hora anterior fica no histórico da nota. Nota já emitida em contingência
+  off-line nunca tem a hora trocada, porque o cliente já recebeu o impresso.
+- **Mercadoria vai sair: contingência com QR Code** (tpEmis 9), opção padrão ao ativar a contingência no SEFAZ direto
+  (`fiscal_configs.contingencyQr`). A fila manual continua como segunda opção e avisa que o cliente está SEM nota válida.
+  Nota que já estava na fila tem o botão "Emitir agora com QR Code". Nos outros provedores só existe a fila, com o aviso.
+- A venda mostra e imprime a nota emitida em contingência com QR Code, inclusive na impressão automática.
+- **Cancelar NFC-e** (na nota ou pela venda) pergunta se a mercadoria já saiu. Se saiu, o sistema recusa em qualquer prazo
+  e orienta a devolução. Se não saiu, fica gravado quem declarou.
+- **Inutilização** na BA, em SP e no AC: aviso na tela. O pedido não é bloqueado.
+- Testes: `tests/nfce-hora-saida.test.ts` e `tests/nfce-contingencia-qr.test.ts`.

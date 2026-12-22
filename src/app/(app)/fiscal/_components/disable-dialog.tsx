@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Field, FormGrid, Input, Textarea } from "@/components/ui/form";
 import { Notice } from "@/components/ui/empty";
+import { disableEnded } from "@/domain/fiscal/nfce-rules";
 import { disableAction } from "../actions";
 
 /** Inutilização de faixa de numeração (NF-e/NFC-e) com sugestão das lacunas detectadas. */
-export function DisableDialog({ model, series, gaps, disabled }: { model: "nfe" | "nfce"; series: string; gaps: Array<{ series: string; number: number; status: string }>; disabled?: string | null }) {
+export function DisableDialog({ model, series, gaps, disabled, uf }: { model: "nfe" | "nfce"; series: string; gaps: Array<{ series: string; number: number; status: string }>; disabled?: string | null; uf?: string | null }) {
   const [open, setOpen] = useState(false);
   const [from, setFrom] = useState(gaps[0]?.number ?? 0);
   const [to, setTo] = useState(gaps[0]?.number ?? 0);
@@ -26,6 +27,11 @@ export function DisableDialog({ model, series, gaps, disabled }: { model: "nfe" 
           {({ pending, error }) => (
             <>
               <input type="hidden" name="model" value={model} />
+              {disableEnded(uf) && (
+                <Notice tone="warn" title={`Neste estado (${uf}) a inutilização acabou`}>
+                  Na Bahia, em São Paulo e no Acre não se faz mais este pedido, e a SEFAZ pode recusá-lo. Siga com o próximo número e avise o contador do número pulado.
+                </Notice>
+              )}
               <p className="text-sm text-slate-600">Inutilize números atribuídos que não serão usados (ex.: notas rejeitadas e descartadas). Números autorizados ou cancelados não podem ser inutilizados.</p>
               {gaps.length > 0 ? (
                 <div className="rounded-md border border-line p-3 text-sm">

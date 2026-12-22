@@ -1003,6 +1003,8 @@ export const COLLECTIONS: CollectionDef[] = [
       rpsNextNumber: int, nfseStandard: s(20), cscId: s(20), cscTokenRef: s(120), contingency: bool, contingencyReason: s(300),
       // etapa 9, item 2.4: QR Code da NFC-e na versão 2 (com CSC) só nesta filial e só em produção; desligado = versão 3
       nfceQrV2: bool,
+      // contingência da NFC-e com QR Code (tpEmis 9, só SEFAZ direto); ausente/desligada = fila manual, como antes
+      contingencyQr: bool,
       defaultPresence: s(2), defaultTaxGroupId: id(), certificate: json, lastTestAt: dt, lastTestResult: s(500),
       connectionStatus: s(30), validFrom: date, extra: json,
       nfeCancelHours: int, nfceCancelMinutes: int, defaultNature: s(120), simulateOutage: bool, contingencySince: dt,

@@ -37,6 +37,8 @@ export interface FiscalProvider {
   readonly id: string;
   readonly simulated: boolean;
   send(model: FiscalModel, ref: string, payload: Record<string, any>, opts?: { nfseStandard?: string }): Promise<ProviderResult>;
+  /** NFC-e nunca enviada: emite já em contingência off-line com QR Code (tpEmis 9), sem tentar a SEFAZ antes. Só o SEFAZ direto. */
+  issueOffline?(ref: string, payload: Record<string, any>, reason: string): Promise<ProviderResult>;
   query(model: FiscalModel, ref: string, opts?: { nfseStandard?: string }): Promise<ProviderResult>;
   cancel(model: FiscalModel, ref: string, justification: string, opts?: { nfseStandard?: string }): Promise<ProviderResult>;
   correction(ref: string, text: string): Promise<ProviderResult & { sequence?: number }>;

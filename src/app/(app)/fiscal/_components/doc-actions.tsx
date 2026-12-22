@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "@/components/ui/link";
-import { Ban, FileDown, FileText, Mail, Pencil, Printer, RefreshCw, Search, Send, Wrench, FilePen } from "lucide-react";
+import { Ban, FileDown, FileText, Mail, Pencil, Printer, QrCode, RefreshCw, Search, Send, Wrench, FilePen } from "lucide-react";
 import { ActionButton } from "@/components/ui/action-form";
 import { buttonClass } from "@/components/ui/button";
 import { FormDialogButton } from "./form-dialog";
-import { cancelAction, cceAction, emailAction, queryAction, refreshAction, retransmitAction, transmitAction } from "../actions";
+import { GoodsLeftQuestion } from "./nfce-questions";
+import { cancelAction, cceAction, emailAction, issueOfflineAction, queryAction, refreshAction, retransmitAction, transmitAction } from "../actions";
 
 export interface DocActionFlags {
   id: string;
@@ -28,6 +29,8 @@ export interface DocActionFlags {
   editHref?: string | null;
   /** origem do documento ("disable" = registro de inutilização: sem descartar/retransmitir/consultar) */
   originType?: string | null;
+  /** NFC-e só guardada na fila, em filial com SEFAZ direto: pode ser emitida agora com QR Code */
+  canIssueOffline?: boolean;
 }
 
 /** Ações conforme o estado real do documento (sem botões inativos sem explicação). */
@@ -43,6 +46,7 @@ export function DocActions(f: DocActionFlags) {
   return (
     <>
       {f.canIssue && f.status === "draft" && !disableRecord && <ActionButton action={transmitAction.bind(null, f.id)} label="Transmitir" variant="primary" icon={<Send className="size-4" />} confirm="Transmitir o documento ao provedor fiscal agora?" />}
+      {f.canIssue && f.canIssueOffline && <ActionButton action={issueOfflineAction.bind(null, f.id)} label="Emitir agora com QR Code" variant="primary" icon={<QrCode className="size-4" />} confirm="Emitir esta NFC-e agora em contingência, com QR Code, para entregar ao cliente? O envio à SEFAZ é automático." />}
       {f.canIssue && editable && f.editHref && (
         <Link href={f.editHref} className={buttonClass("secondary")}>
           <Pencil className="size-4" /> {f.status === "rejected" ? "Corrigir dados" : "Editar"}
@@ -84,7 +88,7 @@ export function DocActions(f: DocActionFlags) {
         />
       )}
       {f.canCancel && f.status === "authorized" && f.cancelAllowed && (
-        <FormDialogButton action={cancelAction.bind(null, f.id)} label="Cancelar" variant="danger" icon={<Ban className="size-4" />} title="Cancelar documento autorizado" name="reason" fieldLabel="Justificativa" min={15} max={255} description="O cancelamento é solicitado ao provedor/SEFAZ. O documento só muda para Cancelado após a homologação. Efeitos de estoque/financeiro gerados por esta nota são revertidos." submitLabel="Solicitar cancelamento" />
+        <FormDialogButton action={cancelAction.bind(null, f.id)} label="Cancelar" variant="danger" icon={<Ban className="size-4" />} title="Cancelar documento autorizado" name="reason" fieldLabel="Justificativa" min={15} max={255} description="O cancelamento é solicitado ao provedor/SEFAZ. O documento só muda para Cancelado após a homologação. Efeitos de estoque/financeiro gerados por esta nota são revertidos." extra={f.model === "nfce" ? <GoodsLeftQuestion /> : undefined} submitLabel="Solicitar cancelamento" />
       )}
       {f.canCancel && f.status === "authorized" && !f.cancelAllowed && f.cancelReason && (
         <span className="max-w-xs text-xs text-slate-500" title={f.cancelReason}>

@@ -503,15 +503,26 @@ export const TEST_BLOCKS: TestBlock[] = [
         code: "A14",
         title: "Cancelar a NFC-e (prazo: 30 minutos)",
         releases: ["04.02"],
-        todo: ["Fiscal › NFC-e, abra a nota, “Cancelar”."],
-        expect: ["Situação “Cancelado”."],
+        todo: [
+          "Fiscal › NFC-e, abra a nota, “Cancelar”. Em “A mercadoria já saiu da loja?”, responda “Sim” e tente cancelar.",
+          "Repita respondendo “Não, ainda está na loja”.",
+        ],
+        expect: ["Com “Sim”, o sistema recusa e manda fazer a devolução.", "Com “Não”, a situação vira “Cancelado”."],
       },
       {
         code: "A15",
         title: "Contingência",
         releases: ["04.13"],
-        todo: ["Fiscal › NFC-e › “Ativar contingência”. Faça uma venda.", "Depois, “Encerrar contingência”."],
-        expect: ["A nota fica “Na fila de envio” e aparece no “Monitor de contingência”.", "Ao encerrar, vira “Autorizado”."],
+        todo: [
+          "Fiscal › NFC-e › “Ativar contingência”, com “Sim: emitir com QR Code”. Faça uma venda, imprima a nota e leia o QR Code. Depois, “Encerrar contingência”.",
+          "Ative de novo, com “Não: só guardar na fila”. Faça outra venda e espere mais de 5 minutos.",
+          "Depois, “Encerrar contingência”.",
+        ],
+        expect: [
+          "Na primeira, a nota sai com “EMITIDA EM CONTINGÊNCIA” e vira “Autorizado” sozinha, com a mesma chave impressa.",
+          "Na segunda, a tela avisa que o cliente está sem nota válida, e a nota fica “Na fila de envio” e aparece no “Monitor de contingência”.",
+          "Ao encerrar, a segunda vira “Autorizado”, com a hora do envio.",
+        ],
         notes: ["A contingência automática por queda da SEFAZ não dá para provocar na loja; só foi testada com SEFAZ simulada."],
       },
       {

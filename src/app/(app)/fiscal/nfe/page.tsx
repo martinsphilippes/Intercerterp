@@ -63,7 +63,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         description={`Emita, acompanhe e gerencie documentos modelo 55 — período ${formatDate(from)} a ${formatDate(to)} (data de emissão). Situação conforme o último retorno real do provedor: enviado ≠ processando ≠ autorizado.`}
         actions={
           <>
-            {s.ctx.branchId && canDo(s.user, "fiscal.cancel") && <DisableDialog model="nfe" series={String(cfg?.nfeSeries ?? 1)} gaps={gaps} />}
+            {s.ctx.branchId && canDo(s.user, "fiscal.cancel") && <DisableDialog model="nfe" series={String(cfg?.nfeSeries ?? 1)} gaps={gaps} uf={s.branch?.uf} />}
             <LinkButton href="/fiscal/configuracoes" variant="ghost"><Settings className="size-4" /> Configurações</LinkButton>
             {canIssue && (s.branch ? <LinkButton href="/fiscal/nfe/nova" variant="accent"><FilePlus2 className="size-4" /> Emitir NF-e</LinkButton> : <span className="text-xs text-slate-500">Selecione uma filial para emitir.</span>)}
           </>

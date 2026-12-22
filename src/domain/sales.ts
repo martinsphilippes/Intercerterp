@@ -1,3 +1,4 @@
+import { GOODS_LEFT_TEXT } from "./fiscal/nfce-rules";
 import { detId, isConflict, listAll, retryOnConflict } from "@/lib/db";
 import type { Doc, Store } from "@/lib/db/types";
 import { nowIso, today, addDays, addMonths, toLocalDate } from "@/lib/dates";
@@ -926,7 +927,13 @@ export async function resolveCashSession(ctx: Ctx, branchId: string, terminalIds
   return null;
 }
 
-export async function cancelSale(ctx: Ctx, saleId: string, reason: string, opts: { terminalId?: string | null } = {}) {
+/** A venda tem NFC-e que vale ou ainda pode valer (o cancelamento da venda leva ao cancelamento da nota). */
+export async function saleHasActiveNfce(store: Store, sale: Doc): Promise<boolean> {
+  const docs = await listAll(store, "fiscal_documents", { filters: [["eq", "originType", "sale"], ["eq", "originId", sale.id]] });
+  return docs.some((d) => d.companyId === sale.companyId && d.model === "nfce" && !["cancelled", "discarded", "denied", "unused"].includes(d.status));
+}
+
+export async function cancelSale(ctx: Ctx, saleId: string, reason: string, opts: { terminalId?: string | null; goodsLeft?: boolean } = {}) {
   requireAction(ctx, "sale.cancel");
   assert(reason?.trim(), "Informe o motivo do cancelamento.");
   const branchId = requireBranch(ctx);
@@ -936,6 +943,8 @@ export async function cancelSale(ctx: Ctx, saleId: string, reason: string, opts:
   // repetição: conclui efeitos que tenham ficado pendentes (estoque, títulos, fiscal, estorno Pix)
   if (sale.status === "cancelled") return completeCancelPostCommit(ctx, sale);
   assert(sale.status === "completed", "Somente vendas concluídas podem ser canceladas.");
+  // NFC-e: a mercadoria que já saiu não permite cancelar a nota — o caminho é a devolução
+  if (opts.goodsLeft && (await saleHasActiveNfce(ctx.store, sale))) throw new BusinessError(GOODS_LEFT_TEXT, "goods_left");
   assert((sale.returnedTotal ?? 0) === 0, "Venda com devoluções registradas não pode ser cancelada integralmente; use devolução dos itens restantes.");
   const payments = await listAll(ctx.store, "sale_payments", { filters: [["eq", "saleId", saleId]] });
   // Títulos com baixas impedem cancelamento automático (inclui os títulos de renegociação gerados a partir do título da venda)

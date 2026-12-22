@@ -3,8 +3,10 @@
 import { cookies } from "next/headers";
 import { featureOn } from "@/lib/server/features";
 import { runAction, fstr, fopt, fjson } from "@/lib/server/action";
-import { cancelSale, confirmCardReversal, openCancelPending, processReturn, refreshSaleFiscal, sendSaleReceiptEmail, type ReturnInput } from "@/domain/sales";
+import { cancelSale, confirmCardReversal, openCancelPending, processReturn, refreshSaleFiscal, saleHasActiveNfce, sendSaleReceiptEmail, type ReturnInput } from "@/domain/sales";
 import { formatMoney } from "@/lib/money";
+import { assert } from "@/lib/core/errors";
+import { heldWithoutNote, offlineIssued } from "@/domain/fiscal/nfce-rules";
 import { TERMINAL_COOKIE } from "../pdv/terminal";
 
 async function browserTerminal(branchId: string | null) {
@@ -15,7 +17,11 @@ async function browserTerminal(branchId: string | null) {
 
 export async function cancelSaleAction(saleId: string, fd: FormData) {
   return runAction({ entitlement: "vendas.pdv", action: "cancelSaleAction", module: "sales", requireBranch: true, revalidate: [`/vendas/${saleId}`, "/vendas"] }, async (s) => {
-    const sale = await cancelSale(s.ctx, saleId, fstr(fd, "reason"), { terminalId: await browserTerminal(s.ctx.branchId) });
+    const answer = fstr(fd, "goodsLeft");
+    const cur = await s.ctx.store.get("sales", saleId);
+    // venda com NFC-e: se a mercadoria já saiu, a nota não pode ser cancelada
+    if (cur && cur.companyId === s.ctx.companyId && cur.status === "completed" && (await saleHasActiveNfce(s.ctx.store, cur))) assert(["sim", "nao"].includes(answer), "Responda se a mercadoria já saiu da loja.");
+    const sale = await cancelSale(s.ctx, saleId, fstr(fd, "reason"), { terminalId: await browserTerminal(s.ctx.branchId), ...(answer ? { goodsLeft: answer !== "nao" } : {}) });
     const pays = await s.ctx.store.list("sale_payments", { filters: [["eq", "saleId", saleId]], limit: 50 });
     const pending = pays.items.filter((p) => p.status === "refund_pending");
     const manual = pays.items.filter((p) => p.status === "refund_manual");
@@ -41,6 +47,7 @@ export async function refreshFiscalAction(saleId: string) {
     return {
       status: d?.status ?? r.sale.fiscalStatus, message: d?.statusMessage ?? null, documentId: d?.id ?? null, number: d?.number ?? null, simulated: Boolean(d?.isSimulated),
       series: d?.series ?? null, protocol: d?.protocol ?? null, authorizedAt: d?.authorizedAt ?? null, accessKey: d?.accessKey ?? null, xmlFileId: d?.xmlFileId ?? null,
+      offline: offlineIssued(d), held: heldWithoutNote(d),
     };
   });
 }

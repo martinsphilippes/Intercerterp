@@ -1,3 +1,4 @@
+import { GOODS_LEFT_TEXT, heldWithoutNote, offlineQrOn } from "./nfce-rules";
 import { detId, isConflict, listAll } from "@/lib/db";
 import type { Doc, Store } from "@/lib/db/types";
 import { nowIso, today, toLocalDate } from "@/lib/dates";
@@ -190,8 +191,8 @@ export async function saveFiscalConfig(ctx: Ctx, branchId: string | null, data: 
     }
   }
   await audit(ctx, { module: "fiscal", action: "config.save", entityType: "fiscal_config", entityId: id, summary: `Configuração fiscal ${branchId ? "da filial" : "da empresa"} atualizada`, before, after: doc, branchId });
-  // saída da contingência: a fila retida é transmitida
-  if (before?.contingency && data.contingency === false) await releaseContingencyQueue(ctx, branchId);
+  // saída da contingência (ou troca da fila manual pela contingência com QR Code): a fila retida é transmitida
+  if (before?.contingency && (data.contingency === false || (offlineQrOn(doc) && !offlineQrOn(before)))) await releaseContingencyQueue(ctx, branchId);
   // filial que passa a emitir NFC-e: o caixa preparado para vender sem internet deixa de valer
   if ("nfceEnabled" in data || "provider" in data) await (await import("../pdv-offline")).revokeOfflinePackagesForNfce(ctx, branchId);
   return doc;
@@ -1024,8 +1025,9 @@ export async function createDocument(ctx: Ctx, input: CreateDocInput) {
         ? `Emissão de ${MODEL_LABEL[input.model]} desabilitada na configuração fiscal.`
         : credentialMessage(cfg);
   }
-  const contingency = input.model === "nfce" && status === "queued" && Boolean(cfg?.contingency);
-  if (contingency) statusMessage = "Contingência ativa: transmissão retida na fila até a normalização (Fiscal → NFC-e → Pendências).";
+  // contingência com QR Code (SEFAZ direto): a nota segue para a emissão off-line, não fica retida
+  const contingency = input.model === "nfce" && status === "queued" && Boolean(cfg?.contingency) && !offlineQrOn(cfg);
+  if (contingency) statusMessage = "Cliente SEM nota válida. Contingência ativa: transmissão retida na fila até a normalização (Fiscal → NFC-e → Pendências).";
   const series = input.series ?? (input.model === "nfce" ? (cfg?.nfceSeries ?? 1) : input.model === "nfe" ? (cfg?.nfeSeries ?? 1) : null);
   let doc: Doc;
   try {
@@ -1588,7 +1590,7 @@ async function claimSend(ctx: Ctx, docId: string, attempt: number): Promise<Send
  * Transmite (ou consulta antes de reenviar) o documento. `onBusy`: chamado quando outro processo detém o envio desta
  * tentativa (com a identificação do detentor) — a tarefa em segundo plano reagenda em vez de concluir.
  */
-export async function transmitDocument(ctx: Ctx, documentId: string, opts: { onBusy?: (holder: string) => void } = {}) {
+export async function transmitDocument(ctx: Ctx, documentId: string, opts: { onBusy?: (holder: string) => void; offlineReason?: string } = {}) {
   let doc = await ctx.store.getOrThrow("fiscal_documents", documentId);
   assert(doc.companyId === ctx.companyId, "Documento de outra empresa.");
   if (FINAL.includes(doc.status)) return doc;
@@ -1653,8 +1655,10 @@ export async function transmitDocument(ctx: Ctx, documentId: string, opts: { onB
       return hold(refused.message);
     }
   }
+  // contingência com QR Code: só para NFC-e nunca enviada, pela configuração da filial ou por pedido nesta nota
+  const offlineReason = doc.model === "nfce" && (doc.attempts ?? 0) === 0 && provider.issueOffline ? (opts.offlineReason ?? (offlineQrOn(cfg) ? (cfg.contingencyReason ?? "SEFAZ indisponível") : null)) : null;
   // verificação prévia de disponibilidade (parâmetro): não envia se o último teste (≤10 min) falhou ou o novo teste falhar
-  if (cfg.checkAvailability) {
+  if (cfg.checkAvailability && !offlineReason) {
     const fresh = cfg.lastTestAt && Date.now() - new Date(cfg.lastTestAt).getTime() < 10 * 60000;
     let ok = fresh ? !["error", "unavailable", "not_configured"].includes(cfg.connectionStatus) : true;
     let msg = cfg.lastTestResult ?? "";
@@ -1693,6 +1697,7 @@ export async function transmitDocument(ctx: Ctx, documentId: string, opts: { onB
   let payload: ReturnType<typeof toProviderPayload>;
   try {
     doc = await ensureNumber(ctx, doc, cfg);
+    doc = await refreshNfceIssueTime(ctx, doc);
     payload = toProviderPayload(doc, company, branch, cfg, { reform: await reformActiveForDoc(ctx.store, doc, cfg) });
     // retenção interna da contingência termina no primeiro envio: "contingência" passa a refletir só o retorno do provedor
     await ctx.store.update("fiscal_documents", doc.id, { status: "processing", attempts: attempt, lastAttemptAt: nowIso(), ...((doc.attempts ?? 0) === 0 && doc.contingency ? { contingency: false } : {}) });
@@ -1707,7 +1712,7 @@ export async function transmitDocument(ctx: Ctx, documentId: string, opts: { onB
   const t0 = Date.now();
   let r: ProviderResult;
   try {
-    r = await provider.send(doc.model, doc.ref, payload, { nfseStandard: cfg.nfseStandard });
+    r = offlineReason ? await provider.issueOffline!(doc.ref, payload, offlineReason) : await provider.send(doc.model, doc.ref, payload, { nfseStandard: cfg.nfseStandard });
   } catch (e: any) {
     r = { status: "error", message: `Falha de comunicação: ${e.message}` };
   }
@@ -1727,6 +1732,38 @@ export async function transmitDocument(ctx: Ctx, documentId: string, opts: { onB
     });
   }
   return updated;
+}
+
+/** Atraso a partir do qual a NFC-e nunca enviada recebe a hora do envio (a SEFAZ recusa a normal com mais de 5 min: 704). */
+const NFCE_STALE_MS = 2 * 60000;
+
+/**
+ * Hora de emissão da NFC-e que esperou para sair (fila manual, tarefa atrasada) ou que foi recusada pelo atraso (704):
+ * passa a ser a do envio de verdade. A hora da venda não muda e a hora anterior fica no histórico da nota. Nota já
+ * emitida em contingência off-line nunca muda: a hora faz parte do DANFCE que está com o cliente.
+ */
+async function refreshNfceIssueTime(ctx: Ctx, doc: Doc): Promise<Doc> {
+  if (doc.model !== "nfce") return doc;
+  const neverSent = (doc.attempts ?? 0) === 0;
+  const refusedByDelay = String(doc.statusCode ?? "") === "704" && !doc.contingency;
+  if (!neverSent && !refusedByDelay) return doc;
+  const before = doc.issuedAt ? new Date(doc.issuedAt).getTime() : 0;
+  if (Date.now() - before <= NFCE_STALE_MS) return doc;
+  const updated = await ctx.store.update("fiscal_documents", doc.id, { issuedAt: nowIso() });
+  await addEvent(ctx, doc.id, "issue_time", doc.status, `Hora de emissão atualizada para a do envio (antes: ${doc.issuedAt ?? "—"}). A hora da venda não muda.`);
+  return updated;
+}
+
+/** Emite com QR Code a NFC-e que está só guardada na fila (a mercadoria vai sair). */
+export async function issueHeldOffline(ctx: Ctx, documentId: string) {
+  requireAction(ctx, "fiscal.issue");
+  const doc = await ctx.store.getOrThrow("fiscal_documents", documentId);
+  assertDocScope(ctx, doc);
+  const { cfg, provider } = await providerForDoc(ctx, doc);
+  assert(heldWithoutNote(doc), "Só a NFC-e guardada na fila da contingência, ainda não enviada, pode ser emitida com QR Code.");
+  assert(provider?.issueOffline, "A emissão com QR Code em contingência só existe no caminho “SEFAZ direto”.");
+  await audit(ctx, { module: "fiscal", action: "document.issue_offline", entityType: "fiscal_document", entityId: doc.id, summary: "NFC-e da fila emitida em contingência com QR Code", branchId: doc.branchId });
+  return transmitDocument(ctx, doc.id, { offlineReason: cfg?.contingencyReason || "SEFAZ indisponível" });
 }
 
 /** Consulta manual/por tarefa: exige permissão de emissão e o documento da empresa/filial ativas (a consulta altera a situação e aplica efeitos). */
@@ -1820,7 +1857,8 @@ export function cancelWindow(doc: Doc, cfg: Doc | null): { allowed: boolean; unt
   return { allowed: true, until };
 }
 
-export async function cancelDocument(ctx: Ctx, documentId: string, justification: string) {
+/** `goodsLeft` (NFC-e): resposta da tela a “a mercadoria já saiu?”. Se saiu, o cancelamento é recusado em qualquer prazo. */
+export async function cancelDocument(ctx: Ctx, documentId: string, justification: string, opts: { goodsLeft?: boolean } = {}) {
   requireAction(ctx, "fiscal.cancel");
   const doc0 = await ctx.store.getOrThrow("fiscal_documents", documentId);
   assertDocScope(ctx, doc0);
@@ -1852,6 +1890,7 @@ export async function cancelDocument(ctx: Ctx, documentId: string, justification
   }
   if (doc.status === "cancelled") return doc;
   const { cfg, provider } = await providerForDoc(ctx, doc);
+  assert(!(doc.model === "nfce" && opts.goodsLeft), GOODS_LEFT_TEXT, "goods_left");
   const w = cancelWindow(doc, cfg);
   assert(w.allowed, `Documento não pode ser cancelado: ${w.reason}`, "cancel_window");
   assert(provider, "Provedor fiscal indisponível para cancelamento.");
@@ -1867,6 +1906,7 @@ export async function cancelDocument(ctx: Ctx, documentId: string, justification
     throw new BusinessError(`Cancelamento não homologado: ${r.message ?? r.status}. O documento permanece autorizado.`, "cancel_failed");
   }
   await ctx.store.update("fiscal_documents", doc.id, { cancelReason: justification.trim() });
+  if (doc.model === "nfce" && opts.goodsLeft === false) await addEvent(ctx, doc.id, "goods_check", "authorized", `${ctx.user.name} declarou que a mercadoria não saiu da loja.`);
   const updated = await applyResult(ctx, doc, r, "cancel", provider!);
   await reverseDocumentEffects(ctx, updated, justification);
   await audit(ctx, { module: "fiscal", action: "document.cancel", entityType: "fiscal_document", entityId: doc.id, summary: `${MODEL_LABEL[doc.model]} nº ${doc.number ?? doc.rpsNumber ?? ""} cancelada`, reason: justification, related: doc.originId ? [`${doc.originType}:${doc.originId}`] : [], branchId: doc.branchId });
@@ -2224,7 +2264,7 @@ registerJob("fiscal.transmit", async (ctx, p) => {
   ctx.branchId = d.branchId;
   if (d.contingency && d.status === "queued") {
     const cfg = await getFiscalConfig(ctx.store, ctx.companyId, d.branchId);
-    if (cfg?.contingency) return { held: "contingency" };
+    if (cfg?.contingency && !offlineQrOn(cfg)) return { held: "contingency" };
   }
   let holder = null as string | null;
   const r = await transmitDocument(ctx, p.documentId, { onBusy: (h) => (holder = h) });

@@ -18,9 +18,12 @@ import { nameMap } from "@/lib/server/lookups";
 import { featureOn } from "@/lib/server/features";
 import { dueState } from "@/domain/finance";
 import { MOVEMENT_LABEL } from "@/domain/stock";
-import { COMPENSATION_LABEL, openCancelPending, REFUND_METHOD_LABEL } from "@/domain/sales";
+import { COMPENSATION_LABEL, openCancelPending, REFUND_METHOD_LABEL, saleHasActiveNfce } from "@/domain/sales";
+import { FormDialogButton } from "../../fiscal/_components/form-dialog";
+import { GoodsLeftQuestion } from "../../fiscal/_components/nfce-questions";
 import { saleDetail } from "../queries";
 import { cancelSaleAction } from "../actions";
+import { heldWithoutNote, offlineIssued } from "@/domain/fiscal/nfce-rules";
 import { EmailReceipt, FiscalStatus, WhatsAppLink } from "../sale-widgets";
 import { MODEL_NAME } from "../labels";
 
@@ -55,6 +58,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const paymentHint = sale.status === "cancelled" ? (refundPending.length ? "Estorno Pix pendente no provedor" : refundManual.length ? "Devolver Pix manual ao cliente" : "Estornado no cancelamento") : sale.paymentStatus === "paid" ? (deferred.length && (sale.returnedTotal ?? 0) > 0 && openDeferred === 0 ? "Nada a receber (saldo abatido por devolução)" : "Recebido integralmente") : `A receber ${formatMoney(openDeferred)} em ${deferred.filter((i) => i.balance > 0).length} parcela(s)`;
   const stockDone = sale.effectsStatus === "done";
   const canCancel = sale.status === "completed" && (sale.returnedTotal ?? 0) === 0 && canDo(s.user, "sale.cancel") && s.ctx.branchId === sale.branchId;
+  // venda com NFC-e: pergunta se a mercadoria já saiu (se saiu, só devolução)
+  const hasNfce = canCancel && (await saleHasActiveNfce(s.ctx.store, sale));
   const canReturn = sale.status === "completed" && returnable > 0 && canDo(s.user, "sale.return") && s.ctx.branchId === sale.branchId;
   const titleLink = (t: any) => `/financeiro/${t.kind === "payable" ? "pagar" : "receber"}/${t.id}`;
   // carnê do crediário/boleto da venda (FIN-06): título a prazo com parcela em aberto
@@ -82,7 +87,23 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             {showCarne && <LinkButton href={`/financeiro/receber/${carneTitle!.id}/carne?print=1`} target="_blank"><BookOpen className="size-4" /> Imprimir carnê</LinkButton>}
             <LinkButton href={`${base}?tab=visao#enviar`}><Send className="size-4" /> Enviar</LinkButton>
             {canReturn && <LinkButton href={`${base}/devolucoes`}><Undo2 className="size-4" /> Troca ou devolução</LinkButton>}
-            {canCancel && (
+            {canCancel && hasNfce && (
+              <FormDialogButton
+                action={cancelSaleAction.bind(null, id)}
+                label="Cancelar venda"
+                icon={<Ban className="size-4" />}
+                variant="danger"
+                title="Cancelar a venda e a NFC-e"
+                name="reason"
+                fieldLabel="Motivo do cancelamento"
+                min={3}
+                max={500}
+                description="Estoque, caixa, títulos e NFC-e serão estornados; cartões devem ser estornados na maquininha/TEF; Pix integrado tem o estorno solicitado ao provedor e Pix manual deve ser devolvido ao cliente."
+                extra={<GoodsLeftQuestion />}
+                submitLabel="Cancelar venda"
+              />
+            )}
+            {canCancel && !hasNfce && (
               <ActionButton
                 action={cancelSaleAction.bind(null, id)}
                 label="Cancelar venda"
@@ -290,7 +311,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <FiscalStatus
               saleId={id}
               model={doc?.model ?? null}
-              initial={{ status: doc?.status ?? sale.fiscalStatus, message: doc?.statusMessage ?? null, documentId: doc?.id ?? null, number: doc?.number ?? null, simulated: Boolean(doc?.isSimulated), series: doc?.series ?? null, protocol: doc?.protocol ?? null, authorizedAt: doc?.authorizedAt ?? null, accessKey: doc?.accessKey ?? null, xmlFileId: doc?.xmlFileId ?? null }}
+              initial={{ status: doc?.status ?? sale.fiscalStatus, message: doc?.statusMessage ?? null, documentId: doc?.id ?? null, number: doc?.number ?? null, simulated: Boolean(doc?.isSimulated), series: doc?.series ?? null, protocol: doc?.protocol ?? null, authorizedAt: doc?.authorizedAt ?? null, accessKey: doc?.accessKey ?? null, xmlFileId: doc?.xmlFileId ?? null, offline: offlineIssued(doc), held: heldWithoutNote(doc) }}
             />
           </Card>
           <Card title="Documentos vinculados" className="lg:col-span-2" bodyClass="p-0">

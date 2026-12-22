@@ -17,6 +17,7 @@ import { featureOn } from "@/lib/server/features";
 import { DocLinkShare } from "./doc-link";
 import { DocLinkList } from "./doc-link-list";
 import { listDocLinks } from "@/domain/fiscal-doc-links";
+import { heldWithoutNote, offlineIssued } from "@/domain/fiscal/nfce-rules";
 import { EmailReceipt, FiscalStatus, NewSaleShortcut, ReceiptAutomation, WhatsAppLink } from "../../sale-widgets";
 
 export const metadata = { title: "Venda concluída" };
@@ -184,7 +185,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               model={doc?.model ?? null}
               auto
               autoPrintDanfce={autoPrintDanfce}
-              initial={{ status: doc?.status ?? sale.fiscalStatus, message: doc?.statusMessage ?? null, documentId: doc?.id ?? null, number: doc?.number ?? null, simulated: Boolean(doc?.isSimulated), series: doc?.series ?? null, protocol: doc?.protocol ?? null, authorizedAt: doc?.authorizedAt ?? null, accessKey: doc?.accessKey ?? null, xmlFileId: doc?.xmlFileId ?? null }}
+              initial={{ status: doc?.status ?? sale.fiscalStatus, message: doc?.statusMessage ?? null, documentId: doc?.id ?? null, number: doc?.number ?? null, simulated: Boolean(doc?.isSimulated), series: doc?.series ?? null, protocol: doc?.protocol ?? null, authorizedAt: doc?.authorizedAt ?? null, accessKey: doc?.accessKey ?? null, xmlFileId: doc?.xmlFileId ?? null, offline: offlineIssued(doc), held: heldWithoutNote(doc) }}
             />
           </Card>
           <Card title="Enviar ou baixar comprovantes">

@@ -979,3 +979,15 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Só lê o banco (nem marca de execução grava) e escreve no registro do servidor linhas só com números
   (`[modulos_contrato]`). Roda na rotina da madrugada de 23/12/2026 e é retirada do sistema depois.
 - Não aplica controle, não liga nem desliga nada. Testes: `tests/contagem-modulos-contrato.test.ts`.
+
+## NFC-e e caixa prontos para os testes do Varejo (22/12/2026)
+
+- Loja piloto no Ceará. Food parado até o fim dos testes reais do pacote Varejo.
+- Entregue: hora da nota guardada na fila, contingência com QR Code escolhida na tela, aviso de cliente sem nota válida,
+  pergunta "a mercadoria já saiu?" no cancelamento e aviso de inutilização na BA, em SP e no AC (regras-assumidas §87).
+- Entrega de comida (2B), decisões aprovadas e ainda sem programar: cliente pagar direto o entregador fica fora da primeira
+  versão; "Entrega inclusa no preço" no lugar de "entrega grátis"; retirada só com pagamento no balcão; estados não
+  confirmados bloqueados; taxa cobrada pela loja sempre conta como receita; a nota só sai quando o motoboy vai sair;
+  proposta de CPF e LGPD aprovada. As respostas A a E serão refeitas para o Ceará quando o Food voltar.
+- Contagem extra na madrugada de 23/12/2026, só de leitura e só com números: quantas empresas já emitem em produção
+  (`[notas_producao]`). Sai do sistema junto com a contagem de módulos.
