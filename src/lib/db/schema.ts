@@ -1844,6 +1844,98 @@ export const COLLECTIONS: CollectionDef[] = [
     },
     indexes: [k("i_company", "companyId"), k("i_uf_model", "uf", "model")],
   },
+  // ── Food, fase 1 (cardápio): um cardápio por empresa; horário, pausa e "não vende" por filial. O dado novo nasce vazio e
+  // o recurso nasce desligado (`feature.cardapioFood`). Fase 1 só monta e mostra a prévia: não vende.
+  {
+    id: "food_menus",
+    label: "Food — cardápio da empresa",
+    // regra do meio a meio: "highest" (sabor mais caro, padrão) | "average" (média dos sabores)
+    fields: { ...ctx, scopeKey: s(100, true), name: s(120, true), halfRule: s(20, true), active: bool },
+    indexes: [u("u_scope", "scopeKey")],
+  },
+  {
+    id: "food_categories",
+    label: "Food — categorias do cardápio",
+    fields: { ...ctx, name: s(120, true), description: s(500), sortOrder: int, active: bool },
+    indexes: [k("i_company", "companyId")],
+  },
+  {
+    // tamanhos do cardápio (P, M, G; 300 ml, 500 ml), usados por vários itens: é o que permite o preço do sabor e do
+    // adicional mudar conforme o tamanho
+    id: "food_sizes",
+    label: "Food — tamanhos",
+    fields: { ...ctx, name: s(60, true), sortOrder: int, active: bool },
+    indexes: [k("i_company", "companyId")],
+  },
+  {
+    // o item usa o produto que já existe no ERP (skuId): nada de cadastro em dobro
+    id: "food_items",
+    label: "Food — itens do cardápio",
+    fields: { ...ctx, categoryId: id(true), productId: id(true), skuId: id(true), name: s(200, true), description: s(1000), imageFileId: id(), sortOrder: int, active: bool },
+    indexes: [k("i_company", "companyId"), k("i_category", "categoryId")],
+  },
+  {
+    // tamanho oferecido no item; maxFlavors = quantos sabores cabem (2 = meio a meio); skuId = variação do ERP (opcional, Fase 5)
+    id: "food_item_sizes",
+    label: "Food — tamanhos do item",
+    fields: { ...ctx, scopeKey: s(100, true), itemId: id(true), sizeId: id(true), skuId: id(), maxFlavors: int, active: bool },
+    indexes: [u("u_scope", "scopeKey"), k("i_company", "companyId")],
+  },
+  {
+    // grupo de escolha reaproveitado em vários itens. kind: "choice" (adicionais, ponto, bebida) | "flavor" (sabores)
+    id: "food_groups",
+    label: "Food — grupos de escolha",
+    fields: { ...ctx, name: s(120, true), description: s(300), kind: s(20, true), minSelect: int, maxSelect: int, sortOrder: int, active: bool },
+    indexes: [k("i_company", "companyId")],
+  },
+  {
+    // maxQty = quantas vezes a mesma opção pode ser pedida; skuId = produto do ERP (opcional agora; nota e estoque na Fase 5)
+    id: "food_options",
+    label: "Food — opções dos grupos",
+    fields: { ...ctx, groupId: id(true), name: s(200, true), description: s(300), productId: id(), skuId: id(), maxQty: int, sortOrder: int, active: bool },
+    indexes: [k("i_company", "companyId"), k("i_group", "groupId")],
+  },
+  {
+    id: "food_item_groups",
+    label: "Food — grupos de cada item",
+    fields: { ...ctx, scopeKey: s(100, true), itemId: id(true), groupId: id(true), sortOrder: int, active: bool },
+    indexes: [u("u_scope", "scopeKey"), k("i_company", "companyId")],
+  },
+  {
+    // preço do item ou da opção; sizeId vazio = vale para todos os tamanhos. branchId fica SEMPRE vazio na Fase 1: o
+    // campo e a chave já preveem preço por filial sem refazer a tabela (a leitura já prefere a linha da filial)
+    id: "food_prices",
+    label: "Food — preços",
+    fields: { ...ctx, scopeKey: s(150, true), ownerType: s(20, true), ownerId: id(true), sizeId: id(), price: money, active: bool },
+    indexes: [u("u_scope", "scopeKey"), k("i_company", "companyId")],
+  },
+  {
+    // horário da semana (ownerType: "store" por filial | "category" | "item"); week = [{ day: 0-6, from: "18:00", to: "02:00" }]
+    id: "food_schedules",
+    label: "Food — horários",
+    fields: { ...ctx, scopeKey: s(150, true), ownerType: s(20, true), ownerId: id(), week: json, active: bool },
+    indexes: [u("u_scope", "scopeKey"), k("i_company", "companyId")],
+  },
+  {
+    id: "food_special_days",
+    label: "Food — feriados e dias especiais",
+    fields: { ...ctx, scopeKey: s(100, true), date: date, closed: bool, shifts: json, reason: s(200), active: bool },
+    indexes: [u("u_scope", "scopeKey"), k("i_company", "companyId")],
+  },
+  {
+    // a filial não vende este item (sold = false). É separado da pausa: não tem prazo e não volta sozinho
+    id: "food_branch_items",
+    label: "Food — item por filial",
+    fields: { ...ctx, scopeKey: s(100, true), itemId: id(true), sold: bool },
+    indexes: [u("u_scope", "scopeKey"), k("i_company", "companyId")],
+  },
+  {
+    // situação da pausa por filial e alvo (item ou opção): endsAt vazio = até alguém voltar; o histórico fica na auditoria
+    id: "food_pauses",
+    label: "Food — itens pausados",
+    fields: { ...ctx, scopeKey: s(150, true), targetType: s(20, true), targetId: id(true), mode: s(20), startsAt: dt, endsAt: dt, reason: s(200), pausedByName: s(200), resumedAt: dt },
+    indexes: [u("u_scope", "scopeKey"), k("i_company", "companyId")],
+  },
   // Notas recebidas direto na SEFAZ (etapa 8, item 3): último NSU por CNPJ e ambiente (nunca anda para trás), última
   // consulta e quando a próxima fica liberada (regra de 1 hora e bloqueio por consumo indevido).
   {

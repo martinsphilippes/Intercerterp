@@ -179,3 +179,16 @@ mobile_devices	37.05	plataforma.painel	celulares do app do gestor (só o hash da
 pix_offline_checks	36.04	tec.pagamentos	Pix de venda feita sem internet: conferência de 24 h com o extrato (sem dado de cliente)
 dfe_nsu_state	03.03	compras.recebimento	notas recebidas direto na SEFAZ: último NSU por CNPJ e ambiente e espera da SEFAZ (1 hora / consumo indevido)
 fiscal_production_releases	04.01	tec.fiscal	liberação da produção fiscal no SEFAZ direto, por filial e modelo (quem liberou, quando, UF e provas; sem XML)
+food_menus	14.01	food.cardapio	cardápio da empresa e regra do meio a meio
+food_categories	14.01	food.cardapio	categorias do cardápio
+food_sizes	14.13	food.cardapio	tamanhos (P, M, G)
+food_items	14.01	food.cardapio	itens do cardápio, ligados ao produto do ERP
+food_item_sizes	14.13	food.cardapio	tamanhos de cada item e quantos sabores cabem
+food_groups	14.12	food.cardapio	grupos de escolha reaproveitados entre itens
+food_options	14.12	food.cardapio	opções dos grupos, com limite por opção e produto do ERP opcional
+food_item_groups	14.12	food.cardapio	grupos usados em cada item
+food_prices	14.13	food.cardapio	preço do item, do sabor e do adicional por tamanho (já preparada para preço por filial)
+food_schedules	14.33	food.cardapio	horários da filial, da categoria e do item
+food_special_days	14.33	food.cardapio	feriados e dias especiais
+food_branch_items	14.32	food.cardapio	itens que a filial não vende
+food_pauses	14.32	food.cardapio	pausas de item e de opção por filial

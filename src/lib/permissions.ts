@@ -154,6 +154,9 @@ export const SPECIAL_ACTIONS = [
   { key: "platform.permission_audit", label: "Conferência de permissões sem equivalência, em todas as empresas (plataforma, só leitura)" },
   // etapa 9: liberação da produção fiscal no SEFAZ direto, por filial e por modelo — só o administrador da plataforma
   { key: "fiscal.production_release", label: "Liberação da produção fiscal (SEFAZ direto): liberar e revogar por filial e modelo (plataforma)" },
+  // Food, fase 1: montar o cardápio (inclui preço) e pausar item (a cozinha pausa sem ver nem mudar preço)
+  { key: "food.menu", label: "Montar cardápio: itens, tamanhos, preços, grupos de escolha, horários e filiais que vendem" },
+  { key: "food.pause", label: "Pausar item: tirar e voltar item ou adicional do cardápio na filial (sem acesso a preço)" },
 ] as const;
 
 export type SpecialAction = (typeof SPECIAL_ACTIONS)[number]["key"];
