@@ -5,6 +5,7 @@ import { CheckCircle2, Circle, Clock, XCircle, KeyRound, Truck } from "lucide-re
 import { CopyButton } from "@/app/(app)/comercio-digital/_components/copy-button";
 import { ORDER_CLOSED, PAY_METHOD_LABEL, WITHDRAWAL_DAYS } from "@/domain/ecommerce/common";
 import { orderByToken, orderSteps, orderTimeline, withdrawalDeadline } from "@/domain/ecommerce/orders";
+import { ONLINE_PAYMENT_OFF, isDemoCompany } from "@/domain/ecommerce/providers";
 import { shippingOf } from "@/domain/ecommerce/store";
 import { StoreActionButton } from "../../_components/cart-controls";
 import { ReturnForm } from "../../_components/return-form";
@@ -30,9 +31,11 @@ export default async function OrderPage({ params }: { params: Promise<{ store: s
   const paid = ["paid", "refund_pending", "refunded"].includes(o.paymentStatus);
   const closed = ORDER_CLOSED.includes(o.status);
   const sim = o.payment?.simulated !== false;
-  const pix = pending && o.payment?.pix?.copyPaste ? o.payment.pix : null;
+  // pedido antigo com cobrança simulada em loja real: sem código, sem boleto e sem botão de simular
+  const simOff = sim && !(await isDemoCompany(s.store, s.st.companyId));
+  const pix = pending && !simOff && o.payment?.pix?.copyPaste ? o.payment.pix : null;
   const qr = pix ? await QRCode.toString(pix.copyPaste, { type: "svg", margin: 1, width: 200 }) : null;
-  const boleto = pending && o.payment?.boleto ? o.payment.boleto : null;
+  const boleto = pending && !simOff && o.payment?.boleto ? o.payment.boleto : null;
   const pickup = o.delivery?.mode === "pickup";
   const ship = shippingOf(s.st);
   const deadline = withdrawalDeadline(o);
@@ -44,11 +47,12 @@ export default async function OrderPage({ params }: { params: Promise<{ store: s
     <div className="mx-auto max-w-4xl space-y-4">
       <section className={`rounded-xl border p-5 ${paid ? "border-emerald-200 bg-emerald-50" : closed ? "border-slate-200 bg-white" : "border-amber-200 bg-amber-50"}`} aria-live="polite">
         <p className={`text-lg font-semibold ${paid ? "text-emerald-900" : closed ? "text-slate-900" : "text-amber-900"}`}>
-          {paid ? (sim ? "Pagamento confirmado na simulação" : "Pagamento confirmado") : o.status === "cancelled" ? "Pedido cancelado" : o.status === "returned" ? "Pedido devolvido" : o.payment?.status === "error" ? "Não foi possível gerar a cobrança" : "Pedido registrado — aguardando pagamento"}
+          {paid ? (simOff && !closed ? "Pagamento a combinar com a loja" : sim ? "Pagamento confirmado na simulação" : "Pagamento confirmado") : o.status === "cancelled" ? "Pedido cancelado" : o.status === "returned" ? "Pedido devolvido" : o.payment?.status === "error" ? "Não foi possível gerar a cobrança" : "Pedido registrado — aguardando pagamento"}
         </p>
         <p className="mt-1 text-sm text-slate-700">{o.code} · {o.customer?.name} · {money(o.total)}</p>
         {o.status === "cancelled" && o.cancelReason && <p className="mt-1 text-sm text-slate-600">Motivo: {o.cancelReason}{o.refundStatus === "pending" ? " · estorno em andamento" : o.refundStatus === "done" ? " · valor estornado" : ""}</p>}
-        {paid && <p className="mt-1 text-xs text-slate-600">Pagamento aprovado ainda não significa nota emitida, produto entregue ou valor liquidado: acompanhe as etapas abaixo.</p>}
+        {simOff && !closed && (pending || paid) && <p className="mt-1 text-sm text-slate-700">{paid ? "Nenhum valor foi cobrado pela internet: combine o pagamento com a loja." : ONLINE_PAYMENT_OFF}</p>}
+        {paid && !simOff && <p className="mt-1 text-xs text-slate-600">Pagamento aprovado ainda não significa nota emitida, produto entregue ou valor liquidado: acompanhe as etapas abaixo.</p>}
       </section>
 
       <ol className="grid gap-2 sm:grid-cols-5" aria-label="Andamento do pedido">
@@ -87,13 +91,13 @@ export default async function OrderPage({ params }: { params: Promise<{ store: s
       )}
       {pending && (
         <div className="flex flex-wrap gap-2">
-          {sim && o.payment?.status !== "error" && (
+          {sim && !simOff && o.payment?.status !== "error" && (
             <>
               <StoreActionButton action={simulatePayAction.bind(null, ref, o.token, "approved")} label="Simular pagamento aprovado" />
               <StoreActionButton action={simulatePayAction.bind(null, ref, o.token, "failed")} label="Simular recusa" tone="plain" />
             </>
           )}
-          {o.payment?.status === "error" && <StoreActionButton action={retryChargeCustomerAction.bind(null, ref, o.token)} label="Gerar a cobrança novamente" />}
+          {!simOff && o.payment?.status === "error" && <StoreActionButton action={retryChargeCustomerAction.bind(null, ref, o.token)} label="Gerar a cobrança novamente" />}
           <StoreActionButton action={cancelByCustomerAction.bind(null, ref, o.token)} label="Cancelar pedido" tone="danger" confirm="Cancelar este pedido? Os produtos voltam ao estoque e nenhuma cobrança é feita." />
         </div>
       )}

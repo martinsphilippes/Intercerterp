@@ -14,6 +14,7 @@ import { canDo } from "@/lib/permissions";
 import { sp, type SearchParams } from "@/lib/list";
 import { STORE_STATUS_LABEL, type StoreStatus } from "@/domain/ecommerce/common";
 import { PAGE_LABEL, PAGE_SLUG, benefitsOf, contactOf, legalOf, pagesOf, readiness, sectionsOf, themeOf, type StorePages } from "@/domain/ecommerce/store";
+import { onlinePaymentStatus } from "@/domain/ecommerce/providers";
 import { ACCENT_PRESETS, templateOf } from "@/domain/ecommerce/templates";
 import { DOMAIN_STATUS_LABEL, listDomains, type DomainStatus } from "@/domain/ecommerce/domains";
 import { dnsTargets, verifyRecordName, verifyRecordValue, isApexDomain } from "@/domain/ecommerce/providers";
@@ -302,6 +303,7 @@ async function DomainTab({ st, manage, ctx }: { st: any; manage: boolean; ctx: a
 
 async function PublishTab({ st, manage, ctx }: { st: any; manage: boolean; ctx: any }) {
   const checks = await readiness(ctx, st);
+  const online = await onlinePaymentStatus(ctx.store, ctx.companyId);
   const blocking = checks.filter((c) => c.blocking && !c.ok);
   const status = (st.status ?? "draft") as StoreStatus;
   return (
@@ -331,7 +333,7 @@ async function PublishTab({ st, manage, ctx }: { st: any; manage: boolean; ctx: 
         </p>
         {manage && status !== "published" && (
           <div className="mt-3">
-            <ActionButton action={publishStoreAction} label="Publicar a loja" variant="accent" icon={<Rocket className="size-4" aria-hidden />} disabled={blocking.length > 0} confirm="Publicar a loja? A vitrine passa a aceitar pedidos (pagamentos em simulação até a ligação do Gateway Intercert)." />
+            <ActionButton action={publishStoreAction} label="Publicar a loja" variant="accent" icon={<Rocket className="size-4" aria-hidden />} disabled={blocking.length > 0} confirm={online.available ? "Publicar a loja? A vitrine passa a aceitar pedidos (pagamentos em simulação até a ligação do Gateway Intercert)." : "Publicar a loja? A vitrine fica no ar e o cliente faz o pedido pelo WhatsApp da loja: o pagamento pela internet ainda não está ligado."} />
             {blocking.length > 0 && <p className="mt-2 text-xs text-amber-800">Resolva os {blocking.length} requisito(s) obrigatório(s) para publicar.</p>}
           </div>
         )}

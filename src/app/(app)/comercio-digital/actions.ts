@@ -33,7 +33,7 @@ import { prepareChannel } from "@/domain/ecommerce/channels";
 import { cancelOrder, completeReturn, confirmDelivery, confirmPickup, confirmPicking, dispatchOrder, generateLabel, orderOfCompany, retryCharge } from "@/domain/ecommerce/orders";
 import { invoiceOrder } from "@/domain/ecommerce/fiscal";
 import { saveCoupon, saveRecoveryDraft, setCouponActive, testCoupon } from "@/domain/ecommerce/promotions";
-import { simulatePaymentEvent } from "@/domain/ecommerce/checkout";
+import { simulatePaymentEvent } from "@/domain/ecommerce/checkout"; import { onlinePaymentStatus } from "@/domain/ecommerce/providers";
 import { preparePayout, reconcileTransaction, setSettlementAccount, simulateCredits } from "@/domain/ecommerce/bank";
 import { deliveryOptions } from "@/domain/ecommerce/shipping";
 import { dismissEvent, reprocessEvent } from "@/domain/ecommerce/monitor";
@@ -183,7 +183,7 @@ export async function publishStoreAction(_fd: FormData) {
   return runAction({ entitlement: VITRINE, action: "publishStoreAction", ...opts("/editor") }, async (s) => {
     await guard(s);
     await publishStore(s.ctx);
-    return { ok: true as const, message: "Loja publicada: a vitrine já recebe pedidos." };
+    return { ok: true as const, message: (await onlinePaymentStatus(s.ctx.store, s.ctx.companyId)).available ? "Loja publicada: a vitrine já recebe pedidos." : "Loja publicada: o cliente faz o pedido pelo WhatsApp da loja." };
   });
 }
 

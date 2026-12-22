@@ -10,7 +10,7 @@ import { defaultWarehouse, releaseReservations, reserve } from "../stock";
 import { cartView, couponByCode, couponDiscount, getCart } from "./cart";
 import { commerceEvent, orderCode, orderEvent, randomToken, storeCtx, type DeliveryMode, type PayMethod } from "./common";
 import { ORDER_COLLECTION, expirePendingOrders, handlePaymentEvent } from "./orders";
-import { gatewayFor } from "./providers";
+import { assertOnlinePayment, assertSimulationAllowed, gatewayFor } from "./providers";
 import { checkoutOf, paymentsOf } from "./store";
 
 /**
@@ -147,6 +147,7 @@ export async function placeOrder(store: Store, st: Doc, cartToken: string, input
   const orderId = detId("oorder", cart.id, input.submissionKey);
   const already = await base.get(ORDER_COLLECTION, orderId);
   if (already) return already;
+  await assertOnlinePayment(store, st.companyId);
 
   const problems = validateCheckout(st, input);
   if (problems.length) throw new BusinessError(problems.map((p) => p.message).join(" "), "checkout_invalid");
@@ -298,6 +299,7 @@ export async function placeOrder(store: Store, st: Doc, cartToken: string, input
 
 /** Gera a cobrança no gateway e grava os dados para pagamento; cartão aprovado vira evento de pagamento na hora. */
 export async function createChargeFor(store: Store, st: Doc, order: Doc, p: { method: PayMethod; installments: number; simulate?: "approve" | "decline" | null; cardToken?: string | null }): Promise<Doc> {
+  await assertOnlinePayment(store, st.companyId);
   const base = unscoped(store);
   const pay = paymentsOf(st);
   const gw = await gatewayFor(store, st.companyId);
@@ -335,6 +337,7 @@ export async function createChargeFor(store: Store, st: Doc, order: Doc, p: { me
 /** Simulador de retorno do gateway (Tela 56) e "Simular pagamento" da página do pedido (somente com gateway em simulação). */
 export async function simulatePaymentEvent(store: Store, order: Doc, type: "approved" | "pending" | "failed" | "expired", opts: { repeatOf?: string | null } = {}) {
   assert(order.payment?.simulated !== false, "O pedido foi cobrado por um gateway real: o simulador não se aplica.");
+  await assertSimulationAllowed(store, order.companyId);
   const key = opts.repeatOf ?? `sim:${type}:${order.id}:${Date.now().toString(36)}`;
   return handlePaymentEvent(store, order, { externalKey: key, type, providerRef: order.payment?.providerRef ?? "", amount: order.total, message: type === "failed" ? "Recusa simulada" : null }, "simulador");
 }

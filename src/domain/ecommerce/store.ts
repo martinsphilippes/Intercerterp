@@ -542,6 +542,7 @@ export async function readiness(ctx: Ctx, st: Doc): Promise<ReadinessItem[]> {
   const sellable = published.filter((l) => !(l.issues ?? []).some((i: { blocking?: boolean }) => i.blocking));
   const { getIntegration } = await import("../integrations");
   const gateway = await getIntegration(ctx.store, ctx.companyId, null, "store_gateway");
+  const online = await (await import("./providers")).onlinePaymentStatus(ctx.store, ctx.companyId);
   const fiscal = await (await import("../fiscal/service")).getFiscalConfig(ctx.store, ctx.companyId, st.fulfillmentBranchId ?? null);
   const domains = await listAll(ctx.store, "store_domains", { filters: [["eq", "storeId", st.id]] });
   const activeDomain = domains.find((d) => d.status === "active");
@@ -549,7 +550,7 @@ export async function readiness(ctx: Ctx, st: Doc): Promise<ReadinessItem[]> {
   return [
     { key: "identity", label: "Escolher e personalizar a loja", ok: Boolean(theme.title && st.template), blocking: true, detail: `Modelo ${templateOf(st.template).name} · ${theme.title}`, href: "/comercio-digital/editor" },
     { key: "catalog", label: "Selecionar produtos para a vitrine", ok: sellable.length > 0, blocking: true, detail: `${sellable.length} produto(s) prontos para venda de ${published.length} publicado(s)`, href: "/comercio-digital/catalogo" },
-    { key: "payments", label: "Habilitar os recebimentos", ok: (Object.keys(pay.methods) as PayMethod[]).some((m) => pay.methods[m].enabled), blocking: true, detail: gateway?.provider && gateway.provider !== "simulated" ? `Gateway: ${gateway.provider}` : "Gateway Intercert em simulação (sem cobrança real) — a integração entra depois", href: "/comercio-digital/pagamentos" },
+    { key: "payments", label: "Habilitar os recebimentos", ok: (Object.keys(pay.methods) as PayMethod[]).some((m) => pay.methods[m].enabled), blocking: true, detail: gateway?.provider && gateway.provider !== "simulated" ? `Gateway: ${gateway.provider}` : online.available ? "Gateway Intercert em simulação (sem cobrança real) — a integração entra depois" : "a loja ainda não recebe pagamento pela internet: a vitrine e o carrinho funcionam, e o cliente faz o pedido pelo WhatsApp da loja", href: "/comercio-digital/pagamentos" },
     { key: "shipping", label: "Definir entrega e retirada", ok: modes.length > 0 && (!ship.modes.own.enabled || ship.modes.own.zones.length > 0), blocking: true, detail: modes.length ? modes.map((m) => ({ pickup: "retirada", own: "entrega própria", third_party: "terceiros", carrier: "transportadora" })[m]).join(", ") : "nenhuma modalidade", href: "/comercio-digital/frete" },
     { key: "legal", label: "Dados do fornecedor no rodapé", ok: Boolean(legal.companyName && legal.cnpj && legal.address && (legal.email || legal.phone)), blocking: true, detail: legal.cnpj ? `${legal.companyName} · ${legal.cnpj}` : "razão social, CNPJ, endereço e contato", href: "/comercio-digital/editor?aba=dados" },
     { key: "pages", label: "Termos, privacidade e trocas", ok: [pages.terms, pages.privacy, pages.exchanges].every((p) => p.trim().length >= 40), blocking: true, detail: "páginas obrigatórias para vender pela internet", href: "/comercio-digital/editor?aba=paginas" },

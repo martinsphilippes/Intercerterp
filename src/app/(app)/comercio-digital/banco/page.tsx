@@ -46,7 +46,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         <Stat label="Conta Banco Intercert" value={ov.provider.simulated ? "Vínculo pendente" : ov.provider.label} hint="API, titularidade e regras a validar" tone={ov.provider.simulated ? "warn" : "good"} />
       </section>
       <div className="grid gap-4 2xl:grid-cols-3 [&>*]:min-w-0">
-        <Card title="Conciliação de recebimentos" className="2xl:col-span-2" bodyClass="p-0" actions={canFin && ov.provider.simulated ? <ActionButton action={simulateCreditsAction} label="Atualizar créditos (simulação)" size="sm" icon={<RefreshCcw className="size-4" aria-hidden />} /> : undefined}>
+        <Card title="Conciliação de recebimentos" className="2xl:col-span-2" bodyClass="p-0" actions={canFin && ov.provider.simulated && s.company.isDemo ? <ActionButton action={simulateCreditsAction} label="Atualizar créditos (simulação)" size="sm" icon={<RefreshCcw className="size-4" aria-hidden />} /> : undefined}>
           <form className="flex flex-wrap items-end gap-2 border-b border-slate-100 px-4 py-3">
             <Field label="Exibir" htmlFor="exibir"><Select id="exibir" name="exibir" defaultValue={filter} options={[{ value: "all", label: "Todos" }, ...Object.entries(GATEWAY_TX_LABEL).map(([value, label]) => ({ value, label }))]} /></Field>
             <button type="submit" className={buttonClass("secondary")}>Filtrar</button>

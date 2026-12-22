@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import type { Doc, Store } from "@/lib/db/types";
-import { BusinessError } from "@/lib/core/errors";
+import { BusinessError } from "@/lib/core/errors"; import { unscoped } from "@/lib/db/scoped-store";
 import type { Ctx } from "@/lib/core/ctx";
 import { addDays, nowIso, today } from "@/lib/dates";
 import { onlyDigits } from "@/lib/core/text";
@@ -482,4 +482,38 @@ export async function testStoreIntegration(ctx: Ctx, kind: IntegrationKind, inte
   }
   void ctx;
   return { status: "configured_untested", ok: true, message: "Sem teste disponível para este tipo." };
+}
+
+// ───────────────────────────── Pagamento simulado só em demonstração
+
+export interface OnlinePaymentStatus {
+  /** a loja pode fechar pedido e cobrar pela internet */
+  available: boolean;
+  simulated: boolean;
+}
+
+/** Mostrado ao cliente quando a loja ainda não recebe pela internet. */
+export const ONLINE_PAYMENT_OFF = "Esta loja ainda não recebe pagamento pela internet. Faça o pedido falando com a loja.";
+
+/**
+ * Pagamento simulado só vale na empresa de demonstração (docs/regras-assumidas.md §84). Na empresa real, sem gateway
+ * de verdade ligado, a vitrine continua no ar, mas não fecha pedido, não gera cobrança e não aceita aprovação simulada.
+ */
+export async function onlinePaymentStatus(store: Store, companyId: string): Promise<OnlinePaymentStatus> {
+  const gw = await gatewayFor(store, companyId);
+  if (!gw.simulated) return { available: true, simulated: false };
+  return { available: await isDemoCompany(store, companyId), simulated: true };
+}
+
+export async function isDemoCompany(store: Store, companyId: string): Promise<boolean> {
+  return (await unscoped(store).get("companies", companyId))?.isDemo === true;
+}
+
+export async function assertOnlinePayment(store: Store, companyId: string): Promise<void> {
+  if (!(await onlinePaymentStatus(store, companyId)).available) throw new BusinessError(ONLINE_PAYMENT_OFF, "online_payment_off");
+}
+
+/** Simuladores (retorno de pagamento, crédito do banco): nunca em empresa real, mesmo que o gateway real seja ligado depois. */
+export async function assertSimulationAllowed(store: Store, companyId: string): Promise<void> {
+  if (!(await isDemoCompany(store, companyId))) throw new BusinessError("Simulação só funciona na empresa de demonstração.", "simulation_blocked");
 }

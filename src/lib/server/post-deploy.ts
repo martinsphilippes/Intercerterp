@@ -33,6 +33,13 @@ export function schedulePostDeployOnce() {
       } catch (e) {
         console.error(`[focus_producao] não concluída: ${e instanceof Error ? e.message : "erro"}`);
       }
+      // pagamento simulado em loja real (22/12/2026): conferência só de leitura — uma linha de números por servidor
+      try {
+        const [{ getStore }, { logSimulatedPaymentCensus }] = await Promise.all([import("../db"), import("@/domain/maintenance/simulated-payment-census")]);
+        await logSimulatedPaymentCensus(getStore());
+      } catch (e) {
+        console.error(`[pagamento_simulado] não concluída: ${e instanceof Error ? e.message : "erro"}`);
+      }
     });
   } catch {
     g.__intercertPostDeploy = false; // fora de uma requisição: nada a fazer

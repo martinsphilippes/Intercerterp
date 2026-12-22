@@ -59,6 +59,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         description={`Loja virtual · ${PAY_METHOD_LABEL[o.payment?.method as keyof typeof PAY_METHOD_LABEL] ?? ""} · ${o.delivery?.label ?? ""} · registrado em ${brDateTime(o.createdAt)}`}
         badges={<Badge tone={ORDER_STATUS_TONE[o.status as OrderStatus] ?? "neutral"}>{operationLabel(o)}</Badge>}
       />
+      {o.payment?.simulated !== false && !s.company.isDemo && ["paid", "refund_pending", "refunded"].includes(o.paymentStatus) && (
+        <div className="mb-4"><Notice tone="warn" title="Pagamento simulado: nenhum dinheiro entrou">Este pedido foi marcado como pago por uma simulação. Confirme o recebimento com o cliente antes de emitir a nota ou entregar.</Notice></div>
+      )}
       <ol aria-label="Etapas do pedido" className="mb-4 flex flex-wrap gap-2">
         {steps.map((step, i) => (
           <li key={step.key} className={`rounded-md border px-3 py-1.5 text-sm ${STEP_TONE[step.state]}`} title={step.detail}>

@@ -946,3 +946,12 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - O resultado dos testes fica gravado na liberação (`focusKeyTests`, sem a chave) e na auditoria.
 - Só acréscimo no banco (2 campos). Regras: `docs/regras-assumidas.md` §83.
   Testes: `tests/etapa11-focus-chave-producao.test.ts`. Catálogo não muda.
+
+## Food, fase 0 — pagamento simulado só em demonstração (22/12/2026)
+
+- Decisão do titular: Food e Loja virtual serão dois módulos com uma base só; primeiro público do Food: delivery e
+  retirada. Antes do Food, a fase 0 fecha a brecha do pagamento simulado na Loja virtual.
+- Loja real sem gateway de verdade: o pedido não fecha no checkout nem é marcado como pago por simulação; o carrinho
+  termina no WhatsApp da loja. A vitrine continua no ar e a publicação não muda.
+- Nenhum campo novo no banco, nenhum dado alterado. Regras: `docs/regras-assumidas.md` §84.
+  Testes: `tests/fase0-pagamento-simulado.test.ts`. Catálogo não muda.
