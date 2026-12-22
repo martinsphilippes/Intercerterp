@@ -288,6 +288,8 @@ export const COLLECTIONS: CollectionDef[] = [
       lotControl: bool,
       // reforma tributária (FIS-19, opcionais): CST e cClassTrib do IBS/CBS próprios (sobrepõem os do grupo tributário)
       ibsCbsCst: s(5), cClassTrib: s(10),
+      // reforma na nota de serviço (§88, opcionais, só serviços): NBS (9 dígitos) e indicador da operação (6 dígitos)
+      nbsCode: s(9), serviceIndOp: s(6),
       // ficha complementar (opcionais, 09.19/09.20/09.23): características livres [{ name, value }], dimensões da
       // embalagem de venda em milímetros e etapa do ciclo de vida (ausente = regular, como sempre foi)
       characteristics: json, heightMm: int, widthMm: int, lengthMm: int, lifecycle: s(20), kitFiscalMode: s(20), techSheet: json,

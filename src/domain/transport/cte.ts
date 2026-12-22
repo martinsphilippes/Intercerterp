@@ -14,7 +14,8 @@ import { getFiscalConfig } from "@/domain/fiscal/service";
 import { SefazProvider, respTecFromEnv } from "@/domain/fiscal/sefaz/provider";
 import { signXml, type SigningCredentials } from "@/domain/fiscal/sefaz/sign";
 import { SoapTransportError, type SoapTransport } from "@/domain/fiscal/sefaz/soap";
-import { computeItemReform, ibsCbsKind, isReformActive, TEST_RATES_2026 } from "@/domain/fiscal/reform";
+import { computeItemReform, ibsCbsKind, isReformActive, TEST_RATES_2026, withDatedRate } from "@/domain/fiscal/reform";
+import { reformRateFor } from "@/domain/fiscal/reform-rates";
 import { cancelTitle, createTitle } from "@/domain/finance";
 import {
   buildCteCancelXml,
@@ -398,7 +399,7 @@ async function ibsCbsFor(ctx: Ctx, doc: Record<string, any>, s: CteSettings, dat
   const kind = ibsCbsKind(s.ibsCbsCst);
   if (kind === "unsupported") throw new BusinessError(`IBS/CBS: o CST ${s.ibsCbsCst} ainda não é calculado pelo ERP (Transporte → CT-e → Configurações).`);
   // base (UB16-10, como na NF-e): valor da prestação − ICMS (PIS/COFINS não são calculados pelo ERP)
-  const r = computeItemReform({ total: doc.serviceTotal, icms: doc.icms?.value ?? 0 }, { cst: s.ibsCbsCst, cClassTrib: s.cClassTrib, ibsRateBps: TEST_RATES_2026.ibsRateBps, cbsRateBps: TEST_RATES_2026.cbsRateBps, isRateBps: 0, redBps: 0 });
+  const r = computeItemReform({ total: doc.serviceTotal, icms: doc.icms?.value ?? 0 }, withDatedRate({ cst: s.ibsCbsCst, cClassTrib: s.cClassTrib, ibsRateBps: TEST_RATES_2026.ibsRateBps, cbsRateBps: TEST_RATES_2026.cbsRateBps, isRateBps: 0, redBps: 0 }, await reformRateFor(ctx.store, date)));
   return { cst: r.cst, cClassTrib: s.cClassTrib, base: r.base, ibsUfRateBps: r.ibsUfRateBps, ibsUf: r.ibsUf, ibsMunRateBps: r.ibsMunRateBps, ibsMun: r.ibsMun, cbsRateBps: r.cbsRateBps, cbs: r.cbs, noValues: kind === "no_values" };
 }
 

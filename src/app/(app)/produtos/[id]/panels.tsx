@@ -25,7 +25,7 @@ import {
   deletePriceAction,
   saveStockParamsAction,
   initialBalanceAction,
-  saveProductReformAction,
+  saveProductReformAction, saveServiceReformAction,
   saveProductSheetAction,
 } from "../actions";
 import { IBS_CBS_CST_OPTIONS } from "@/domain/fiscal/reform-codes";
@@ -622,6 +622,31 @@ export function ReformProductPanel({ productId, product, group, adhesion, canEdi
           )}
         </ActionForm>
       )}
+    </div>
+  );
+}
+
+/** Reforma tributária do SERVIÇO (§88): os quatro códigos que a nota de serviço leva. Só com o recurso ligado. */
+export function ReformServicePanel({ productId, service, canEdit }: { productId: string; service: { nbs: string; indOp: string; ibsCbsCst: string; cClassTrib: string }; canEdit: boolean }) {
+  return (
+    <div className="space-y-3 rounded-lg border border-line bg-white p-4">
+      <h3 className="text-sm font-semibold">Reforma tributária na nota de serviço (IBS e CBS)</h3>
+      <p className="text-xs text-slate-500">Peça os quatro códigos ao contador. Eles preenchem sozinhos a nota deste serviço. A alíquota não é informada aqui: vem da lei, pela data.</p>
+      <ActionForm action={saveServiceReformAction} className="space-y-2">
+        {({ pending, error }) => (
+          <>
+            <input type="hidden" name="productId" value={productId} />
+            <FormGrid cols={2}>
+              <Field label="NBS" hint="9 dígitos (código do serviço)."><Input name="nbs" defaultValue={service.nbs} maxLength={12} disabled={!canEdit} className="font-mono" /></Field>
+              <Field label="Indicador da operação" hint="6 dígitos (onde o serviço é tributado)."><Input name="indOp" defaultValue={service.indOp} maxLength={6} inputMode="numeric" disabled={!canEdit} className="font-mono" /></Field>
+              <Field label="CST do IBS/CBS"><Select name="ibsCbsCst" defaultValue={service.ibsCbsCst} options={IBS_CBS_CST_OPTIONS} placeholder="—" disabled={!canEdit} /></Field>
+              <Field label="cClassTrib" hint="6 dígitos, começa pelo CST."><Input name="cClassTrib" defaultValue={service.cClassTrib} maxLength={6} inputMode="numeric" disabled={!canEdit} className="font-mono" /></Field>
+            </FormGrid>
+            {error && <Notice tone="bad">{error}</Notice>}
+            {canEdit && <div className="flex justify-end"><SubmitButton pending={pending}>Salvar classificação</SubmitButton></div>}
+          </>
+        )}
+      </ActionForm>
     </div>
   );
 }

@@ -48,6 +48,8 @@ export interface DpsInput {
     description: string;
     nbs?: string | null;
   };
+  /** reforma tributária (§88): só a classificação — alíquota e valor são do sistema nacional; ausente = DPS como antes */
+  ibsCbs?: { cst: string; cClassTrib: string; indOp: string; finalConsumer: boolean } | null;
   values: {
     /** valores em centavos */
     amount: number;
@@ -108,6 +110,15 @@ function party(tag: "toma", p: DpsParty): string {
   return `<${tag}>${doc.length === 14 ? `<CNPJ>${doc}</CNPJ>` : `<CPF>${doc}</CPF>`}${el("IM", nfseText(p.im, 15))}${el("xNome", name)}${end}${phone.length >= 6 && phone.length <= 20 ? `<fone>${phone}</fone>` : ""}${email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? el("email", email) : ""}</${tag}>`;
 }
 
+/** Grupo IBSCBS (leiaute 1.01): destinatário = o próprio tomador (indDest 0), nota regular (finNFSe 0). */
+function ibsCbsGroup(i: DpsInput): string {
+  const r = i.ibsCbs;
+  if (!r) return "";
+  if (!/^\d{9}$/.test(onlyDigits(i.service.nbs ?? ""))) throw new DpsError("Com IBS/CBS, a NBS (9 dígitos) é obrigatória na nota de serviço.");
+  if (!/^\d{3}$/.test(r.cst) || !/^\d{6}$/.test(r.cClassTrib) || !/^\d{6}$/.test(r.indOp)) throw new DpsError("IBS/CBS: informe CST (3 dígitos), cClassTrib (6) e indicador da operação (6).");
+  return `<IBSCBS><finNFSe>0</finNFSe><indFinal>${r.finalConsumer ? 1 : 0}</indFinal><cIndOp>${r.indOp}</cIndOp><indDest>0</indDest><valores><trib><gIBSCBS><CST>${r.cst}</CST><cClassTrib>${r.cClassTrib}</cClassTrib></gIBSCBS></trib></valores></IBSCBS>`;
+}
+
 /** Monta a DPS (sem assinatura). Devolve o XML e o Id do infDPS. */
 export function buildDpsXml(i: DpsInput): { xml: string; id: string } {
   const prov = onlyDigits(i.provider.doc);
@@ -156,7 +167,7 @@ export function buildDpsXml(i: DpsInput): { xml: string; id: string } {
   const inf =
     `<infDPS Id="${id}"><tpAmb>${i.environment === "producao" ? 1 : 2}</tpAmb><dhEmi>${i.issuedAt}</dhEmi><verAplic>${APP_VERSION}</verAplic>` +
     `<serie>${series}</serie><nDPS>${i.number}</nDPS><dCompet>${i.competence}</dCompet><tpEmit>1</tpEmit><cLocEmi>${cMun}</cLocEmi>` +
-    `${prest}${taker}${serv}${valores}</infDPS>`;
+    `${prest}${taker}${serv}${valores}${ibsCbsGroup(i)}</infDPS>`;
   return { xml: `<DPS xmlns="${NFSE_NS}" versao="${DPS_VERSION}">${inf}</DPS>`, id };
 }
 

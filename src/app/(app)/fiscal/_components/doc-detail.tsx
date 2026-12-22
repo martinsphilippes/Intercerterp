@@ -306,6 +306,7 @@ export async function DocDetail({ s, doc, tab }: { s: SessionInfo; doc: Doc; tab
                     { label: "Item da lista (LC 116)", value: svc.serviceListItem },
                     { label: "Código de tributação municipal", value: svc.municipalCode ?? "—" },
                     svc.nationalCode && { label: "Código de tributação nacional", value: svc.nationalCode },
+                    svc.ibsCbs && { label: "IBS/CBS (reforma)", value: `CST ${svc.ibsCbs.cst} · cClassTrib ${svc.ibsCbs.cClassTrib} · NBS ${svc.nbs} · indicador ${svc.indOp ?? "—"}${svc.ibsCbs.kind === "values" ? ` — IBS ${formatMoney(svc.ibsCbs.ibs)} e CBS ${formatMoney(svc.ibsCbs.cbs)}${svc.standard === "nacional" ? " (estimativa: o valor oficial é o do sistema nacional)" : ""}` : ""}` },
                     { label: "Município da prestação (IBGE)", value: svc.serviceCityCode ?? branch?.cityCode ?? "—" },
                     { label: "Exigibilidade do ISS", value: ({ "1": "1 — Exigível", "2": "2 — Não incidência", "3": "3 — Isenção", "4": "4 — Exportação", "5": "5 — Imunidade", "6": "6 — Suspensa (judicial)", "7": "7 — Suspensa (administrativo)" } as Record<string, string>)[svc.issExigibility] ?? svc.issExigibility },
                     { label: "Discriminação", value: <span className="whitespace-pre-wrap">{svc.description}</span> },

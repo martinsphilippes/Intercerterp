@@ -1,3 +1,4 @@
+import { RATES_START } from "../reform-rates";
 import crypto from "node:crypto";
 import { listAll } from "@/lib/db";
 import type { Doc, Store } from "@/lib/db/types";
@@ -371,6 +372,8 @@ export interface ServiceDocRecord {
   iss: number;
   pisWithheld: number;
   cofinsWithheld: number;
+  /** nota de 2027 em diante com IBS/CBS (§88): sem PIS/COFINS */
+  noPisCofins?: boolean;
   itemCode: string;
   description: string;
 }
@@ -477,7 +480,7 @@ export async function loadPeriodDocuments(ctx: Ctx, o: PeriodOptions, reg: FileR
       services.push({
         id: d.id, href, branchId: d.branchId, partCode, sit: d.status === "cancelled" ? "02" : "00", series: String(d.rpsSeries ?? d.series ?? ""), number: String(d.number ?? d.rpsNumber ?? ""), accessKey: String(d.accessKey ?? d.verificationCode ?? ""),
         issueDate: toLocalDate(d.issuedAt), competence: d.competenceDate ?? toLocalDate(d.issuedAt), amount: svc.amount ?? d.total ?? 0, discount: svc.unconditionalDiscount ?? 0, iss: svc.iss ?? 0,
-        pisWithheld: svc.withhold?.pis ? (svc.pis ?? 0) : 0, cofinsWithheld: svc.withhold?.cofins ? (svc.cofins ?? 0) : 0, itemCode, description: fmtText(svc.description, 255),
+        pisWithheld: svc.withhold?.pis ? (svc.pis ?? 0) : 0, cofinsWithheld: svc.withhold?.cofins ? (svc.cofins ?? 0) : 0, ...(svc.ibsCbs && String(svc.competence ?? d.competenceDate ?? "") >= RATES_START ? { noPisCofins: true } : {}), itemCode, description: fmtText(svc.description, 255),
       });
       continue;
     }

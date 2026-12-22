@@ -19,6 +19,7 @@ import { STATUS_OPTIONS } from "../labels";
 import { DocStatus, FiscalStatusBar, RowActions, StatusTabs } from "../_components/list-parts";
 import { PeriodLinks } from "../_components/period-links";
 import { batchRetransmitAction } from "../actions";
+import { Nfse2027Notice } from "../_components/nfse-2027-notice";
 
 export const metadata = { title: "NFS-e" };
 
@@ -76,6 +77,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           </>
         }
       />
+      <Nfse2027Notice s={s} cfg={cfg} />
       {s.ctx.branchId && <FiscalStatusBar cfg={cfg} model="nfse" canTest={can(s.user, "fiscal", "view")} extra={<span>Prestador: {s.branch?.cityName ?? "—"}/{s.branch?.uf ?? "—"} (IBGE {s.branch?.cityCode ?? "—"}) · IM {s.branch?.im ?? "—"}</span>} />}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Emitidas no período" value={authorized.length} hint={`${formatMoney(st.authorized.total)} em serviços`} href={link({ status: "authorized" })} tone="good" />

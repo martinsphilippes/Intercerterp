@@ -181,7 +181,8 @@ export class NfseNacionalProvider implements FiscalProvider {
       cityCode,
       provider: { doc: cnpj, im: branch?.im ?? company.im ?? null, opSimpNac, regApTribSN: opSimpNac === 3 ? 1 : null, regEspTrib: 0 },
       taker: onlyDigits(r.doc).length >= 11 ? { doc: r.doc, name: r.name, im: r.im, email: r.email, phone: r.phone, address: r.address ?? null } : null,
-      service: { placeCityCode, nationalCode: s.nationalCode || onlyDigits(s.serviceListItem ?? "").padEnd(6, "0"), municipalCode: s.municipalCode, description: s.description, nbs: s.nbs ?? null },
+      service: { placeCityCode, nationalCode: s.nationalCode || onlyDigits(s.serviceListItem ?? "").padEnd(6, "0"), municipalCode: s.municipalCode, description: s.description, nbs: s.ibsCbs ? s.nbs : null },
+      ...(s.ibsCbs ? { ibsCbs: { cst: s.ibsCbs.cst, cClassTrib: s.ibsCbs.cClassTrib ?? "", indOp: s.indOp ?? "", finalConsumer: onlyDigits(r.doc).length === 11 } } : {}),
       values: {
         amount: s.amount ?? 0,
         unconditionalDiscount: s.unconditionalDiscount ?? 0,

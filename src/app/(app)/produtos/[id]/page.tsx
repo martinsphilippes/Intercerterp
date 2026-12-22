@@ -23,7 +23,7 @@ import { expiryStatus, sortFefo, unlottedQty, type LotEntry } from "@/domain/lot
 import { productFormOptions } from "../form-options";
 import { ProductEditForm } from "../product-form";
 import { VariantsForm } from "../variants-editor";
-import { ImagePanel, ConversionsPanel, CostDialogButton, PriceDialogButton, DeletePriceButton, StockParamsButton, InitialBalanceForm, ComponentsPanel, ReformProductPanel, ProductSheetPanel } from "./panels";
+import { ImagePanel, ConversionsPanel, CostDialogButton, PriceDialogButton, DeletePriceButton, StockParamsButton, InitialBalanceForm, ComponentsPanel, ReformProductPanel, ReformServicePanel, ProductSheetPanel } from "./panels";
 import { getFiscalConfig } from "@/domain/fiscal/service";
 import { reformAdhered } from "@/domain/fiscal/reform";
 import { canSeeBranch } from "../../estoque/queries";
@@ -505,6 +505,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 <DefinitionList items={[{ label: "NCM", value: formatNcm(p.ncm) }, { label: "CEST", value: formatCest(p.cest) }, { label: "Origem", value: ORIGINS.find((x) => x.value === p.origin)?.label }, { label: "CFOP próprio", value: p.cfop }, { label: "CST/CSOSN próprio", value: p.cstCsosn }]} />
               </Card>
             )}
+            {isService && (await featureOn(s, "reformaTributaria")) && <ReformServicePanel productId={id} service={{ nbs: p.nbsCode ?? "", indOp: p.serviceIndOp ?? "", ibsCbsCst: p.ibsCbsCst ?? "", cClassTrib: p.cClassTrib ?? "" }} canEdit={canEdit} />}
             {reformOn && (
               <ReformProductPanel
                 productId={id}

@@ -1,5 +1,5 @@
-// GERADO por scripts/modules/build-catalog-v2.ts — não edite. Catálogo 2.8.22-proposta.
-export const CATALOG_V2_VERSION = "2.8.22-proposta";
+// GERADO por scripts/modules/build-catalog-v2.ts — não edite. Catálogo 2.8.23-proposta.
+export const CATALOG_V2_VERSION = "2.8.23-proposta";
 export interface UnitV2 { code: string; name: string; slug: string; v1Key: string | null; devStatus: string; sellable: boolean; includedInParent: boolean; companyKinds: string[]; requires: string[]; requiresAny: string[][] }
 export const UNITS_V2: UnitV2[] = [
  {
@@ -78,7 +78,8 @@ export const UNITS_V2: UnitV2[] = [
   "requiresAny": [
    [
     "04.01",
-    "04.02"
+    "04.02",
+    "04.03"
    ]
   ]
  },

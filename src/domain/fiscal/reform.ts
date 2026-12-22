@@ -1,10 +1,12 @@
+import { nfeDateTime } from "./sefaz/uf";
 import type { Doc, Store } from "@/lib/db/types";
 import { parseBps, roundDiv } from "@/lib/money";
 import { assert } from "@/lib/core/errors";
 import { featureDefault, isFeatureOn } from "@/lib/core/settings";
 import { onlyDigits } from "@/lib/core/text";
-import { toLocalDate, today } from "@/lib/dates";
+import { today } from "@/lib/dates";
 import { IBS_CBS_CST } from "./reform-codes";
+import type { DatedRate } from "./reform-rates";
 
 /**
  * Reforma tributária do consumo (FIS-19, Fase 2): IBS, CBS e IS nos documentos NF-e/NFC-e.
@@ -19,7 +21,9 @@ import { IBS_CBS_CST } from "./reform-codes";
  *    (fórmula da regra UB16-10 da NT 2025.002; FCP/ICMS-ST/IPI não são calculados pelo ERP);
  *  - alíquotas de teste de 2026 (LC 214/2025): CBS 0,9% (art. 346) e IBS 0,1% estadual (art. 343) — IBS municipal 0%;
  *  - redução de alíquota (pRedAliq) aplicada igualmente ao IBS e à CBS nos CST de redução;
- *  - em 2026 os valores não somam no total da nota (vNF) — regras VB01-10/W60-10.
+ *  - em 2026 os valores não somam no total da nota (vNF) — regras VB01-10/W60-10;
+ *  - documento com data a partir de 01/01/2027: alíquotas da tabela por data (`reform-rates.ts`), com IBS do município, e
+ *    sem PIS/COFINS (que deixam de existir). Até 31/12/2026 nada muda (docs/regras-assumidas.md §88).
  */
 
 export const REFORM_FEATURE = "reformaTributaria";
@@ -46,6 +50,8 @@ export interface ReformParams {
   ibsRateBps: number;
   cbsRateBps: number;
   isRateBps: number;
+  /** IBS do município (só a partir de 2027; ausente = 0, como em 2026) */
+  ibsMunRateBps?: number;
   /** percentual de redução de alíquota (pRedAliq) — CST 011/200/210 */
   redBps: number;
 }
@@ -96,6 +102,8 @@ export function computeItemReform(item: { total: number; icms?: number; pis?: nu
   out.base = reformBase(item, isValue);
   out.ibsUfRateBps = p.ibsRateBps;
   out.ibsUf = taxValue(out.base, p.ibsRateBps, red);
+  out.ibsMunRateBps = p.ibsMunRateBps ?? 0;
+  out.ibsMun = taxValue(out.base, out.ibsMunRateBps, red);
   out.ibs = out.ibsUf + out.ibsMun;
   out.cbsRateBps = p.cbsRateBps;
   out.cbs = taxValue(out.base, p.cbsRateBps, red);
@@ -117,6 +125,11 @@ export function reformParamsFor(product: Doc | null | undefined, group: Doc | nu
   };
 }
 
+/** Troca as alíquotas do grupo pelas da tabela por data (2027 em diante); `rate` null = documento de 2026, sem mudança. */
+export function withDatedRate<T extends ReformParams>(p: T, rate: DatedRate | null): T {
+  return rate ? { ...p, ibsRateBps: rate.ibsUfBps, ibsMunRateBps: rate.ibsMunBps, cbsRateBps: rate.cbsBps } : p;
+}
+
 /** Adesão vigente: recurso ligado + adesão marcada na configuração fiscal + data de início alcançada. */
 export function reformAdhered(cfg: Doc | null | undefined, featureOn: boolean, date: string): boolean {
   return Boolean(featureOn && cfg?.reformAdherence === true && cfg.reformAdherenceFrom && String(cfg.reformAdherenceFrom) <= date);
@@ -132,10 +145,16 @@ export async function isReformActive(store: Store, companyId: string, branchId: 
   return reformAdhered(cfg, await reformFeatureOn(store, companyId, branchId), date);
 }
 
+/** Data de emissão no fuso da UF da filial — a mesma que vai no XML (na virada do ano, MT, MS, AM, RO, RR e AC têm outra hora). */
+export async function fiscalDate(store: Store, branchId: string | null | undefined, issuedAt?: string | null): Promise<string> {
+  const branch = branchId ? await store.get("branches", branchId) : null;
+  return nfeDateTime(issuedAt ?? new Date(), branch?.uf ?? branch?.address?.uf ?? "").slice(0, 10);
+}
+
 /** Adesão vigente na data de emissão do documento (NF-e/NFC-e). */
 export async function reformActiveForDoc(store: Store, doc: Doc, cfg: Doc | null | undefined): Promise<boolean> {
   if (doc.model === "nfse") return false;
-  return isReformActive(store, doc.companyId, doc.branchId, cfg, doc.issuedAt ? toLocalDate(doc.issuedAt) : today());
+  return isReformActive(store, doc.companyId, doc.branchId, cfg, await fiscalDate(store, doc.branchId, doc.issuedAt));
 }
 
 /** Totais do documento (somente itens com IBS/CBS calculado); null quando nenhum item tem os grupos. */
