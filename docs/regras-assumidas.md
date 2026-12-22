@@ -2052,3 +2052,23 @@ Etapa 9, item 2.5, e ajustes de catálogo (04.07 e 38.01).
   as recebe sozinho. Nada é apagado, só desligado; criação, preço, pausa e volta ficam na auditoria.
 - **Catálogo.** As unidades do Food ficam numa lista à parte (`plannedUnits`), não vendáveis, até o teste real.
 - **Testes:** `tests/food-fase1.test.ts`.
+
+## 86. Food, fase 2: pedidos — decisões aprovadas, ainda sem programar [Decisão do titular, 22/12/2026]
+
+Programação só depois dos testes reais do pacote Varejo e de nova aprovação.
+
+- **Aceite** em 10 minutos, ajustável por loja; depois disso o pedido expira sozinho. Sem tela aberta, o cardápio não
+  recebe (tolerância de 2 minutos) e a loja é avisada.
+- **Enviar para o caixa.** O pedido vira pré-venda com itens e preços calculados pelo sistema. O operador não muda item
+  nem preço vindo do pedido; promoção do caixa não entra por cima; um pedido gera uma venda só. Loja sem Food: nada muda.
+- **Pronto para o caixa.** O cardápio mostra, por item e tamanho, se está pronto ou o que falta: produto ligado, NCM e
+  estoque. Item incompleto não pode ser colocado à venda.
+- **Mudança depois do envio.** Pedido cancelado ou bebida retirada muda a pré-venda junto. Venda já cobrada: a tela
+  orienta a fazer a troca ou o cancelamento no caixa.
+- **Dependências da 14.36:** 14.01, 07.01 (traz 07.02 e a pré-venda) e 04.02 (NFC-e).
+- **Recusa** exige motivo e o cliente vê o motivo. Na retirada, o final se chama "Não retirado".
+- **Perto do fechamento** vale a hora em que o pedido chega ao sistema, no horário da loja.
+- **Bebida alcoólica.** A loja marca o item, o cliente declara ter 18 anos ou mais e a tela lembra de conferir o documento.
+- **Prazos.** Dados do pedido por 90 dias; telefones bloqueados por 180 dias; os dois com limpeza automática.
+- **2A (retirada) e 2B (entrega).** A 2B só começa depois de a 2A funcionar em loja piloto e de o contador responder se a
+  taxa pode sair como frete na NFC-e.

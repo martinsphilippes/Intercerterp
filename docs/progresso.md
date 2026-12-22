@@ -964,3 +964,18 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Duas permissões novas: "Montar cardápio" e "Pausar item". Nenhum perfil existente muda.
 - Catálogo: 14.01, 14.36 e 14.09 entram como previstas (`plannedUnits`), não vendáveis. As 73 unidades e o pacote Varejo
   não mudam. Regras: `docs/regras-assumidas.md` §85. Testes: `tests/food-fase1.test.ts`.
+
+## Food, fase 2 — decisões aprovadas, ainda sem programar (22/12/2026, catálogo 2.8.22-proposta)
+
+- Aprovado pelo titular: o pedido do Food vai pronto para o caixa ("Enviar para o caixa"), com preço calculado pelo
+  sistema. Só será programado depois dos testes reais do Varejo e de nova aprovação. Regras: `docs/regras-assumidas.md` §86.
+- Catálogo: a unidade prevista 14.36 passa a depender de 14.01, 07.01 (que já traz 07.02 e a pré-venda) e 04.02.
+  Continua não vendável. Nenhuma unidade existente mudou.
+
+## Contagem de módulos e contrato, só de leitura (22/12/2026)
+
+- Autorizada pelo titular: quantas empresas estão com e sem o controle de módulos, com e sem contrato registrado, e, por
+  módulo pago, quantas têm ligado e quantas usaram nos últimos 90 dias.
+- Só lê o banco (nem marca de execução grava) e escreve no registro do servidor linhas só com números
+  (`[modulos_contrato]`). Roda na rotina da madrugada de 23/12/2026 e é retirada do sistema depois.
+- Não aplica controle, não liga nem desliga nada. Testes: `tests/contagem-modulos-contrato.test.ts`.

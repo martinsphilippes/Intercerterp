@@ -3,6 +3,7 @@ import { getStore } from "@/lib/db";
 import { dbOutageOf, outageLogLine } from "@/lib/db/outage";
 import { unscoped } from "@/lib/db/scoped-store";
 import { getSetting, setSetting } from "@/lib/core/settings";
+import { runModuleContractCensusOnce } from "@/domain/maintenance/module-contract-census";
 
 /**
  * Sinal diário do banco (Vercel Cron, vercel.json): uma leitura e uma gravação mínimas, com o horário do último sinal em
@@ -23,6 +24,8 @@ export async function GET(req: NextRequest) {
   try {
     const before = await getSetting<{ at?: string; count?: number } | null>(store, "platform", null, "keepalive", null);
     await setSetting(store, "platform", null, "keepalive", { at, count: (before?.count ?? 0) + 1 });
+    // contagem única, só de leitura, autorizada para a madrugada de 23/12/2026 (retirada depois)
+    await runModuleContractCensusOnce(store);
     return NextResponse.json({ ok: true, at, previous: before?.at ?? null });
   } catch (e) {
     // banco fora do ar, sem acesso ou limitado pelo plano: fica nos logs da Vercel, dizendo onde olhar
