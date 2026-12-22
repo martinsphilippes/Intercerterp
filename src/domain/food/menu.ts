@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { detId } from "@/lib/db";
 import type { Doc, Store } from "@/lib/db/types";
 import { audit } from "@/lib/core/audit";
@@ -116,24 +117,30 @@ export const saveSize = (ctx: Ctx, input: { id?: string | null; name: string; so
 
 // ───────────────────────────── Preços
 
+/** Uma gravação, feita dentro da transação. */
+type Op = (tx: Store) => Promise<unknown>;
+/** Teto de gravações por transação (o do sistema é 100). */
+const TX_OPS = 90;
+
 const priceKey = (ownerType: string, ownerId: string, sizeId: string, branchId: string | null) => `${ownerType}|${ownerId}|${sizeId || "*"}|${branchId ?? "*"}`;
 
 /**
  * Preço do item ou da opção por tamanho (chave "" = sem tamanho / todos). `null` tira o preço próprio (o item volta ao
  * preço do ERP). A Fase 1 grava sempre sem filial; o preço por filial entra depois só preenchendo `branchId`.
  */
-async function writePrices(tx: Store, ctx: Ctx, ownerType: "item" | "option", ownerId: string, prices: Record<string, number | null>, current: Doc[]) {
+function planPrices(ctx: Ctx, ownerType: "item" | "option", ownerId: string, prices: Record<string, number | null>, current: Doc[]) {
   const changes: string[] = [];
+  const ops: Op[] = [];
   for (const [sizeId, price] of Object.entries(prices)) {
     const key = priceKey(ownerType, ownerId, sizeId, null);
     const row = current.find((p) => p.scopeKey === key);
     const before = row && row.active !== false ? (row.price as number) : null;
     if (before === price) continue;
     changes.push(`${sizeId ? `[${sizeId}] ` : ""}${before === null ? "sem preço" : formatMoney(before)} → ${price === null ? "sem preço" : formatMoney(price)}`);
-    if (row) await tx.update("food_prices", row.id, { price: price ?? 0, active: price !== null });
-    else await tx.create("food_prices", { companyId: ctx.companyId, branchId: null, createdBy: ctx.user.id, scopeKey: key, ownerType, ownerId, sizeId: sizeId || null, price: price ?? 0, active: true }, detId("food_prices", key));
+    if (row) ops.push((tx) => tx.update("food_prices", row.id, { price: price ?? 0, active: price !== null }));
+    else ops.push((tx) => tx.create("food_prices", { companyId: ctx.companyId, branchId: null, createdBy: ctx.user.id, scopeKey: key, ownerType, ownerId, sizeId: sizeId || null, price: price ?? 0, active: true }, detId("food_prices", key)));
   }
-  return changes;
+  return { changes, ops };
 }
 
 // ───────────────────────────── Itens
@@ -208,8 +215,9 @@ export async function saveItem(ctx: Ctx, input: ItemInput) {
     for (const o of oldGroups) if (o.active !== false && !groupIds.includes(o.groupId)) await tx.update("food_item_groups", o.id, { active: false });
     // sem tamanhos: o preço geral; com tamanhos: um por tamanho (o geral antigo sai para não valer escondido)
     const prices: Record<string, number | null> = cleanSizes.length ? { [SIZE_NONE]: null, ...Object.fromEntries(cleanSizes.map((s) => [s.sizeId, s.price])) } : { [SIZE_NONE]: price };
-    const raw = await writePrices(tx, ctx, "item", item.id, prices, oldPrices);
-    return { item, changes: raw.map((c) => c.replace(/\[([^\]]+)\]/, (_, id) => cleanSizes.find((s) => s.sizeId === id)?.name ?? "")) };
+    const plan = planPrices(ctx, "item", item.id, prices, oldPrices);
+    for (const op of plan.ops) await op(tx);
+    return { item, changes: plan.changes.map((c) => c.replace(/\[([^\]]+)\]/, (_, id) => cleanSizes.find((s) => s.sizeId === id)?.name ?? "")) };
   });
   const rel = [`product:${product.id}`];
   await log(ctx, before ? "item_update" : "item_create", "food_item", item.id, `Item "${name}" ${before ? (data.active ? "alterado" : "desligado") : "criado"}`, before && { name: before.name, categoryId: before.categoryId, active: before.active, sortOrder: before.sortOrder }, { ...data, sizes: cleanSizes.map(({ name: n, maxFlavors }) => ({ size: n, maxFlavors })), groups: groups.map((g) => g.name) }, rel);
@@ -291,18 +299,29 @@ export async function saveGroup(ctx: Ctx, input: GroupInput) {
   for (let i = 0; i < oldIds.length; i += 100) oldPrices.push(...(await listAll(ctx.store, "food_prices", { filters: [...filters, ["eq", "ownerId", oldIds.slice(i, i + 100)]] })));
   const data = { name, description: text(input.description, 300) || null, kind, minSelect, maxSelect, sortOrder: int(input.sortOrder ?? before?.sortOrder ?? 0, "Ordem", 0, 9999), active: input.active ?? true };
   const removed = oldOptions.filter((x) => x.active !== false && !options.some((o) => o.id === x.id));
-  const { group, changes } = await ctx.store.transaction(async (tx) => {
-    if (before) await checkVersion(tx, "food_groups", before.id, input.version);
-    const group = before ? await tx.update("food_groups", before.id, data) : await tx.create("food_groups", { companyId: ctx.companyId, createdBy: ctx.user.id, ...data }, newId);
-    const changes: string[] = [];
-    for (const o of options) {
-      const row = o.id ? await tx.update("food_options", o.id, o.data) : await tx.create("food_options", { companyId: ctx.companyId, createdBy: ctx.user.id, groupId: group.id, ...o.data });
-      for (const c of await writePrices(tx, ctx, "option", row.id, o.prices, oldPrices)) changes.push(`${o.data.name} ${c.replace(/\[([^\]]+)\]/, (_, id) => sizes.get(id) ?? "")}`);
-    }
-    // opção que saiu da lista é desligada (nunca apagada: o pedido antigo vai continuar apontando para ela)
-    for (const x of removed) await tx.update("food_options", x.id, { active: false });
-    return { group, changes };
+  const groupId = before?.id ?? newId ?? randomUUID();
+  const changes: string[] = [];
+  // preço antes da opção: se parar no meio, nunca fica opção paga aparecendo sem preço
+  const ops: Op[] = options.flatMap((o) => {
+    const id = o.id ?? randomUUID();
+    const plan = planPrices(ctx, "option", id, o.prices, oldPrices);
+    for (const c of plan.changes) changes.push(`${o.data.name} ${c.replace(/\[([^\]]+)\]/, (_, z) => sizes.get(z) ?? "")}`);
+    return [...plan.ops, (tx: Store) => (o.id ? tx.update("food_options", id, o.data) : tx.create("food_options", { companyId: ctx.companyId, createdBy: ctx.user.id, groupId, ...o.data }, id))];
   });
+  // opção que saiu da lista é desligada (nunca apagada: o pedido antigo vai continuar apontando para ela)
+  for (const x of removed) ops.push((tx) => tx.update("food_options", x.id, { active: false }));
+  // Grupo grande passa do teto de uma transação e vai em partes. O grupo novo nasce desligado e só liga na última; no
+  // grupo alterado, a versão só muda na última. Assim, repetir o envio depois de uma falha no meio conclui o trabalho.
+  const parts = Math.max(1, Math.ceil(ops.length / TX_OPS));
+  let group!: Doc;
+  for (let p = 0; p < parts; p++)
+    await ctx.store.transaction(async (tx) => {
+      const last = p === parts - 1;
+      if (before) await checkVersion(tx, "food_groups", before.id, input.version);
+      else if (p === 0) group = await tx.create("food_groups", { companyId: ctx.companyId, createdBy: ctx.user.id, ...data, active: last && data.active }, groupId);
+      for (const op of ops.slice(p * TX_OPS, (p + 1) * TX_OPS)) await op(tx);
+      if (last && (before || parts > 1)) group = await tx.update("food_groups", groupId, data);
+    });
   await log(ctx, before ? "group_update" : "group_create", "food_group", group.id, `Grupo "${name}" ${before ? (data.active ? "alterado" : "desligado") : "criado"}: ${options.filter((o) => o.data.active).length} opções, mínimo ${minSelect}, máximo ${maxSelect}${removed.length ? `; retiradas: ${removed.map((x) => x.name).join(", ").slice(0, 250)}` : ""}`, before && { name: before.name, minSelect: before.minSelect, maxSelect: before.maxSelect, active: before.active }, { ...data, options: options.map((o) => ({ name: o.data.name, maxQty: o.data.maxQty, active: o.data.active })) });
   await logPrices(ctx, "food_group", group.id, `Preços do grupo "${name}"`, changes);
   return group;

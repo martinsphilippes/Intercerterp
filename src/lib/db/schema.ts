@@ -1844,17 +1844,6 @@ export const COLLECTIONS: CollectionDef[] = [
     },
     indexes: [k("i_company", "companyId"), k("i_uf_model", "uf", "model")],
   },
-  // Notas recebidas direto na SEFAZ (etapa 8, item 3): último NSU por CNPJ e ambiente (nunca anda para trás), última
-  // consulta e quando a próxima fica liberada (regra de 1 hora e bloqueio por consumo indevido).
-  {
-    id: "dfe_nsu_state",
-    label: "Notas recebidas — NSU e espera da SEFAZ",
-    fields: {
-      ...ctx, cnpj: s(14, true), environment: s(20, true), ultNSU: s(15), maxNSU: s(15), lastQueryAt: dt, nextAllowedAt: dt, waitReason: s(30),
-      lastCStat: s(10), lastMessage: s(300), queryingUntil: dt,
-    },
-    indexes: [k("i_company", "companyId")],
-  },
   // ── Food, fase 1 (cardápio): um cardápio por empresa; horário, pausa e "não vende" por filial. O dado novo nasce vazio e
   // o recurso nasce desligado (`feature.cardapioFood`). Fase 1 só monta e mostra a prévia: não vende.
   {
@@ -1946,6 +1935,17 @@ export const COLLECTIONS: CollectionDef[] = [
     label: "Food — itens pausados",
     fields: { ...ctx, scopeKey: s(150, true), targetType: s(20, true), targetId: id(true), mode: s(20), startsAt: dt, endsAt: dt, reason: s(200), pausedByName: s(200), resumedAt: dt },
     indexes: [u("u_scope", "scopeKey"), k("i_company", "companyId")],
+  },
+  // Notas recebidas direto na SEFAZ (etapa 8, item 3): último NSU por CNPJ e ambiente (nunca anda para trás), última
+  // consulta e quando a próxima fica liberada (regra de 1 hora e bloqueio por consumo indevido).
+  {
+    id: "dfe_nsu_state",
+    label: "Notas recebidas — NSU e espera da SEFAZ",
+    fields: {
+      ...ctx, cnpj: s(14, true), environment: s(20, true), ultNSU: s(15), maxNSU: s(15), lastQueryAt: dt, nextAllowedAt: dt, waitReason: s(30),
+      lastCStat: s(10), lastMessage: s(300), queryingUntil: dt,
+    },
+    indexes: [k("i_company", "companyId")],
   },
 ];
 

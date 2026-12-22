@@ -286,6 +286,22 @@ describe("cadastro, permissões e filiais", () => {
     expect(logs.flatMap((l) => l.after.changes)).toHaveLength(240);
   });
 
+  it("grupo grande vai em partes: falha no meio não deixa grupo ligado, e repetir o envio conclui sem duplicar", async () => {
+    await build();
+    const input = { idemKey: "grande", name: "Grande", kind: "choice", options: Array.from({ length: 120 }, (_, i) => ({ name: `Opção ${i}`, prices: { "": 100 + i } })) };
+    const real = store.transaction.bind(store);
+    let calls = 0;
+    const flaky = Object.assign(Object.create(store), { transaction: (fn: any) => (++calls === 2 ? Promise.reject(new Error("caiu")) : real(fn)) }) as Store;
+    await expect(saveGroup({ ...admin, store: flaky }, input)).rejects.toThrow("caiu");
+    const mine = async () => (await listAll(store, "food_groups")).filter((g) => g.name === "Grande");
+    expect((await mine()).map((g) => g.active)).toEqual([false]);
+    await saveGroup(admin, input);
+    const [g, ...others] = await mine();
+    expect(others).toHaveLength(0);
+    expect(g.active).toBe(true);
+    expect((await listAll(store, "food_options")).filter((o) => o.groupId === g.id && o.active !== false)).toHaveLength(120);
+  });
+
   it("limites do grupo: opção acima do máximo, mínimo impossível e dois grupos de sabores são recusados", async () => {
     const x = await build();
     await expect(saveGroup(admin, { name: "A", kind: "choice", minSelect: 0, maxSelect: 1, options: [{ name: "Bacon", maxQty: 2, prices: {} }] })).rejects.toThrow(/Cada repetição conta/);
