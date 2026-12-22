@@ -2132,8 +2132,9 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
   "Emitir NF-e nesta venda", com cliente cadastrado, CPF ou CNPJ e endereço. O servidor confere de novo.
 - **Exatamente R$ 10.000,00 no Ceará:** NFC-e com CPF ou CNPJ (Ajuste SINIEF 19/2016). Nos outros estados nada mudou.
 - A NF-e sai sozinha, com a mesma referência da emissão manual (`nfe-sale-<venda>`), e a venda acompanha a situação dela
-  (`sales.noteModel = "nfe"`). Cliente de outro estado: a nota nasce em rascunho, para o Fiscal conferir se a venda é interna
-  ou interestadual. O cancelamento também pergunta se a mercadoria já saiu.
+  (`sales.noteModel = "nfe"`). Cliente de outro estado, ou nota que soma mais que a venda por IPI ou ST: nasce em rascunho,
+  com aviso ao Fiscal. O sistema só emite como interestadual para cliente de outro estado; venda de balcão tratada como
+  interna ainda não existe. O cancelamento também pergunta se a mercadoria já saiu.
 - NF-e desligada, unidade não habilitada ou não liberada em produção (com a NFC-e liberada): o pagamento não abre e a tela
   diz o que falta.
 - Venda feita sem internet já aconteceu: entra normalmente e a nota preparada é a NF-e, nunca a NFC-e.

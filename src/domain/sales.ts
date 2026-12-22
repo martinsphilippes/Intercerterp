@@ -1797,8 +1797,8 @@ export async function sendSaleReceiptEmail(ctx: Ctx, saleId: string, to: string,
   const payRows = pays.map((p) => `<tr><td>${esc(p.methodName)}${p.installments > 1 ? ` (${p.installments}x)` : ""}</td><td style="text-align:right">${formatMoney(p.amount)}</td></tr>`).join("");
   const fiscalLine = doc
     ? doc.status === "authorized"
-      ? `NFC-e nº ${esc(doc.number)} série ${esc(doc.series)} — autorizada${doc.isSimulated ? " (SIMULAÇÃO, sem validade fiscal)" : ""}. Chave: ${esc(doc.accessKey)}`
-      : `Documento fiscal: ${esc(doc.status)} — este e-mail não substitui o DANFE NFC-e.`
+      ? `${doc.model === "nfe" ? "NF-e" : "NFC-e"} nº ${esc(doc.number)} série ${esc(doc.series)} — autorizada${doc.isSimulated ? " (SIMULAÇÃO, sem validade fiscal)" : ""}. Chave: ${esc(doc.accessKey)}`
+      : `Documento fiscal: ${esc(doc.status)} — este e-mail não substitui o DANFE${doc.model === "nfe" ? "" : " NFC-e"}.`
     : "Sem documento fiscal vinculado.";
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px">
 <h2 style="margin:0">${esc(company.tradeName || company.name)}</h2><p style="margin:4px 0;color:#555">${esc(branch?.name ?? "")}</p>

@@ -107,7 +107,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 min={3}
                 max={500}
                 description={`Estoque, caixa, títulos e ${noteName} serão estornados; cartões devem ser estornados na maquininha/TEF; Pix integrado tem o estorno solicitado ao provedor e Pix manual deve ser devolvido ao cliente.${lateWarning}`}
-                extra={<GoodsLeftQuestion />}
+                extra={<GoodsLeftQuestion returnHref={canReturn && (await moduleDecision(s.ctx, s.company, "vendas.devolucoes")).level === "full" ? `${base}/devolucoes?prazo=1` : undefined} />}
                 submitLabel="Cancelar venda"
               />
             )}

@@ -18,6 +18,7 @@ import { whatsappUrl } from "@/lib/whatsapp";
 
 const FISCAL_TEXT: Record<string, string> = {
   not_required: "Venda sem documento fiscal.",
+  draft: "NF-e em rascunho: alguém do Fiscal precisa conferir e transmitir.",
   pending: "Documento pendente: falta configuração/credencial ou há dados a corrigir. A venda está concluída; o documento não foi autorizado.",
   queued: "Documento na fila de transmissão. A autorização só é exibida após o retorno do provedor.",
   processing: "Documento em processamento no provedor/SEFAZ. Consulte novamente em instantes.",

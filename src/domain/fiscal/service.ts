@@ -1279,17 +1279,24 @@ export async function createNfceForSale(ctx: Ctx, saleId: string) {
   });
 }
 
+/** NF-e avulsa autorizada da venda (a venda não aponta para ela quando não substitui a NFC-e pelo valor). */
+export async function saleNfeAuthorized(ctx: Ctx, sale: Doc): Promise<Doc | null> {
+  const docs = await listAll(ctx.store, "fiscal_documents", { filters: [["eq", "originType", "sale"], ["eq", "originId", sale.id], ["eq", "model", "nfe"]] });
+  return docs.find((d) => d.companyId === sale.companyId && d.status === "authorized") ?? null;
+}
+
 /** NF-e de devolução (entrada, finalidade 4) referenciando o documento da venda — criada como rascunho. */
 export async function createReturnDocumentDraft(ctx: Ctx, returnId: string) {
   const ret = await ctx.store.getOrThrow("returns", returnId);
   const sale = await ctx.store.getOrThrow("sales", ret.saleId);
-  const original = sale.fiscalDocumentId ? await ctx.store.get("fiscal_documents", sale.fiscalDocumentId) : null;
+  const linked = sale.fiscalDocumentId ? await ctx.store.get("fiscal_documents", sale.fiscalDocumentId) : null;
+  const original = linked?.status === "authorized" ? linked : await saleNfeAuthorized(ctx, sale);
   if (!original || original.status !== "authorized") return null; // sem documento autorizado não há o que referenciar
   const ritems = await listAll(ctx.store, "return_items", { filters: [["eq", "returnId", returnId]] });
   const docItems = await buildItems(
     ctx,
     ritems.map((r) => ({ skuId: r.skuId, qty: r.qty, unitPrice: r.unitPrice, discount: Math.max(0, roundDiv(r.unitPrice * r.qty, QTY) - r.total) })),
-    { branchId: ret.branchId, kind: "sale_return" },
+    { branchId: ret.branchId, kind: "sale_return", ...(original.model === "nfe" ? { interstate: String(original.items?.[0]?.cfop ?? "").startsWith("6") } : {}) },
   );
   const totals = computeTotals(docItems);
   const c = sale.customerSnapshot;
@@ -1325,6 +1332,8 @@ async function draftPendingReturns(ctx: Ctx, nfce: Doc) {
   const returns = await listAll(ctx.store, "returns", { filters: [["eq", "saleId", nfce.originId]] });
   for (const r of returns) {
     if (r.fiscalDocumentId || r.companyId !== nfce.companyId || r.effectsStatus !== "done") continue;
+    // NF-e emitida depois da devolução já saiu sem os itens devolvidos: não há entrada a emitir
+    if (nfce.model === "nfe" && String(r.createdAt) < String(nfce.createdAt)) continue;
     try {
       await createReturnDocumentDraft(ctx, r.id);
     } catch (e: any) {

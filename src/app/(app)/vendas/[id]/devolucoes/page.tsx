@@ -10,6 +10,7 @@ import { canDo } from "@/lib/permissions";
 import { lookups, nameMap } from "@/lib/server/lookups";
 import { formatDateTime } from "@/lib/dates";
 import { resolveCashSession, returnableItems, returnCompensationPlan, returnLimit } from "@/domain/sales";
+import { DOC_STATUS_LABEL, saleNfeAuthorized } from "@/domain/fiscal/service";
 import { resolveTerminal } from "../../../pdv/terminal";
 import { ReturnForm } from "./return-form";
 
@@ -47,7 +48,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     );
   }
   const payments = await listAll(store, "sale_payments", { filters: [["eq", "saleId", id]], orderBy: [{ field: "seq" }] });
-  const doc = sale.fiscalDocumentId ? await store.get("fiscal_documents", sale.fiscalDocumentId) : null;
+  const linked = sale.fiscalDocumentId ? await store.get("fiscal_documents", sale.fiscalDocumentId) : null;
+  const doc = linked?.status === "authorized" ? linked : ((await saleNfeAuthorized(s.ctx, sale)) ?? linked);
   const accounts = await lookups.accounts(s.ctx);
   const branches = await nameMap(s.ctx, "branches");
   // mesma regra do servidor: gaveta do próprio operador (ou do terminal, para supervisor de caixa)
@@ -67,7 +69,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <ReturnForm
         full={fromCancel}
         sale={{ id, number: sale.number, completedAt: formatDateTime(sale.completedAt), total: sale.total, customerName: sale.customerSnapshot?.name ?? null, customerId: sale.customerId ?? null, branchName: branches.get(sale.branchId) ?? "" }}
-        doc={doc ? { model: doc.model, number: doc.number ?? null, status: doc.status, id: doc.id } : null}
+        doc={doc ? { model: doc.model, number: doc.number ?? null, status: doc.status, statusLabel: DOC_STATUS_LABEL[doc.status] ?? doc.status, id: doc.id } : null}
         items={items.map((i) => ({ id: i.id, sku: i.sku, description: i.description, unitCode: i.unitCode, qty: i.qty, returnable: i.returnable, unitPrice: i.unitPrice, total: i.total, unitNet: i.unitNet, service: !i.warehouseId }))}
         payments={payments.map((p) => ({ kind: p.methodKind, name: p.methodName, amount: p.amount }))}
         accounts={accounts}

@@ -303,7 +303,7 @@ export function PaymentApp(props: {
                 ]}
               />
             </Field>
-            <p className="text-xs text-slate-500">DANFE NFC-e: disponível na conclusão após a autorização do documento. <Link className="text-brand-700 underline" href="/pdv">Aplicar desconto (voltar ao atendimento)</Link></p>
+            <p className="text-xs text-slate-500">DANFE {noteName}: disponível na conclusão após a autorização do documento. <Link className="text-brand-700 underline" href="/pdv">Aplicar desconto (voltar ao atendimento)</Link></p>
           </div>
           {props.approvalNeeded && (
             <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">

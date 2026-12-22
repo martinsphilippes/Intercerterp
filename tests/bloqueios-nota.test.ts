@@ -9,6 +9,7 @@ import type { Doc, Store } from "@/lib/db/types";
 import { getFiscalConfig, saveFiscalConfig } from "@/domain/fiscal/service";
 import { nfceValueRule, nfeBuyerMissing } from "@/domain/fiscal/nfce-rules";
 import { nfeInsteadReadiness, saleNoteRule } from "@/domain/fiscal/nfce-limit";
+import { createNfeForSale } from "@/domain/fiscal/nfe";
 import { cancelSale, finalizeSale, lateSaleNote, processReturn, refreshSaleFiscal, returnableItems, saleHasActiveNfce, type FinalizeSaleInput } from "@/domain/sales";
 import { openSession } from "@/domain/cash";
 import { runDueJobs } from "@/lib/core/jobs";
@@ -175,6 +176,28 @@ describe("limite da NFC-e", () => {
       expect(doc).toMatchObject({ model: "nfe", status: "draft" });
       expect(sale.fiscalStatus).toBe("draft");
       expect((await listAll(store, "notifications", { filters: [["eq", "originId", doc!.id]] })).length).toBeGreaterThan(0);
+    });
+
+    it("nota que soma mais que a venda (IPI, ST) não é transmitida sozinha", async () => {
+      const sale = (await sell("bl-ce-ipi", 1_200_000, { noteModel: "nfe", customerId: buyer.id, alreadyDelivered: true })).sale;
+      await store.update("fiscal_documents", sale.fiscalDocumentId, { status: "discarded" });
+      await store.update("sales", sale.id, { total: 1_190_000 });
+      const doc = await createNfeForSale(await admin(), sale.id);
+      expect(doc).toMatchObject({ status: "draft", ref: `nfe-sale-${sale.id}-r2` });
+    });
+
+    it("devolução de venda com NF-e: entrada referencia a NF-e, com CFOP do mesmo tipo (interna ou interestadual)", async () => {
+      const ctx = await admin();
+      for (const [key, out, back] of [["bl-ce-d1", "5102", "1"], ["bl-ce-d2", "6102", "2"]] as const) {
+        const { sale, doc } = await sell(key, 1_200_000, { noteModel: "nfe", customerId: buyer.id });
+        await store.update("fiscal_documents", doc!.id, { items: doc!.items.map((i: any) => ({ ...i, cfop: out })) });
+        const [item] = await returnableItems(store, sale.id);
+        const ret = await processReturn(ctx, { saleId: sale.id, idemKey: `ret-${key}`, reason: "Outro", items: [{ saleItemId: item.id, qty: item.returnable, condition: "resellable", reason: "Outro" }], compensation: "store_credit" });
+        await run();
+        const nfe = (await docsOf(ret.id))[0];
+        expect(nfe.service.referencedKeys).toEqual([doc!.accessKey]);
+        expect(nfe.items[0].cfop[0]).toBe(back);
+      }
     });
 
     it("venda que já aconteceu sem internet entra e sai com NF-e pendente, nunca NFC-e", async () => {

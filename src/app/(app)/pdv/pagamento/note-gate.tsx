@@ -35,7 +35,7 @@ export function NoteGatePanel({ gate, cartId, chosen, onChosen }: { gate: NoteGa
     );
   const extra = (
     <>
-      {gate.otherState && <p className="mt-1">Cliente de outro estado: a NF-e fica em rascunho e alguém do Fiscal precisa conferir e transmitir.</p>}
+      {gate.otherState && <p className="mt-1">Cliente de outro estado: a NF-e fica em rascunho. Alguém do Fiscal confere com o contador e transmite.</p>}
       {gate.warning && <p className="mt-1">{gate.warning}</p>}
     </>
   );

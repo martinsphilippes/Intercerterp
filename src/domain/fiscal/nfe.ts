@@ -1,7 +1,7 @@
 import { detId, listAll } from "@/lib/db";
 import type { Doc } from "@/lib/db/types";
 import { today } from "@/lib/dates";
-import { allocate, roundDiv, QTY } from "@/lib/money";
+import { allocate, formatMoney, roundDiv, QTY } from "@/lib/money";
 import { BusinessError, assert } from "@/lib/core/errors";
 import { requireAction, requireBranch, type Ctx } from "@/lib/core/ctx";
 import { audit } from "@/lib/core/audit";
@@ -523,8 +523,8 @@ export async function saveNfe(ctx: Ctx, input: NfeInput, opts: { idemKey: string
 
 /**
  * NF-e da venda no lugar da NFC-e (valor acima do limite do estado). Montada pelos mesmos dados da emissão manual e com a
- * mesma referência, então repetir não duplica e a correção segue pela tela da NF-e. Cliente de outro estado: a operação
- * (interna ou interestadual) precisa de conferência — nasce em rascunho, com aviso para quem emite.
+ * mesma referência, então repetir não duplica e a correção segue pela tela da NF-e. Cliente de outro estado ou
+ * imposto somado ao total (IPI, ST): nasce em rascunho, com aviso para quem emite.
  */
 export async function createNfeForSale(ctx: Ctx, saleId: string) {
   const sale = await ctx.store.getOrThrow("sales", saleId);
@@ -533,6 +533,10 @@ export async function createNfeForSale(ctx: Ctx, saleId: string) {
   if (pre.blockers.length) throw new BusinessError(pre.blockers.join(" "));
   const built = await buildNfe(ctx, pre.input);
   const { input } = pre;
+  // casos que a máquina não decide sozinha: nascem em rascunho, com aviso para quem emite
+  const review: string[] = [];
+  if (built.interstate) review.push("Cliente de outro estado: a nota está como venda interestadual. Confirme com o contador antes de transmitir.");
+  if (built.totals.total !== sale.total) review.push(`A nota soma ${formatMoney(built.totals.total)} por causa dos impostos do cadastro, e o cliente pagou ${formatMoney(sale.total)}. Confira os impostos com o contador.`);
   const doc = await createDocument(ctx, {
     model: "nfe",
     ref: nfeRefFor(input.origin, "", pre.generation),
@@ -555,9 +559,9 @@ export async function createNfeForSale(ctx: Ctx, saleId: string) {
     effects: effectsFor(input, true),
     terminalId: sale.terminalId,
     total: built.totals.total,
-    ...(built.interstate ? { status: "draft" as const } : {}),
+    ...(review.length ? { status: "draft" as const } : {}),
   });
-  if (built.interstate) await raiseFiscalIssue(ctx, doc, "Cliente de outro estado: confira se a venda é interna ou interestadual e transmita a NF-e.");
+  if (review.length) await raiseFiscalIssue(ctx, doc, `NF-e em rascunho, falta conferir e transmitir. ${review.join(" ")}`);
   return doc;
 }
 
