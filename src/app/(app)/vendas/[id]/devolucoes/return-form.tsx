@@ -20,7 +20,7 @@ interface Item { id: string; sku: string; description: string; unitCode: string;
  */
 export function ReturnForm(props: {
   sale: { id: string; number: number; completedAt: string; total: number; customerName: string | null; customerId: string | null; branchName: string };
-  doc: { model: string; number: number | null; status: string; id: string } | null;
+  doc: { model: string; number: number | null; status: string; statusLabel: string; id: string } | null;
   items: Item[];
   payments: Array<{ kind: string; name: string; amount: number }>;
   accounts: Array<{ value: string; label: string }>;
@@ -30,14 +30,16 @@ export function ReturnForm(props: {
   deferred?: { open: number; paidAvailable: number; forgivenAvailable?: number } | null;
   /** §44: valor máximo sem autorização do gerente (0 = sem limite ou usuário com a permissão) */
   approvalLimit?: number;
+  /** cancelamento fora do prazo da nota: tudo marcado, estorno pela forma original e um motivo para todos */
+  full?: boolean;
 }) {
   const [sel, setSel] = useState<Record<string, { on: boolean; qty: string; reason: string; condition: "resellable" | "damaged" }>>(() =>
-    Object.fromEntries(props.items.map((i) => [i.id, { on: false, qty: String(Math.min(1, i.returnable / QTY)).replace(".", ","), reason: "", condition: "resellable" as const }])),
+    Object.fromEntries(props.items.map((i) => [i.id, { on: Boolean(props.full) && i.returnable > 0, qty: String(props.full ? i.returnable / QTY : Math.min(1, i.returnable / QTY)).replace(".", ","), reason: "", condition: "resellable" as const }])),
   );
   // estorno pela forma original (sugestão): dinheiro → caixa; Pix → conta do Pix; cartão → estorno na maquininha
   const original = props.payments[0]?.kind;
   const suggested = original === "cash" ? "cash" : original === "pix" ? "pix" : original === "debit" || original === "credit" ? "card_reversal" : "account";
-  const [compensation, setCompensation] = useState<"store_credit" | "refund" | "exchange">(props.sale.customerId ? "store_credit" : "exchange");
+  const [compensation, setCompensation] = useState<"store_credit" | "refund" | "exchange">(props.full && !(original === "store_credit" && props.sale.customerId) ? "refund" : props.sale.customerId ? "store_credit" : "exchange");
   const [refundMethod, setRefundMethod] = useState<string>(suggested);
   const [accountId, setAccountId] = useState<string>(props.defaultPixAccountId ?? props.accounts[0]?.value ?? "");
   const [notes, setNotes] = useState("");
@@ -110,7 +112,7 @@ export function ReturnForm(props: {
               <Receipt className="size-6 text-brand-700" />
               <div><p className="text-xs text-slate-500">Venda original</p><p className="font-medium"><Link className="text-brand-700 hover:underline" href={`/vendas/${props.sale.id}`}>nº {props.sale.number}</Link> • {props.sale.completedAt}</p></div>
               <div><p className="text-xs text-slate-500">Cliente</p><p className="font-medium">{props.sale.customerName ?? "Consumidor final"}</p></div>
-              <div><p className="text-xs text-slate-500">Documento</p><p className="font-medium">{props.doc ? `${props.doc.model === "nfce" ? "NFC-e" : "NF-e"} ${props.doc.number ?? "(sem número)"} — ${props.doc.status}` : "Sem documento fiscal"}</p></div>
+              <div><p className="text-xs text-slate-500">Documento</p><p className="font-medium">{props.doc ? `${props.doc.model === "nfce" ? "NFC-e" : "NF-e"} ${props.doc.number ?? "(sem número)"} — ${props.doc.statusLabel}` : "Sem documento fiscal"}</p></div>
               <div><p className="text-xs text-slate-500">Valor total</p><p className="tabular font-semibold">{formatMoney(props.sale.total)}</p></div>
             </section>
             <ol className="flex flex-wrap gap-2 text-sm" aria-label="Etapas">
@@ -167,6 +169,13 @@ export function ReturnForm(props: {
                   </tfoot>
                 </table>
               </div>
+              {props.full && (
+                <div className="border-t border-line px-4 py-3">
+                  <Field label="Motivo para todos os produtos marcados">
+                    <Select aria-label="Motivo para todos os produtos marcados" value="" onChange={(e) => e.target.value && setSel(Object.fromEntries(Object.entries(sel).map(([k, v]) => [k, v.on ? { ...v, reason: e.target.value } : v])))} options={[{ value: "", label: "Escolha o motivo…" }, ...REASONS.map((r) => ({ value: r, label: r }))]} />
+                  </Field>
+                </div>
+              )}
               <p className="px-4 py-2 text-xs text-slate-500">Valor = líquido pago no item (após descontos e rateio), proporcional à quantidade. A quantidade é limitada ao restante devolvível — inclusive contra devoluções simultâneas.</p>
             </section>
             <section className="rounded-lg border border-line bg-white p-4">
@@ -183,6 +192,9 @@ export function ReturnForm(props: {
                   </button>
                 ))}
               </div>
+              {props.full && new Set(props.payments.map((p) => p.kind)).size > 1 && (
+                <p className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">O cliente pagou de mais de uma forma: {props.payments.map((p) => `${p.name} ${formatMoney(p.amount)}`).join(" + ")}. Cada devolução sai por uma forma só. Se precisar dividir, registre uma devolução para cada parte.</p>
+              )}
               {compensation === "refund" && (
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <Field label="Forma do estorno" hint={`Pagamento original: ${props.payments.map((p) => `${p.name} ${formatMoney(p.amount)}`).join(" + ")}`}>

@@ -1,4 +1,4 @@
-import { GOODS_LEFT_TEXT } from "./fiscal/nfce-rules";
+import { GOODS_LEFT_TEXT, LATE_CANCEL_CODE, lateCancelText, NFCE_BUYER_TEXT, NFCE_LIMIT_TEXT, nfeBuyerMissing } from "./fiscal/nfce-rules";
 import { detId, isConflict, listAll, retryOnConflict } from "@/lib/db";
 import type { Doc, Store } from "@/lib/db/types";
 import { nowIso, today, addDays, addMonths, toLocalDate } from "@/lib/dates";
@@ -77,6 +77,10 @@ export interface FinalizeSaleInput {
   notes?: string | null;
   exchangeReturnId?: string | null;
   emitFiscal?: boolean;
+  /** "nfe": NF-e no lugar da NFC-e; só vale quando o estado não aceita NFC-e pelo valor da venda */
+  noteModel?: "nfe" | null;
+  /** venda que já aconteceu (sincronização da venda sem internet): a regra de valor escolhe a nota, sem recusar a venda */
+  alreadyDelivered?: boolean;
   /** autorização de supervisor (login/senha) para desconto acima do limite do operador */
   discountApproval?: SupervisorCredentials | null; /** Pix sem confirmação do provedor com o Pix integrado ligado (07.13) */ pixApproval?: SupervisorCredentials | null;
   /** liberação da venda bloqueada pela política de inadimplência (motivo + permissão `sale.overdue_override`) */
@@ -293,6 +297,16 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
   const { branchId, terminal, warehouse, lines, calc, customer } = prep;
   // orçamento/pedido importado (PDV-12): documento faturável e quantidades dentro do saldo (sem efeito no documento aqui)
   if (input.salesDocumentId) await (await import("./sales-documents")).checkSaleAgainstDocument(ctx, input.salesDocumentId, { branchId, customerId: customer?.id ?? null, lines: lines.map((l) => ({ skuId: l.sku.id, qty: l.input.qty })) });
+  // valor acima do limite da NFC-e no estado: antes de qualquer pagamento, só segue com a NF-e escolhida e o cliente completo
+  const noteRule = input.emitFiscal === false ? null : await (await import("./fiscal/nfce-limit")).saleNoteRule(ctx.store, ctx.companyId, branchId, calc.total);
+  if (noteRule && !input.alreadyDelivered) {
+    if (noteRule === "buyer") assert(input.cpfOnInvoice || customer?.doc, NFCE_BUYER_TEXT, "nfce_buyer");
+    else {
+      if (input.noteModel !== "nfe") throw new BusinessError(`${NFCE_LIMIT_TEXT} Escolha “Emitir NF-e” na tela de pagamento.`, "nfce_limit");
+      const missing = nfeBuyerMissing(customer);
+      if (missing.length) throw new BusinessError(`Para emitir a NF-e falta: ${missing.join(", ")}. Complete o cadastro do cliente antes de receber.`, "nfe_buyer");
+    }
+  }
   const session = await currentSession(ctx, terminal.id);
   assert(session, "Abra o caixa deste terminal antes de vender.", "cash_closed");
   // a venda entra na gaveta de quem abriu o caixa: outro operador vendendo nela é bloqueado ou registrado (parâmetro)
@@ -597,6 +611,7 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
           effectsStatus: "pending",
           discountApprovedBy: approver?.id ?? null,
           ...(input.salesDocumentId ? { salesDocumentId: input.salesDocumentId } : {}),
+          ...(noteRule === "nfe" ? { noteModel: "nfe" } : {}),
         },
         saleId,
       );
@@ -851,12 +866,12 @@ export async function applySaleEffects(ctx: Ctx, saleId: string, emitFiscal: boo
     // cancelada antes dos efeitos: a saída é lançada (o cancelamento devolve) e não há NFC-e a emitir
     if (sale.fiscalStatus === "pending" && !sale.fiscalDocumentId) await ctx.store.update("sales", saleId, { fiscalStatus: "not_required" });
   } else if (emitFiscal && sale.fiscalStatus === "pending") {
-    const { createNfceForSale } = await import("./fiscal/service");
     try {
-      await createNfceForSale(ctx, saleId);
+      if (sale.noteModel === "nfe") await (await import("./fiscal/nfe")).createNfeForSale(ctx, saleId);
+      else await (await import("./fiscal/service")).createNfceForSale(ctx, saleId);
     } catch (e: any) {
       await ctx.store.update("sales", saleId, { fiscalStatus: "error" });
-      await audit(ctx, { module: "fiscal", action: "nfce.prepare", entityType: "sale", entityId: saleId, summary: `Falha ao preparar NFC-e: ${e.message}`, result: "failure" });
+      await audit(ctx, { module: "fiscal", action: "nfce.prepare", entityType: "sale", entityId: saleId, summary: `Falha ao preparar ${sale.noteModel === "nfe" ? "NF-e" : "NFC-e"}: ${e.message}`, result: "failure" });
     }
   }
   await ctx.store.update("sales", saleId, { effectsStatus: "done" });
@@ -927,13 +942,26 @@ export async function resolveCashSession(ctx: Ctx, branchId: string, terminalIds
   return null;
 }
 
-/** A venda tem NFC-e que vale ou ainda pode valer (o cancelamento da venda leva ao cancelamento da nota). */
+/** A venda tem NFC-e (ou a NF-e que a substituiu pelo valor) que vale ou ainda pode valer: o cancelamento da venda leva ao da nota. */
 export async function saleHasActiveNfce(store: Store, sale: Doc): Promise<boolean> {
   const docs = await listAll(store, "fiscal_documents", { filters: [["eq", "originType", "sale"], ["eq", "originId", sale.id]] });
-  return docs.some((d) => d.companyId === sale.companyId && d.model === "nfce" && !["cancelled", "discarded", "denied", "unused"].includes(d.status));
+  return docs.some((d) => d.companyId === sale.companyId && (d.model === "nfce" || (d.model === "nfe" && sale.noteModel === "nfe")) && !["cancelled", "discarded", "denied", "unused"].includes(d.status));
 }
 
-export async function cancelSale(ctx: Ctx, saleId: string, reason: string, opts: { terminalId?: string | null; goodsLeft?: boolean } = {}) {
+/** Nota autorizada da venda com o prazo de cancelamento encerrado (null = a venda ainda pode ser cancelada). */
+export async function lateSaleNote(store: Store, sale: Doc): Promise<{ id: string; label: string; until: string | null } | null> {
+  const docs = (await listAll(store, "fiscal_documents", { filters: [["eq", "originType", "sale"], ["eq", "originId", sale.id]] })).filter((d) => d.companyId === sale.companyId && d.status === "authorized");
+  if (!docs.length) return null;
+  const { cancelWindow, getFiscalConfig, MODEL_LABEL } = await import("./fiscal/service");
+  const cfg = await getFiscalConfig(store, sale.companyId, sale.branchId);
+  for (const d of docs) {
+    const win = cancelWindow(d, cfg);
+    if (!win.allowed) return { id: d.id, label: `${MODEL_LABEL[d.model as keyof typeof MODEL_LABEL]}${d.number ? ` nº ${d.number}` : ""}`, until: win.until };
+  }
+  return null;
+}
+
+export async function cancelSale(ctx: Ctx, saleId: string, reason: string, opts: { terminalId?: string | null; goodsLeft?: boolean; /** empresa sem a unidade de devoluções: mantém o cancelamento só da venda */ allowLateNote?: boolean } = {}) {
   requireAction(ctx, "sale.cancel");
   assert(reason?.trim(), "Informe o motivo do cancelamento.");
   const branchId = requireBranch(ctx);
@@ -944,8 +972,11 @@ export async function cancelSale(ctx: Ctx, saleId: string, reason: string, opts:
   if (sale.status === "cancelled") return completeCancelPostCommit(ctx, sale);
   assert(sale.status === "completed", "Somente vendas concluídas podem ser canceladas.");
   // NFC-e: a mercadoria que já saiu não permite cancelar a nota — o caminho é a devolução
-  if (opts.goodsLeft && (await saleHasActiveNfce(ctx.store, sale))) throw new BusinessError(GOODS_LEFT_TEXT, "goods_left");
+  if (opts.goodsLeft && (await saleHasActiveNfce(ctx.store, sale))) throw new BusinessError(sale.noteModel === "nfe" ? GOODS_LEFT_TEXT.replace("NFC-e", "NF-e") : GOODS_LEFT_TEXT, "goods_left");
   assert((sale.returnedTotal ?? 0) === 0, "Venda com devoluções registradas não pode ser cancelada integralmente; use devolução dos itens restantes.");
+  // nota autorizada fora do prazo de cancelamento: a nota continuaria valendo, então o caminho é a devolução
+  const late = opts.allowLateNote ? null : await lateSaleNote(ctx.store, sale);
+  if (late) throw new BusinessError(lateCancelText(late.label), LATE_CANCEL_CODE);
   const payments = await listAll(ctx.store, "sale_payments", { filters: [["eq", "saleId", saleId]] });
   // Títulos com baixas impedem cancelamento automático (inclui os títulos de renegociação gerados a partir do título da venda)
   const titles = await saleTitleChain(ctx.store, saleId);
@@ -1766,8 +1797,8 @@ export async function sendSaleReceiptEmail(ctx: Ctx, saleId: string, to: string,
   const payRows = pays.map((p) => `<tr><td>${esc(p.methodName)}${p.installments > 1 ? ` (${p.installments}x)` : ""}</td><td style="text-align:right">${formatMoney(p.amount)}</td></tr>`).join("");
   const fiscalLine = doc
     ? doc.status === "authorized"
-      ? `NFC-e nº ${esc(doc.number)} série ${esc(doc.series)} — autorizada${doc.isSimulated ? " (SIMULAÇÃO, sem validade fiscal)" : ""}. Chave: ${esc(doc.accessKey)}`
-      : `Documento fiscal: ${esc(doc.status)} — este e-mail não substitui o DANFE NFC-e.`
+      ? `${doc.model === "nfe" ? "NF-e" : "NFC-e"} nº ${esc(doc.number)} série ${esc(doc.series)} — autorizada${doc.isSimulated ? " (SIMULAÇÃO, sem validade fiscal)" : ""}. Chave: ${esc(doc.accessKey)}`
+      : `Documento fiscal: ${esc(doc.status)} — este e-mail não substitui o DANFE${doc.model === "nfe" ? "" : " NFC-e"}.`
     : "Sem documento fiscal vinculado.";
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px">
 <h2 style="margin:0">${esc(company.tradeName || company.name)}</h2><p style="margin:4px 0;color:#555">${esc(branch?.name ?? "")}</p>

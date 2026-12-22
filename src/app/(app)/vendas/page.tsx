@@ -51,7 +51,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const prevRows = await querySales(s.ctx, { q: p.q, f: { ...p.f, de: addDays(from, -len), ate: addDays(from, -1) } });
   const prev = salesTotals(prevRows);
   const trend = !amountsHidden && prev.net > 0 ? Math.round(((tot.net - prev.net) * 10000) / prev.net) : null;
-  const pendingDocs = all.filter((r) => r.status === "completed" && ["pending", "queued", "processing", "error", "rejected", "contingency"].includes(r.fiscalStatus));
+  const pendingDocs = all.filter((r) => r.status === "completed" && ["draft", "pending", "queued", "processing", "error", "rejected", "contingency"].includes(r.fiscalStatus));
   const [users, branches, terminals] = await Promise.all([lookups.users(s.ctx), lookups.branches(s.ctx), lookups.terminals(s.ctx, s.ctx.branchId)]);
   const base = "/vendas";
   const link = (extra: Record<string, string | null>) => `${base}${qs({ ...extra, page: null }, params)}`;

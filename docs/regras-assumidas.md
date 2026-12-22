@@ -2118,3 +2118,27 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
 - **Aviso às empresas.** Pronto e desligado. Quando a plataforma liga, aparece só na tela da nota de serviço, na filial que
   emite em produção e não está pronta, com a lista do que falta. Não bloqueia.
 - Testes: `tests/reforma-2027.test.ts`.
+
+## 89. Cancelamento fora do prazo da nota e limite da NFC-e no Ceará [Parte 2 aprovada pelo titular, 22/12/2026]
+
+- **Cancelar venda com a nota fora do prazo** (NFC-e e NF-e, pelo prazo configurado na empresa): o servidor recusa. A tela
+  troca o botão por "Cancelar por devolução", que abre a devolução com todos os produtos marcados e estorno pela forma
+  original. Prazo que vence com a tela aberta: a confirmação leva para a mesma devolução.
+- Ninguém fica sem saída: sem a permissão de devolução, a tela diz quem chamar; empresa sem a unidade de devoluções continua
+  cancelando a venda como antes, com o aviso de que a nota segue valendo na SEFAZ.
+- **NFC-e acima de R$ 10.000,00 no Ceará:** proibida. Decreto CE 35.061/2022, art. 81 (manda aplicar os arts. 72 e 73 à
+  NFC-e) e art. 73, III ("operações ou prestações com valor superior a R$ 10.000,00", hipótese de NF-e modelo 55). O Decreto
+  36.729/2025 revogou só o parágrafo único do art. 81. A tela de pagamento só abre as formas de pagamento depois de escolher
+  "Emitir NF-e nesta venda", com cliente cadastrado, CPF ou CNPJ e endereço. O servidor confere de novo.
+- **Exatamente R$ 10.000,00 no Ceará:** NFC-e com CPF ou CNPJ (Ajuste SINIEF 19/2016). Nos outros estados nada mudou.
+- A NF-e sai sozinha, com a mesma referência da emissão manual (`nfe-sale-<venda>`), e a venda acompanha a situação dela
+  (`sales.noteModel = "nfe"`). Cliente de outro estado, ou nota que soma mais que a venda por IPI ou ST: nasce em rascunho,
+  com aviso ao Fiscal. O sistema só emite como interestadual para cliente de outro estado; venda de balcão tratada como
+  interna ainda não existe. O cancelamento também pergunta se a mercadoria já saiu.
+- NF-e desligada, unidade não habilitada ou não liberada em produção (com a NFC-e liberada): o pagamento não abre e a tela
+  diz o que falta.
+- Venda feita sem internet já aconteceu: entra normalmente e a nota preparada é a NF-e, nunca a NFC-e.
+- Desmarcar "Emitir NFC-e" continua existindo e deixa a venda "Sem documento fiscal", como antes.
+- Outros casos em que o art. 73 proíbe a NFC-e no Ceará, ainda sem bloqueio: veículos com licenciamento, venda a órgão
+  público e venda interestadual.
+- Banco: coluna opcional `noteModel` em `carts` e `sales`. Testes: `tests/bloqueios-nota.test.ts`.

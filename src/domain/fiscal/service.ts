@@ -1188,7 +1188,7 @@ export async function addEvent(ctx: Ctx, documentId: string, type: string, statu
   });
 }
 
-async function raiseFiscalIssue(ctx: Ctx, doc: Doc, message: string) {
+export async function raiseFiscalIssue(ctx: Ctx, doc: Doc, message: string) {
   await notify(ctx.store, {
     companyId: ctx.companyId,
     branchId: doc.branchId,
@@ -1206,7 +1206,8 @@ async function raiseFiscalIssue(ctx: Ctx, doc: Doc, message: string) {
 
 /** Mantém a situação fiscal da origem (venda) alinhada ao documento. */
 async function syncOrigin(ctx: Ctx, doc: Doc) {
-  if (doc.originType === "sale" && doc.originId && doc.model === "nfce") {
+  // NF-e da venda: só espelha quando ela substitui a NFC-e pelo valor (a NF-e avulsa da venda segue como sempre)
+  if (doc.originType === "sale" && doc.originId && (doc.model === "nfce" || (doc.model === "nfe" && (await ctx.store.get("sales", doc.originId))?.noteModel === "nfe"))) {
     await ctx.store.update("sales", doc.originId, { fiscalStatus: doc.status, fiscalDocumentId: doc.id }).catch(() => undefined);
   }
   if (doc.originType === "return" && doc.originId) {
@@ -1278,17 +1279,24 @@ export async function createNfceForSale(ctx: Ctx, saleId: string) {
   });
 }
 
+/** NF-e avulsa autorizada da venda (a venda não aponta para ela quando não substitui a NFC-e pelo valor). */
+export async function saleNfeAuthorized(ctx: Ctx, sale: Doc): Promise<Doc | null> {
+  const docs = await listAll(ctx.store, "fiscal_documents", { filters: [["eq", "originType", "sale"], ["eq", "originId", sale.id], ["eq", "model", "nfe"]] });
+  return docs.find((d) => d.companyId === sale.companyId && d.status === "authorized") ?? null;
+}
+
 /** NF-e de devolução (entrada, finalidade 4) referenciando o documento da venda — criada como rascunho. */
 export async function createReturnDocumentDraft(ctx: Ctx, returnId: string) {
   const ret = await ctx.store.getOrThrow("returns", returnId);
   const sale = await ctx.store.getOrThrow("sales", ret.saleId);
-  const original = sale.fiscalDocumentId ? await ctx.store.get("fiscal_documents", sale.fiscalDocumentId) : null;
+  const linked = sale.fiscalDocumentId ? await ctx.store.get("fiscal_documents", sale.fiscalDocumentId) : null;
+  const original = linked?.status === "authorized" ? linked : await saleNfeAuthorized(ctx, sale);
   if (!original || original.status !== "authorized") return null; // sem documento autorizado não há o que referenciar
   const ritems = await listAll(ctx.store, "return_items", { filters: [["eq", "returnId", returnId]] });
   const docItems = await buildItems(
     ctx,
     ritems.map((r) => ({ skuId: r.skuId, qty: r.qty, unitPrice: r.unitPrice, discount: Math.max(0, roundDiv(r.unitPrice * r.qty, QTY) - r.total) })),
-    { branchId: ret.branchId, kind: "sale_return" },
+    { branchId: ret.branchId, kind: "sale_return", ...(original.model === "nfe" ? { interstate: String(original.items?.[0]?.cfop ?? "").startsWith("6") } : {}) },
   );
   const totals = computeTotals(docItems);
   const c = sale.customerSnapshot;
@@ -1324,6 +1332,8 @@ async function draftPendingReturns(ctx: Ctx, nfce: Doc) {
   const returns = await listAll(ctx.store, "returns", { filters: [["eq", "saleId", nfce.originId]] });
   for (const r of returns) {
     if (r.fiscalDocumentId || r.companyId !== nfce.companyId || r.effectsStatus !== "done") continue;
+    // NF-e emitida depois da devolução já saiu sem os itens devolvidos: não há entrada a emitir
+    if (nfce.model === "nfe" && String(r.createdAt) < String(nfce.createdAt)) continue;
     try {
       await createReturnDocumentDraft(ctx, r.id);
     } catch (e: any) {
@@ -1527,7 +1537,7 @@ async function applyResult(ctx: Ctx, doc: Doc, r: ProviderResult, eventType: str
   }
   if (["rejected", "denied", "error"].includes(status)) await raiseFiscalIssue(ctx, updated, r.message ?? DOC_STATUS_LABEL[status]);
   if (["authorized", "cancelled", "unused", "discarded"].includes(status)) await resolveOccurrence(ctx.store, `fiscal:${doc.id}`);
-  if (status === "authorized" && updated.model === "nfce" && updated.originType === "sale" && doc.status !== "authorized") await draftPendingReturns(ctx, updated);
+  if (status === "authorized" && (updated.model === "nfce" || updated.model === "nfe") && updated.originType === "sale" && doc.status !== "authorized") await draftPendingReturns(ctx, updated);
   if (status === "authorized") {
     try {
       await applyDocumentEffects(ctx, await ctx.store.getOrThrow("fiscal_documents", doc.id));
@@ -2032,7 +2042,8 @@ export async function requestCancelForOrigin(ctx: Ctx, originType: string, origi
     }
   }
   if (originType === "sale") {
-    const any = docs.find((d) => d.model === "nfce");
+    const sale = await ctx.store.get("sales", originId);
+    const any = sale?.noteModel === "nfe" ? docs.find((d) => d.id === sale.fiscalDocumentId) : docs.find((d) => d.model === "nfce");
     if (any) await syncOrigin(ctx, await ctx.store.getOrThrow("fiscal_documents", any.id));
   }
 }

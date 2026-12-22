@@ -145,6 +145,8 @@ export async function finalizeCartAction(cartId: string, payments: SalePaymentIn
     const saleInput = cartToSaleInput(cart, clean);
     const noNfce = nfce.level !== "full" && saleInput.emitFiscal !== false;
     if (noNfce) saleInput.emitFiscal = false;
+    // NF-e no lugar da NFC-e (valor acima do limite do estado): exige a unidade NF-e
+    if (saleInput.noteModel === "nfe" && (await moduleDecision(s.ctx, s.company, "fiscal.nfe")).level !== "full") delete saleInput.noteModel;
     const sale = await finalizeSale(s.ctx, { ...saleInput, discountApproval: opts.approval?.login ? opts.approval : null, pixApproval: opts.pixApproval?.login?.trim() ? opts.pixApproval : null,
       // liberação de cliente inadimplente (VEN-07): motivo + permissão do operador ou login/senha de quem autoriza
       overdueRelease: opts.overdueRelease ? { reason: opts.overdueRelease.reason, approval: opts.overdueRelease.login?.trim() ? { login: opts.overdueRelease.login, password: opts.overdueRelease.password ?? "" } : null } : null,

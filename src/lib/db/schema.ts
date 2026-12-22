@@ -506,6 +506,8 @@ export const COLLECTIONS: CollectionDef[] = [
       items: json, globalDiscount: money, globalDiscountBps: int, surcharge: money, notes: s(500), saleId: id(), expiresAt: dt,
       payments: json, exchangeReturnId: id(), cpfOnInvoice: s(20), sellerId: id(), parkedAt: dt, cancelReason: s(300),
       customerName: s(200), total: money, itemsCount: int, revision: int, emitFiscal: bool,
+      // nota escolhida no pagamento quando o estado não aceita NFC-e pelo valor ("nfe"); ausente = NFC-e
+      noteModel: s(10),
       // orçamento/pedido importado no PDV (PDV-12): a venda concluída fatura o documento
       salesDocumentId: id(), salesDocumentLabel: s(120),
       // §44: itens já registrados removidos (produto, quantidade, valor, quem, quem autorizou, motivo), última inclusão por SKU
@@ -527,6 +529,8 @@ export const COLLECTIONS: CollectionDef[] = [
       cartId: id(), exchangeReturnId: id(), completedAt: dt, cancelledAt: dt, cancelReason: s(500), cancelledBy: id(),
       notes: txt, operationId: id(), effectsStatus: s(20), discountApprovedBy: id(),
       cancelEffectsStatus: s(20),
+      // "nfe": venda acima do limite da NFC-e no estado, documentada por NF-e; ausente = NFC-e
+      noteModel: s(10),
       // pendências do cancelamento repassadas ao Financeiro (títulos com baixa mantidos): [{ titleId, number, message }]
       cancelPending: json,
       // documento comercial (orçamento/pedido) faturado por esta venda (PDV-12) — ausente = venda direta

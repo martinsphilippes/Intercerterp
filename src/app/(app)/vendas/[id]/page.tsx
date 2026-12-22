@@ -16,9 +16,10 @@ import { formatDoc, formatPhone } from "@/lib/core/text";
 import { can, canDo } from "@/lib/permissions";
 import { nameMap } from "@/lib/server/lookups";
 import { featureOn } from "@/lib/server/features";
+import { moduleDecision } from "@/lib/server/modules";
 import { dueState } from "@/domain/finance";
 import { MOVEMENT_LABEL } from "@/domain/stock";
-import { COMPENSATION_LABEL, openCancelPending, REFUND_METHOD_LABEL, saleHasActiveNfce } from "@/domain/sales";
+import { COMPENSATION_LABEL, lateSaleNote, openCancelPending, REFUND_METHOD_LABEL, saleHasActiveNfce } from "@/domain/sales";
 import { FormDialogButton } from "../../fiscal/_components/form-dialog";
 import { GoodsLeftQuestion } from "../../fiscal/_components/nfce-questions";
 import { saleDetail } from "../queries";
@@ -60,6 +61,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const canCancel = sale.status === "completed" && (sale.returnedTotal ?? 0) === 0 && canDo(s.user, "sale.cancel") && s.ctx.branchId === sale.branchId;
   // venda com NFC-e: pergunta se a mercadoria já saiu (se saiu, só devolução)
   const hasNfce = canCancel && (await saleHasActiveNfce(s.ctx.store, sale));
+  const noteName = sale.noteModel === "nfe" ? "NF-e" : "NFC-e";
+  // prazo de cancelamento da nota encerrado: o botão leva direto para a devolução (sem a unidade de devoluções, segue o cancelamento com aviso)
+  const lateNote = canCancel ? await lateSaleNote(s.ctx.store, sale) : null;
+  const returnsOn = lateNote ? (await moduleDecision(s.ctx, s.company, "vendas.devolucoes")).level === "full" : true;
+  const cancelByReturn = Boolean(lateNote) && returnsOn;
+  const lateWarning = lateNote && !returnsOn ? ` ATENÇÃO: o prazo da ${lateNote.label} acabou. Ela continua valendo na SEFAZ mesmo com a venda cancelada: avise o contador.` : "";
   const canReturn = sale.status === "completed" && returnable > 0 && canDo(s.user, "sale.return") && s.ctx.branchId === sale.branchId;
   const titleLink = (t: any) => `/financeiro/${t.kind === "payable" ? "pagar" : "receber"}/${t.id}`;
   // carnê do crediário/boleto da venda (FIN-06): título a prazo com parcela em aberto
@@ -87,35 +94,44 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             {showCarne && <LinkButton href={`/financeiro/receber/${carneTitle!.id}/carne?print=1`} target="_blank"><BookOpen className="size-4" /> Imprimir carnê</LinkButton>}
             <LinkButton href={`${base}?tab=visao#enviar`}><Send className="size-4" /> Enviar</LinkButton>
             {canReturn && <LinkButton href={`${base}/devolucoes`}><Undo2 className="size-4" /> Troca ou devolução</LinkButton>}
-            {canCancel && hasNfce && (
+            {cancelByReturn && canReturn && <LinkButton href={`${base}/devolucoes?prazo=1`} variant="danger"><Ban className="size-4" /> Cancelar por devolução</LinkButton>}
+            {canCancel && !cancelByReturn && hasNfce && (
               <FormDialogButton
                 action={cancelSaleAction.bind(null, id)}
                 label="Cancelar venda"
                 icon={<Ban className="size-4" />}
                 variant="danger"
-                title="Cancelar a venda e a NFC-e"
+                title={`Cancelar a venda e a ${noteName}`}
                 name="reason"
                 fieldLabel="Motivo do cancelamento"
                 min={3}
                 max={500}
-                description="Estoque, caixa, títulos e NFC-e serão estornados; cartões devem ser estornados na maquininha/TEF; Pix integrado tem o estorno solicitado ao provedor e Pix manual deve ser devolvido ao cliente."
-                extra={<GoodsLeftQuestion />}
+                description={`Estoque, caixa, títulos e ${noteName} serão estornados; cartões devem ser estornados na maquininha/TEF; Pix integrado tem o estorno solicitado ao provedor e Pix manual deve ser devolvido ao cliente.${lateWarning}`}
+                extra={<GoodsLeftQuestion returnHref={canReturn && (await moduleDecision(s.ctx, s.company, "vendas.devolucoes")).level === "full" ? `${base}/devolucoes?prazo=1` : undefined} />}
                 submitLabel="Cancelar venda"
               />
             )}
-            {canCancel && !hasNfce && (
+            {canCancel && !cancelByReturn && !hasNfce && (
               <ActionButton
                 action={cancelSaleAction.bind(null, id)}
                 label="Cancelar venda"
                 icon={<Ban className="size-4" />}
                 variant="danger"
-                askReason="Motivo do cancelamento (obrigatório). Estoque, caixa, títulos e documento fiscal serão estornados; cartões devem ser estornados na maquininha/TEF; Pix integrado tem o estorno solicitado ao provedor e Pix manual deve ser devolvido ao cliente."
+                askReason={`Motivo do cancelamento (obrigatório). Estoque, caixa, títulos e documento fiscal serão estornados; cartões devem ser estornados na maquininha/TEF; Pix integrado tem o estorno solicitado ao provedor e Pix manual deve ser devolvido ao cliente.${lateWarning}`}
               />
             )}
             {sale.customerId && can(s.user, "pdv", "create") && s.ctx.branchId && <LinkButton href={`/pdv?cliente=${sale.customerId}`} variant="ghost"><ShoppingCart className="size-4" /> Nova venda</LinkButton>}
           </>
         }
       />
+      {cancelByReturn && (
+        <div className="mb-4">
+          <Notice tone="warn" title={`O prazo para cancelar a ${lateNote!.label} acabou${lateNote!.until ? ` em ${formatDateTime(lateNote!.until)}` : ""}`}>
+            A venda não pode mais ser cancelada.{" "}
+            {canReturn ? <><Link className="font-medium underline" href={`${base}/devolucoes?prazo=1`}>Registre a devolução</Link>: o cliente recebe o valor de volta, o estoque retorna e o sistema prepara a nota de entrada.</> : "O caminho é a devolução. Chame alguém com a permissão “Registrar devolução/troca”, como o gerente."}
+          </Notice>
+        </div>
+      )}
       {sale.status === "cancelled" && (
         <div className="mb-4">
           <Notice tone="bad" title={`Venda cancelada em ${formatDateTime(sale.cancelledAt)} por ${users.get(sale.cancelledBy) ?? "—"}`}>

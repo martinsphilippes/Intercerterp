@@ -10,14 +10,17 @@ import { canDo } from "@/lib/permissions";
 import { lookups, nameMap } from "@/lib/server/lookups";
 import { formatDateTime } from "@/lib/dates";
 import { resolveCashSession, returnableItems, returnCompensationPlan, returnLimit } from "@/domain/sales";
+import { DOC_STATUS_LABEL, saleNfeAuthorized } from "@/domain/fiscal/service";
 import { resolveTerminal } from "../../../pdv/terminal";
 import { ReturnForm } from "./return-form";
 
 export const metadata = { title: "Troca ou devolução" };
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ prazo?: string }> }) {
   const s = await requireSession("sales");
   const { id } = await params;
+  // veio do cancelamento fora do prazo da nota: todos os itens já marcados
+  const fromCancel = (await searchParams).prazo === "1";
   const store = s.ctx.store;
   const sale = await store.get("sales", id);
   if (!sale || sale.companyId !== s.ctx.companyId || !canViewBranch(s.ctx, sale.branchId)) notFound();
@@ -30,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     />
   );
   const blockers: string[] = [];
-  if (!canDo(s.user, "sale.return")) blockers.push("Seu perfil não tem a permissão “Registrar devolução/troca”.");
+  if (!canDo(s.user, "sale.return")) blockers.push("Seu perfil não tem a permissão “Registrar devolução/troca”. Chame alguém que a tenha, como o gerente.");
   if (sale.status !== "completed") blockers.push("Somente vendas concluídas aceitam devolução (esta venda está cancelada).");
   if (!s.ctx.branchId) blockers.push("Selecione a filial da venda (o contexto consolidado é somente consulta).");
   else if (s.ctx.branchId !== sale.branchId) blockers.push("A devolução deve ser registrada na filial onde a venda ocorreu.");
@@ -45,7 +48,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     );
   }
   const payments = await listAll(store, "sale_payments", { filters: [["eq", "saleId", id]], orderBy: [{ field: "seq" }] });
-  const doc = sale.fiscalDocumentId ? await store.get("fiscal_documents", sale.fiscalDocumentId) : null;
+  const linked = sale.fiscalDocumentId ? await store.get("fiscal_documents", sale.fiscalDocumentId) : null;
+  const doc = linked?.status === "authorized" ? linked : ((await saleNfeAuthorized(s.ctx, sale)) ?? linked);
   const accounts = await lookups.accounts(s.ctx);
   const branches = await nameMap(s.ctx, "branches");
   // mesma regra do servidor: gaveta do próprio operador (ou do terminal, para supervisor de caixa)
@@ -61,9 +65,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <>
       {header}
+      {fromCancel && <div className="mb-4"><Notice tone="info" title="A nota desta venda não pode mais ser cancelada">Todos os produtos já estão marcados para devolução. Escolha o motivo, confira a forma de devolver o valor e confirme.</Notice></div>}
       <ReturnForm
+        full={fromCancel}
         sale={{ id, number: sale.number, completedAt: formatDateTime(sale.completedAt), total: sale.total, customerName: sale.customerSnapshot?.name ?? null, customerId: sale.customerId ?? null, branchName: branches.get(sale.branchId) ?? "" }}
-        doc={doc ? { model: doc.model, number: doc.number ?? null, status: doc.status, id: doc.id } : null}
+        doc={doc ? { model: doc.model, number: doc.number ?? null, status: doc.status, statusLabel: DOC_STATUS_LABEL[doc.status] ?? doc.status, id: doc.id } : null}
         items={items.map((i) => ({ id: i.id, sku: i.sku, description: i.description, unitCode: i.unitCode, qty: i.qty, returnable: i.returnable, unitPrice: i.unitPrice, total: i.total, unitNet: i.unitNet, service: !i.warehouseId }))}
         payments={payments.map((p) => ({ kind: p.methodKind, name: p.methodName, amount: p.amount }))}
         accounts={accounts}

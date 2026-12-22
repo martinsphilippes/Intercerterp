@@ -49,7 +49,7 @@ export async function querySales(ctx: Ctx, p: Pick<ListParams, "q" | "f">) {
   if (p.f.cliente) filters.push(["eq", "customerId", p.f.cliente]);
   if (p.f.situacao) filters.push(["eq", "status", p.f.situacao]);
   if (p.f.pagamento) filters.push(["eq", "paymentStatus", p.f.pagamento]);
-  if (p.f.fiscal === "pending_any") filters.push(["eq", "fiscalStatus", ["pending", "queued", "processing", "error", "rejected", "contingency"]], ["eq", "status", "completed"]);
+  if (p.f.fiscal === "pending_any") filters.push(["eq", "fiscalStatus", ["draft", "pending", "queued", "processing", "error", "rejected", "contingency"]], ["eq", "status", "completed"]);
   else if (p.f.fiscal) filters.push(["eq", "fiscalStatus", p.f.fiscal]);
   if (p.f.vendedor) filters.push(["eq", "sellerId", p.f.vendedor]);
   if (p.f.origem) filters.push(["eq", "origin", p.f.origem]);

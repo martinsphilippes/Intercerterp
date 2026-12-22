@@ -2,8 +2,10 @@
 
 import { cookies } from "next/headers";
 import { featureOn } from "@/lib/server/features";
+import { moduleDecision } from "@/lib/server/modules";
+import { canDo } from "@/lib/permissions";
 import { runAction, fstr, fopt, fjson } from "@/lib/server/action";
-import { cancelSale, confirmCardReversal, openCancelPending, processReturn, refreshSaleFiscal, saleHasActiveNfce, sendSaleReceiptEmail, type ReturnInput } from "@/domain/sales";
+import { cancelSale, confirmCardReversal, lateSaleNote, openCancelPending, processReturn, refreshSaleFiscal, saleHasActiveNfce, sendSaleReceiptEmail, type ReturnInput } from "@/domain/sales";
 import { formatMoney } from "@/lib/money";
 import { assert } from "@/lib/core/errors";
 import { heldWithoutNote, offlineIssued } from "@/domain/fiscal/nfce-rules";
@@ -21,7 +23,14 @@ export async function cancelSaleAction(saleId: string, fd: FormData) {
     const cur = await s.ctx.store.get("sales", saleId);
     // venda com NFC-e: se a mercadoria já saiu, a nota não pode ser cancelada
     if (cur && cur.companyId === s.ctx.companyId && cur.status === "completed" && (await saleHasActiveNfce(s.ctx.store, cur))) assert(["sim", "nao"].includes(answer), "Responda se a mercadoria já saiu da loja.");
-    const sale = await cancelSale(s.ctx, saleId, fstr(fd, "reason"), { terminalId: await browserTerminal(s.ctx.branchId), ...(answer ? { goodsLeft: answer !== "nao" } : {}) });
+    // sem a unidade de devoluções não há outro caminho: a venda é cancelada como sempre foi e a tela avisa que a nota continua valendo
+    const returnsOn = (await moduleDecision(s.ctx, s.company, "vendas.devolucoes")).level === "full";
+    // prazo vencido enquanto a tela estava aberta: leva direto para a devolução
+    if (cur && returnsOn && cur.companyId === s.ctx.companyId && cur.branchId === s.ctx.branchId && cur.status === "completed" && (cur.returnedTotal ?? 0) === 0 && canDo(s.user, "sale.cancel") && canDo(s.user, "sale.return")) {
+      const late = await lateSaleNote(s.ctx.store, cur);
+      if (late) return { ok: true as const, message: `Venda não cancelada: o prazo da ${late.label} acabou. Registre a devolução.`, redirect: `/vendas/${saleId}/devolucoes?prazo=1` };
+    }
+    const sale = await cancelSale(s.ctx, saleId, fstr(fd, "reason"), { terminalId: await browserTerminal(s.ctx.branchId), allowLateNote: !returnsOn, ...(answer ? { goodsLeft: answer !== "nao" } : {}) });
     const pays = await s.ctx.store.list("sale_payments", { filters: [["eq", "saleId", saleId]], limit: 50 });
     const pending = pays.items.filter((p) => p.status === "refund_pending");
     const manual = pays.items.filter((p) => p.status === "refund_manual");

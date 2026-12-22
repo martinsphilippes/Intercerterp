@@ -249,7 +249,7 @@ export async function DocDetail({ s, doc, tab }: { s: SessionInfo; doc: Doc; tab
         <div className="mb-4 rounded-lg border border-line bg-slate-50 px-4 py-3">
           <p className="text-xs font-medium text-slate-500">Chave de acesso</p>
           <p className="mt-1 break-all font-mono text-sm tracking-wide text-ink">{doc.accessKey ? formatKey(doc.accessKey) : "Gerada na autorização"}</p>
-          <p className="mt-1 text-xs text-slate-500">Emissão {formatDateTime(doc.issuedAt)} · tentativas de envio: {doc.attempts ?? 0} · prazo de cancelamento: {doc.status === "authorized" ? (win.until ? `${formatDateTime(win.until)}${win.allowed ? "" : " (encerrado)"}` : "conforme município") : "—"}</p>
+          <p className="mt-1 text-xs text-slate-500">Emissão {formatDateTime(doc.issuedAt)} · tentativas de envio: {doc.attempts ?? 0} · prazo de cancelamento: {doc.status === "authorized" ? (win.until ? `${formatDateTime(win.until)}${win.allowed ? "" : " (encerrado)"}` : "conforme município") : "—"}{doc.originType === "sale" && doc.originId && doc.status === "authorized" && !win.allowed ? <> · <Link className="text-brand-700 underline" href={`/vendas/${doc.originId}/devolucoes?prazo=1`}>Registrar a devolução da venda</Link></> : null}</p>
         </div>
       )}
       <LinkTabs

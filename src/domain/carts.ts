@@ -44,6 +44,8 @@ export interface CartPatch {
   payments?: CartPaymentDraft[];
   exchangeReturnId?: string | null;
   emitFiscal?: boolean;
+  /** "nfe": o caixa aceitou emitir NF-e (valor acima do limite da NFC-e no estado) */
+  noteModel?: "nfe" | null;
   /** orçamento/pedido importado (PDV-12) — gravado só pela importação (`importDocumentToCart`) */
   salesDocumentId?: string | null;
   salesDocumentLabel?: string | null;
@@ -190,6 +192,7 @@ export async function saveCart(ctx: Ctx, cartId: string, patch: CartPatch, opts:
   if (patch.payments !== undefined) data.payments = (patch.payments ?? []).slice(0, 20);
   if (patch.exchangeReturnId !== undefined) data.exchangeReturnId = patch.exchangeReturnId;
   if (patch.emitFiscal !== undefined) data.emitFiscal = Boolean(patch.emitFiscal);
+  if (patch.noteModel !== undefined) data.noteModel = patch.noteModel === "nfe" ? "nfe" : null;
   if (patch.salesDocumentId !== undefined) {
     data.salesDocumentId = patch.salesDocumentId;
     data.salesDocumentLabel = patch.salesDocumentId ? (patch.salesDocumentLabel ?? null) : null;
@@ -525,6 +528,7 @@ export function cartToSaleInput(cart: Doc, payments: SalePaymentInput[]): Finali
     notes: cart.notes ?? null,
     exchangeReturnId: cart.exchangeReturnId ?? null,
     emitFiscal: cart.emitFiscal !== false,
+    ...(cart.noteModel === "nfe" ? { noteModel: "nfe" as const } : {}),
     ...(cart.salesDocumentId ? { salesDocumentId: cart.salesDocumentId } : {}),
   };
 }

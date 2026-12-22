@@ -49,7 +49,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const carneTitleId = sale.status === "completed" && installments.some((i) => ["open", "partial"].includes(i.status)) && (await featureOn(s, "carne")) ? (deferredTitles[0] as string) : null;
   const company = await store.get("companies", sale.companyId);
   const units = items.reduce((a, i) => a + i.qty, 0);
-  const waText = `${company?.tradeName || company?.name}: comprovante da compra nº ${sale.number} (${formatDateTime(sale.completedAt)}) — total ${formatMoney(sale.total)}. ${items.map((i) => `${formatQty(i.qty)} × ${i.description}`).join("; ")}.${doc?.status === "authorized" && doc.accessKey ? ` NFC-e chave ${doc.accessKey}.` : ""} Obrigado!`;
+  const waText = `${company?.tradeName || company?.name}: comprovante da compra nº ${sale.number} (${formatDateTime(sale.completedAt)}) — total ${formatMoney(sale.total)}. ${items.map((i) => `${formatQty(i.qty)} × ${i.description}`).join("; ")}.${doc?.status === "authorized" && doc.accessKey ? ` ${doc.model === "nfe" ? "NF-e" : "NFC-e"} chave ${doc.accessKey}.` : ""} Obrigado!`;
   // envio da nota por link (13.09): só com o recurso ligado e a nota autorizada
   const docLinkOn = doc?.status === "authorized" && (await featureOn(s, "envioDocumentos"));
   const docLinks = docLinkOn ? await listDocLinks(s.ctx, id) : [];
@@ -207,7 +207,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 </div>
               )}
               {sale.fiscalStatus !== "authorized" && sale.fiscalStatus !== "not_required" && (
-                <p className="flex gap-1 text-xs text-amber-800"><AlertTriangle className="size-4 shrink-0" />DANFE NFC-e e XML ficam disponíveis após a autorização.</p>
+                <p className="flex gap-1 text-xs text-amber-800"><AlertTriangle className="size-4 shrink-0" />DANFE{sale.noteModel === "nfe" ? "" : " NFC-e"} e XML ficam disponíveis após a autorização.</p>
               )}
             </div>
           </Card>
