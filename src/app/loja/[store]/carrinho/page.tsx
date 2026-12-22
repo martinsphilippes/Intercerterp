@@ -1,6 +1,9 @@
 import Link from "@/components/ui/link";
-import { ArrowLeft, ArrowRight, ShoppingCart } from "lucide-react";
+import { ArrowLeft, ArrowRight, MessageCircle, ShoppingCart } from "lucide-react";
 import { cartView } from "@/domain/ecommerce/cart";
+import { whatsappCartUrl } from "@/domain/ecommerce/catalog-mode";
+import { ONLINE_PAYMENT_OFF, onlinePaymentStatus } from "@/domain/ecommerce/providers";
+import { contactOf } from "@/domain/ecommerce/store";
 import { ProductArt } from "../_components/art";
 import { CouponBox, DeliveryChoice, QtyStepper, ZipBox } from "../_components/cart-controls";
 import { applyCouponAction, removeCouponAction, selectDeliveryAction, setQtyAction, setZipAction } from "../actions";
@@ -25,6 +28,19 @@ export default async function CartPage({ params }: { params: Promise<{ store: st
         <Link href={basePath || "/"} className="mt-5 inline-block rounded-md bg-[var(--store-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--store-on-accent)]">Ver produtos</Link>
       </section>
     );
+  // loja real sem pagamento de verdade ligado: o carrinho termina no WhatsApp da loja, não no checkout
+  const online = await onlinePaymentStatus(s.store, st.companyId);
+  const orderHref = online.available
+    ? null
+    : whatsappCartUrl(contactOf(st).whatsapp, {
+        storeName: st.name,
+        lines: lines.map((l) => ({ title: l.title, variant: l.variant, sku: l.sku, units: l.units, total: l.lineTotal })),
+        discount: view.discount,
+        couponCode: view.coupon?.code ?? null,
+        delivery: view.delivery.selected?.label ?? null,
+        shipping: view.delivery.selected ? view.shipping : null,
+        total: view.total,
+      });
   const selectMap = Object.fromEntries(view.delivery.options.map((o) => [o.id, selectDeliveryAction.bind(null, ref, o.id)]));
   return (
     <>
@@ -88,17 +104,26 @@ export default async function CartPage({ params }: { params: Promise<{ store: st
             </dl>
             {view.blockers.map((b) => <p key={b} className="mt-2 text-sm text-red-700">{b}</p>)}
             {view.blockers.length ? (
-              <span className="mt-4 flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-md bg-slate-200 px-4 py-3 text-base font-semibold text-slate-500" aria-disabled>Continuar para o checkout</span>
+              <span className="mt-4 flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-md bg-slate-200 px-4 py-3 text-base font-semibold text-slate-500" aria-disabled>{online.available ? "Continuar para o checkout" : "Pedir pelo WhatsApp"}</span>
+            ) : !online.available ? (
+              <>
+                {orderHref && (
+                  <a href={orderHref} target="_blank" rel="noopener noreferrer" className="mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-[var(--store-accent)] px-4 py-3 text-base font-semibold text-[var(--store-on-accent)] hover:brightness-95">
+                    <MessageCircle className="size-5" aria-hidden /> Pedir pelo WhatsApp
+                  </a>
+                )}
+                <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">{ONLINE_PAYMENT_OFF}{orderHref ? "" : " Os contatos estão no rodapé."}</p>
+              </>
             ) : (
               <Link href={`${basePath}/checkout`} className="mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-[var(--store-accent)] px-4 py-3 text-base font-semibold text-[var(--store-on-accent)] hover:brightness-95">
                 Continuar para o checkout <ArrowRight className="size-4" aria-hidden />
               </Link>
             )}
-            <p className="mt-2 text-xs text-slate-500">Preço, estoque e frete são conferidos novamente ao concluir o pedido.</p>
+            <p className="mt-2 text-xs text-slate-500">Preço, estoque e frete são {online.available ? "conferidos novamente ao concluir o pedido" : "confirmados pela loja na conversa"}.</p>
           </div>
         </aside>
       </div>
-      {st.status !== "published" && <p className="mt-4 text-center text-xs text-amber-800">Prévia: o checkout fica disponível depois da publicação da loja.</p>}
+      {st.status !== "published" && online.available && <p className="mt-4 text-center text-xs text-amber-800">Prévia: o checkout fica disponível depois da publicação da loja.</p>}
     </>
   );
 }

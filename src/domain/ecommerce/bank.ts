@@ -6,7 +6,7 @@ import { audit } from "@/lib/core/audit";
 import { allocate } from "@/lib/money";
 import { nowIso, today } from "@/lib/dates";
 import { commerceEvent, requireStore } from "./common";
-import { bankFor } from "./providers";
+import { assertSimulationAllowed, bankFor } from "./providers";
 
 /**
  * Banco Intercert e repasses (Tela 57). Cada pagamento aprovado gera uma transação do gateway (bruto, taxa, líquido,
@@ -67,6 +67,7 @@ export async function simulateCredits(ctx: Ctx) {
   const st = await requireStore(ctx);
   const provider = await bankFor(ctx.store, ctx.companyId);
   if (!provider.simulated) throw new BusinessError("A conta está ligada ao Banco Intercert: os créditos vêm do extrato do banco.", "bank_live");
+  await assertSimulationAllowed(ctx.store, ctx.companyId);
   const rows = await listAll(unscoped(ctx.store), "gateway_transactions", { filters: [["eq", "storeId", st.id], ["eq", "status", "awaiting_credit"]] }, 5000);
   let n = 0;
   for (const r of rows) {

@@ -63,6 +63,31 @@ export function whatsappOrderUrl(phone: string | null | undefined, i: WhatsappOr
   return to ? `https://wa.me/${to}?text=${encodeURIComponent(whatsappOrderText(i))}` : null;
 }
 
+export interface WhatsappCartInput {
+  storeName: string;
+  lines: Array<{ title: string; variant?: string | null; sku?: string | null; units: number; total: number }>;
+  discount?: number;
+  couponCode?: string | null;
+  delivery?: string | null;
+  shipping?: number | null;
+  total: number;
+}
+
+/** Carrinho inteiro numa mensagem: usado quando a loja ainda não recebe pagamento pela internet. */
+export function whatsappCartUrl(phone: string | null | undefined, i: WhatsappCartInput): string | null {
+  const to = whatsappDigits(phone);
+  if (!to || !i.lines.length) return null;
+  const text = [
+    `Olá, ${i.storeName}! Quero fazer um pedido:`,
+    ...i.lines.map((l) => `• ${l.units} × ${l.title}${l.variant ? ` (${l.variant})` : ""}${l.sku ? ` — cód. ${l.sku}` : ""}: ${brl(l.total)}`),
+    i.discount ? `Desconto${i.couponCode ? ` (cupom ${i.couponCode})` : ""}: ${brl(i.discount)}` : null,
+    i.delivery ? `Entrega: ${i.delivery}${i.shipping ? ` — ${brl(i.shipping)}` : ""}` : null,
+    `Total: ${brl(i.total)}`,
+    i.shipping ? "(preço e frete a confirmar com a loja)" : "(preço a confirmar com a loja)",
+  ];
+  return `https://wa.me/${to}?text=${encodeURIComponent(text.filter(Boolean).join("\n"))}`;
+}
+
 /** Link para compartilhar pelo WhatsApp (o cliente escolhe o contato). */
 export function whatsappShareUrl(text: string, url: string): string {
   return `https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`;

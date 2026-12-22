@@ -1,7 +1,7 @@
 import Link from "@/components/ui/link";
 import { cartView } from "@/domain/ecommerce/cart";
 import { checkoutOf, paymentsOf } from "@/domain/ecommerce/store";
-import { gatewayFor } from "@/domain/ecommerce/providers";
+import { ONLINE_PAYMENT_OFF, onlinePaymentStatus } from "@/domain/ecommerce/providers";
 import { CheckoutForm } from "../_components/checkout-form";
 import { placeOrderAction, quoteAction } from "../actions";
 import { requireCheckoutStore } from "../_lib";
@@ -23,8 +23,16 @@ export default async function CheckoutPage({ params }: { params: Promise<{ store
         <Link href={`${basePath}/carrinho`} className="mt-5 inline-block rounded-md bg-[var(--store-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--store-on-accent)]">Ir para o carrinho</Link>
       </section>
     );
+  const gw = await onlinePaymentStatus(s.store, st.companyId);
+  if (!gw.available)
+    return (
+      <section className="mx-auto max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center">
+        <h1 className="text-xl font-semibold text-slate-900">Pedido pela conversa com a loja</h1>
+        <p className="mt-2 text-sm text-slate-600">{ONLINE_PAYMENT_OFF}</p>
+        <Link href={`${basePath}/carrinho`} className="mt-5 inline-block rounded-md bg-[var(--store-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--store-on-accent)]">Voltar ao carrinho</Link>
+      </section>
+    );
   const pay = paymentsOf(st);
-  const gw = await gatewayFor(s.store, st.companyId);
   return (
     <>
       <h1 className="mb-1 text-2xl font-bold text-slate-900">Checkout</h1>

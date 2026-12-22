@@ -15,6 +15,7 @@ import { formatBps, formatMoney } from "@/lib/money";
 import { sp, type SearchParams } from "@/lib/list";
 import { PAYMENT_STATUS_LABEL, type PaymentStatus } from "@/domain/ecommerce/common";
 import { checkoutOf, paymentsOf } from "@/domain/ecommerce/store";
+import { onlinePaymentStatus } from "@/domain/ecommerce/providers";
 import { INTEGRATION_CATALOG, STATUS_LABEL, getIntegration } from "@/domain/integrations";
 import { saveCheckoutAction, savePaymentsAction, simulateEventAction } from "../actions";
 import { ecomStorePage } from "../_lib";
@@ -40,6 +41,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const orders = (await listAll(unscoped(s.ctx.store), "online_orders", { filters: [["eq", "storeId", st.id]] }, 2000)).filter((o) => o.payment?.simulated !== false).sort((a, b) => (b.number ?? 0) - (a.number ?? 0)).slice(0, 40);
   const selected = sp(params, "pedido") || (orders.find((o) => o.status === "pending_payment")?.id ?? orders[0]?.id ?? "");
   const lastEvent = selected ? (await listAll(unscoped(s.ctx.store), "commerce_events", { filters: [["eq", "orderId", selected], ["eq", "companyId", s.ctx.companyId]] })).filter((e) => e.area === "payment" && e.externalKey).sort((a, b) => (b.number ?? 0) - (a.number ?? 0))[0] : null;
+  const online = await onlinePaymentStatus(s.ctx.store, s.ctx.companyId);
   const canSim = canDo(s.user, "ecommerce.manage") || canDo(s.user, "ecommerce.finance");
 
   return (
@@ -58,6 +60,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         </div>
         <p className="mt-3 text-sm text-slate-600">Credenciais, taxas, parcelamento, antifraude, estorno e assinatura de eventos dependem da API e das regras do gateway. A loja já usa a interface do provedor: com a ligação (Administração › <Link className="text-brand-700 hover:underline" href="/administracao/integracoes/store_gateway">Central de integrações</Link>), as cobranças passam a ser reais sem mudar o checkout.</p>
       </Card>
+      {!online.available && (
+        <div className="mb-4">
+          <Notice tone="warn" title="Sua loja ainda não recebe pagamento pela internet">
+            A vitrine e o carrinho continuam no ar, e o cliente envia o pedido pelo WhatsApp da loja. O checkout abre quando um meio de pagamento de verdade for ligado. Pagamento simulado só existe na empresa de demonstração.
+          </Notice>
+        </div>
+      )}
       <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <Card title="Meios de pagamento">
           <ActionForm action={savePaymentsAction} className="space-y-4">
@@ -84,7 +93,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           </ActionForm>
         </Card>
         <Card title="Simulador de retorno" description="Teste como um evento de pagamento atualiza o pedido no ERP.">
-          {simulated ? (
+          {!online.available ? (
+            <p className="text-sm text-slate-600">Disponível só na empresa de demonstração: em empresa real, um pagamento simulado marcaria como pago um pedido que não foi pago.</p>
+          ) : simulated ? (
             orders.length ? (
               <div className="space-y-3">
                 <form className="flex flex-wrap items-end gap-2">

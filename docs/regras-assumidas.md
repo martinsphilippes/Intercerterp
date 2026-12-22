@@ -2005,3 +2005,21 @@ Etapa 9, item 2.5, e ajustes de catálogo (04.07 e 38.01).
 - **Emissão.** Com a variável preenchida, a nota de produção pela Focus usa a chave de produção; as consultas de notas
   recebidas e de XML pela chave também. Homologação e SEFAZ direto não mudam.
 - **Testes:** `tests/etapa11-focus-chave-producao.test.ts` (Focus falsa: nenhuma chamada sai do teste).
+
+## 84. Pagamento simulado só em empresa de demonstração [Decisão do titular, 22/12/2026]
+
+- **Problema.** A Loja virtual ainda não tem gateway de verdade. Numa empresa real, qualquer visitante podia clicar em
+  "Simular pagamento aprovado" e o pedido ficava pago, com recebível no financeiro, sem dinheiro nenhum.
+- **Regra.** Cobrança simulada só na empresa marcada como demonstração (`onlinePaymentStatus` em
+  `src/domain/ecommerce/providers.ts`). Na empresa real sem gateway de verdade, o servidor recusa fechar o pedido, gerar
+  cobrança, simular retorno de pagamento e simular crédito do banco. Os simuladores ficam proibidos na empresa real
+  mesmo depois de ligar um gateway de verdade.
+- **O que continua.** A loja real não sai do ar e a publicação não é bloqueada: vitrine, carrinho, cupom e entrega
+  funcionam. No carrinho, o botão final é "Pedir pelo WhatsApp", com os itens, o cupom, a entrega e o total. Sem
+  WhatsApp no cadastro, o cliente vê os contatos da loja. Esse caminho não grava pedido nem reserva estoque.
+- **Pedido antigo com pagamento simulado em loja real.** Nada é apagado nem alterado. O cliente ainda cancela; a rotina
+  de vencimento continua. As páginas do pedido avisam que nenhum valor foi cobrado pela internet.
+- **Demonstração.** Igual a antes.
+- **Conferência só de leitura.** Depois da publicação, cada servidor escreve a linha `[pagamento_simulado]`, só com
+  números (`src/domain/maintenance/simulated-payment-census.ts`).
+- **Testes:** `tests/fase0-pagamento-simulado.test.ts`.
