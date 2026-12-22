@@ -35,3 +35,40 @@ export const GOODS_LEFT_TEXT =
 /** Estados em que o pedido de inutilização deixou de existir (Ajustes SINIEF 38/2026, NFC-e, e 40/2026, NF-e). */
 export const NO_DISABLE_UFS = ["AC", "BA", "SP"];
 export const disableEnded = (uf: string | null | undefined) => NO_DISABLE_UFS.includes(String(uf ?? "").toUpperCase());
+
+// ───────────────────────────── valor máximo da NFC-e por estado
+
+/** Venda acima deste valor não pode sair com NFC-e: o estado manda emitir NF-e (modelo 55). Só estados com a regra conferida na norma. */
+export const NFCE_MAX_BY_UF: Record<string, { max: number; state: string; law: string }> = {
+  CE: { max: 1_000_000, state: "Ceará", law: "Decreto CE 35.061/2022, art. 81 e art. 73, III" },
+};
+const nfceMax = (uf: string | null | undefined) => NFCE_MAX_BY_UF[String(uf ?? "").toUpperCase()] ?? null;
+
+/** "nfe": acima do limite, só NF-e; "buyer": exatamente no limite, NFC-e com CPF/CNPJ (Ajuste SINIEF 19/2016); null: sem regra. */
+export function nfceValueRule(uf: string | null | undefined, total: number): "nfe" | "buyer" | null {
+  const r = nfceMax(uf);
+  if (!r || total < r.max) return null;
+  return total > r.max ? "nfe" : "buyer";
+}
+
+export const NFCE_LIMIT_TEXT = "Venda acima de R$ 10.000,00 no Ceará não pode sair com NFC-e: a lei do estado exige NF-e.";
+export const NFCE_BUYER_TEXT = "Venda de R$ 10.000,00: a NFC-e precisa do CPF ou CNPJ do cliente.";
+
+/** O que falta no cliente para a NF-e sair (as mesmas exigências da validação da nota). */
+export function nfeBuyerMissing(c: Record<string, any> | null | undefined): string[] {
+  if (!c) return ["cliente cadastrado, com CPF ou CNPJ e endereço"];
+  const out: string[] = [];
+  const doc = String(c.doc ?? "").replace(/\D/g, "");
+  if (doc.length !== 11 && doc.length !== 14) out.push("CPF ou CNPJ");
+  const a = (c.addresses ?? [])[0] ?? {};
+  if (!a.street) out.push("rua");
+  if (!a.cityCode) out.push("cidade");
+  if (!a.uf) out.push("estado");
+  return out;
+}
+
+// ───────────────────────────── venda com o prazo de cancelamento da nota encerrado
+
+export const LATE_CANCEL_CODE = "cancel_deadline";
+export const lateCancelText = (note: string) =>
+  `O prazo para cancelar a ${note} acabou: a venda não pode mais ser cancelada. Registre a devolução em Vendas › abra a venda › “Troca ou devolução”; o sistema prepara a nota de entrada.`;

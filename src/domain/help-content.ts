@@ -220,6 +220,7 @@ Reabrir um caixa fechado exige a permissão "Reabrir caixa" e registra quem reab
     contextRoutes: ["/vendas", "/vendas/devolucoes"],
     body: `## Cancelar ou devolver?
 - **Cancelamento**: desfaz a venda inteira (normalmente no mesmo dia), estorna estoque e financeiro e cancela a NFC-e dentro do prazo legal. Exige a permissão "Cancelar venda" e motivo.
+- **Prazo da nota acabou**: a venda não pode mais ser cancelada. O botão **Cancelar por devolução** abre a devolução com todos os produtos marcados.
 - **Devolução/troca**: o cliente devolve parte ou todos os itens depois da venda.
 
 ## Devolução

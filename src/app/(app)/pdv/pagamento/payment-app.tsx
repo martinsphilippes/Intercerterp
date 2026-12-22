@@ -20,6 +20,7 @@ import { cancelPixAction, createPixAction, finalizeCartAction, saveCartAction, s
 import { DEFERRED_KINDS } from "@/domain/pricing-calc";
 import { overdueBlocks, type OverdueStatus } from "@/domain/overdue";
 import { OverdueReleasePanel, overdueReleaseReady } from "./overdue-release";
+import { NoteGatePanel, noteGateBlocks, type NoteGate } from "./note-gate";
 
 interface Method { id: string; name: string; kind: string; maxInstallments: number; requiresCustomer: boolean; allowsChange: boolean; feeBps: number; hasAccount: boolean }
 interface Term { id: string; name: string; installments: number; firstDueDays: number; intervalDays: number; interestBps?: number }
@@ -78,6 +79,8 @@ export function PaymentApp(props: {
   dueRule?: "keep" | "next";
   initialMethodId: string | null;
   emitFiscal: boolean;
+  /** regra de valor da NFC-e no estado (null = sem exigência) */
+  noteGate?: NoteGate | null;
   fiscalLabel: string;
   itemsCount: number;
   unitsCount: number;
@@ -100,6 +103,9 @@ export function PaymentApp(props: {
   });
   const [methodId, setMethodId] = useState<string>(props.methods.find((m) => m.id === props.initialMethodId)?.id ?? props.methods[0]?.id ?? "");
   const [emitFiscal, setEmitFiscal] = useState(props.emitFiscal);
+  const [nfeChosen, setNfeChosen] = useState(props.noteGate?.kind === "nfe" && props.noteGate.chosen);
+  const noteBlocked = emitFiscal && noteGateBlocks(props.noteGate, nfeChosen);
+  const noteName = props.noteGate?.kind === "nfe" ? "NF-e" : "NFC-e";
   const [receipt, setReceipt] = useState("imprimir");
   const [approval, setApproval] = useState({ login: "", password: "" });
   const [odRelease, setOdRelease] = useState({ reason: "", login: "", password: "" }); const [pixAuth, setPixAuth] = useState({ need: false, login: "", password: "" });
@@ -141,7 +147,7 @@ export function PaymentApp(props: {
   };
 
   const conclude = useCallback(() => {
-    if (remaining !== 0 || pending) return;
+    if (remaining !== 0 || pending || noteBlocked) return;
     setError(null);
     start(async () => {
       try {
@@ -158,7 +164,7 @@ export function PaymentApp(props: {
       toast("success", res.message ?? "Venda concluída.");
       router.push(res.redirect ?? "/pdv");
     });
-  }, [remaining, pending, payments, props.cartId, props.approvalNeeded, approval, receipt, router, toast, odBlocked, odRelease, pixAuth]);
+  }, [remaining, pending, noteBlocked, payments, props.cartId, props.approvalNeeded, approval, receipt, router, toast, odBlocked, odRelease, pixAuth]);
 
   // atalhos: 1–9 escolhe o meio; F10/Ctrl+Enter conclui; Esc volta ao PDV
   useEffect(() => {
@@ -204,7 +210,8 @@ export function PaymentApp(props: {
             </Notice>
           )}
           {props.stockWarnings.length > 0 && <Notice tone="warn" title="Venda sem saldo (permitida pela configuração comercial)">{props.stockWarnings.join("; ")}</Notice>}
-          <div className="rounded-lg border border-line bg-white p-3">
+          {emitFiscal && props.noteGate && <NoteGatePanel gate={props.noteGate} cartId={props.cartId} chosen={nfeChosen} onChosen={setNfeChosen} />}
+          {!noteBlocked && <div className="rounded-lg border border-line bg-white p-3">
             <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Forma de pagamento <span className="normal-case text-slate-400">(teclas 1–{Math.min(9, props.methods.length)})</span></p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
               {props.methods.map((m, i) => (
@@ -221,8 +228,8 @@ export function PaymentApp(props: {
                 </button>
               ))}
             </div>
-          </div>
-          {method && remaining > 0 && (
+          </div>}
+          {method && remaining > 0 && !noteBlocked && (
             <div className="rounded-lg border border-line bg-white p-4">
               <MethodForm key={method.id + ":" + remaining} method={method} remaining={remaining} props={props} onAdd={add} existing={payments} />
             </div>
@@ -281,7 +288,7 @@ export function PaymentApp(props: {
                     void saveCartAction(props.cartId, { emitFiscal: e.target.checked });
                   }}
                 />
-                Emitir NFC-e após confirmar
+                Emitir {noteName} após confirmar
               </span>
               <span className="text-xs text-slate-500">{props.fiscalLabel}</span>
             </label>
@@ -313,10 +320,10 @@ export function PaymentApp(props: {
             <OverdueReleasePanel customerId={props.customer.id} overdue={props.overdue} blocked={odBlocked} canOverride={Boolean(props.canOverrideOverdue)} canViewFinance={Boolean(props.canViewFinance)} value={odRelease} onChange={setOdRelease} />
           )}
           {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-          <Button size="lg" variant="accent" className="h-14 text-lg" disabled={remaining !== 0 || pending || !props.session || !odReady || (Boolean(props.approvalNeeded) && (!approval.login || !approval.password))} loading={pending} onClick={conclude}>
-            <CheckCircle2 className="size-5" /> {emitFiscal ? "Confirmar e emitir NFC-e" : "Confirmar venda"} <kbd className="ml-1 rounded border border-white/40 px-1 text-xs">F10</kbd>
+          <Button size="lg" variant="accent" className="h-14 text-lg" disabled={remaining !== 0 || pending || noteBlocked || !props.session || !odReady || (Boolean(props.approvalNeeded) && (!approval.login || !approval.password))} loading={pending} onClick={conclude}>
+            <CheckCircle2 className="size-5" /> {emitFiscal ? `Confirmar e emitir ${noteName}` : "Confirmar venda"} <kbd className="ml-1 rounded border border-white/40 px-1 text-xs">F10</kbd>
           </Button>
-          <p className="text-xs text-slate-500">Ao concluir: baixa de estoque, caixa, financeiro (recebíveis/parcelas) e emissão da NFC-e. Repetir o envio não duplica a venda.</p>
+          <p className="text-xs text-slate-500">Ao concluir: baixa de estoque, caixa, financeiro (recebíveis/parcelas) e emissão da {noteName}. Repetir o envio não duplica a venda.</p>
           <details className="rounded-lg border border-line bg-white p-3 text-sm">
             <summary className="cursor-pointer font-medium">Itens ({props.summary.items.length})</summary>
             <ul className="mt-2 space-y-1">

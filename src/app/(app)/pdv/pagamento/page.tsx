@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/server/session";
-import { crediarioPdvOn } from "@/lib/server/modules";
+import { crediarioPdvOn, moduleDecision } from "@/lib/server/modules";
 import { PageHeader } from "@/components/ui/page-header";
 import { Notice } from "@/components/ui/empty";
 import { LinkButton } from "@/components/ui/button";
@@ -15,7 +15,10 @@ import { pixProviderFrom } from "@/domain/payments/providers"; import { vaultPix
 import { cartIntents } from "@/domain/payments/intents";
 import { nameMap } from "@/lib/server/lookups";
 import { PaymentApp } from "./payment-app";
+import type { NoteGate } from "./note-gate";
 import { getFiscalConfig } from "@/domain/fiscal/service";
+import { nfeInsteadReadiness, saleNoteRule } from "@/domain/fiscal/nfce-limit";
+import { nfeBuyerMissing } from "@/domain/fiscal/nfce-rules";
 import { customerOverdueStatus } from "@/domain/delinquency";
 import { can, canDo } from "@/lib/permissions";
 import { nonBusinessDayRule } from "@/domain/finance";
@@ -104,8 +107,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const users = await nameMap(s.ctx, "users");
   const fiscalCfg = await getFiscalConfig(store, s.ctx.companyId, s.ctx.branchId);
   const fiscalLabel = !fiscalCfg ? "Fiscal não configurado" : fiscalCfg.provider === "simulated" ? "Simulação (sem validade fiscal)" : fiscalCfg.environment === "producao" ? "Produção" : "Homologação";
+  // valor acima do limite da NFC-e no estado (§89): a tela só libera o pagamento com a NF-e escolhida e o cliente completo
+  const noteRule = (await moduleDecision(s.ctx, s.company, "fiscal.nfce")).level === "full" ? await saleNoteRule(store, s.ctx.companyId, s.ctx.branchId!, prep.calc.total) : null;
+  let noteGate: NoteGate | null = null;
+  if (noteRule === "buyer") noteGate = { kind: "buyer", ok: Boolean(cart.cpfOnInvoice || customer?.doc) };
+  else if (noteRule === "nfe") {
+    const nfeModule = await moduleDecision(s.ctx, s.company, "fiscal.nfe");
+    const ready = nfeModule.level === "full" ? await nfeInsteadReadiness(store, s.ctx.companyId, s.ctx.branchId!) : { blocked: "A unidade NF-e não está habilitada para a empresa. Chame o gerente.", warning: null };
+    const uf = customer?.addresses?.[0]?.uf ?? null;
+    noteGate = {
+      kind: "nfe", chosen: cart.noteModel === "nfe", missing: nfeBuyerMissing(customer), blocked: ready.blocked, warning: ready.warning,
+      otherState: Boolean(uf && uf !== (s.branch.uf ?? s.branch.address?.uf)),
+      editHref: customer && can(s.user, "customers", "edit") ? `/clientes/${customer.id}/editar` : null,
+    };
+  }
   return (
     <PaymentApp
+      noteGate={noteGate}
       cartId={cart.id}
       total={prep.calc.total}
       summary={{ subtotal: prep.calc.subtotal, discount: prep.calc.discountTotal, promo: prep.calc.promoDiscount, surcharge: prep.calc.surchargeTotal, items: prep.lines.map((l, i) => ({ name: l.sku.name ?? l.product.name, sku: l.sku.sku, qty: l.input.qty, unitCode: l.sku.unitCode ?? l.product.unitCode, total: prep!.calc.items[i].total, promoName: l.promoName })) }}

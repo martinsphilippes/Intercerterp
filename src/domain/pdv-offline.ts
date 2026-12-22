@@ -311,7 +311,7 @@ const toResult = (d: Doc): SyncResult => ({ idemKey: d.idemKey, status: d.status
 /** Entrada da venda no formato do PDV on-line (cliente não identificado, sem desconto manual). */
 function saleInput(sale: OfflineSale, extra: Partial<FinalizeSaleInput> = {}, pixIds?: Set<string>): FinalizeSaleInput {
   return {
-    idemKey: `offline:${sale.idemKey}`, terminalId: sale.terminalId, occurredAt: sale.occurredAt, cpfOnInvoice: sale.cpfOnInvoice ?? null,
+    idemKey: `offline:${sale.idemKey}`, alreadyDelivered: true, terminalId: sale.terminalId, occurredAt: sale.occurredAt, cpfOnInvoice: sale.cpfOnInvoice ?? null,
     items: sale.items.map((i) => ({ skuId: i.skuId, qty: i.qty })),
     payments: sale.payments.map((p) => ({ methodId: p.methodId, amount: p.amount, received: p.received ?? undefined, installments: p.installments ?? undefined, nsu: p.nsu, authCode: p.authCode, cardBrand: p.cardBrand, ...(pixIds?.has(p.methodId) ? { reference: p.reference || OFFLINE_PIX_NO_RECEIPT } : {}) })),
     notes: `Venda feita sem internet em ${sale.occurredAt.slice(0, 16).replace("T", " ")} UTC (sincronizada depois).`,

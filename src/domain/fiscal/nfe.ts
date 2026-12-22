@@ -17,6 +17,7 @@ import {
   DOC_STATUS_LABEL,
   getFiscalConfig,
   INACTIVE,
+  raiseFiscalIssue,
   submitDraft,
   validateDocument,
   validateWarnings,
@@ -518,6 +519,46 @@ export async function saveNfe(ctx: Ctx, input: NfeInput, opts: { idemKey: string
   }
   if (opts.transmit) return submitDraft(ctx, doc.id);
   return ctx.store.getOrThrow("fiscal_documents", doc.id);
+}
+
+/**
+ * NF-e da venda no lugar da NFC-e (valor acima do limite do estado). Montada pelos mesmos dados da emissão manual e com a
+ * mesma referência, então repetir não duplica e a correção segue pela tela da NF-e. Cliente de outro estado: a operação
+ * (interna ou interestadual) precisa de conferência — nasce em rascunho, com aviso para quem emite.
+ */
+export async function createNfeForSale(ctx: Ctx, saleId: string) {
+  const sale = await ctx.store.getOrThrow("sales", saleId);
+  const pre = await loadOrigin(ctx, "sale", saleId, sale.branchId);
+  if (pre.existingDocId) return ctx.store.getOrThrow("fiscal_documents", pre.existingDocId);
+  if (pre.blockers.length) throw new BusinessError(pre.blockers.join(" "));
+  const built = await buildNfe(ctx, pre.input);
+  const { input } = pre;
+  const doc = await createDocument(ctx, {
+    model: "nfe",
+    ref: nfeRefFor(input.origin, "", pre.generation),
+    branchId: sale.branchId,
+    originType: "sale",
+    originId: saleId,
+    operationId: saleId,
+    nature: input.nature,
+    purpose: input.purpose,
+    operationType: input.operationType,
+    presence: input.presence,
+    recipient: { ...input.recipient, doc: onlyDigits(input.recipient.doc) },
+    partyType: "customer",
+    partyId: input.recipient.partyId ?? null,
+    items: built.items,
+    totals: built.totals,
+    payments: built.payments,
+    transport: input.transport,
+    service: { referencedKeys: [], additionalInfo: null },
+    effects: effectsFor(input, true),
+    terminalId: sale.terminalId,
+    total: built.totals.total,
+    ...(built.interstate ? { status: "draft" as const } : {}),
+  });
+  if (built.interstate) await raiseFiscalIssue(ctx, doc, "Cliente de outro estado: confira se a venda é interna ou interestadual e transmita a NF-e.");
+  return doc;
 }
 
 /**

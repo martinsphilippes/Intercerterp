@@ -30,14 +30,16 @@ export function ReturnForm(props: {
   deferred?: { open: number; paidAvailable: number; forgivenAvailable?: number } | null;
   /** §44: valor máximo sem autorização do gerente (0 = sem limite ou usuário com a permissão) */
   approvalLimit?: number;
+  /** cancelamento fora do prazo da nota: tudo marcado, estorno pela forma original e um motivo para todos */
+  full?: boolean;
 }) {
   const [sel, setSel] = useState<Record<string, { on: boolean; qty: string; reason: string; condition: "resellable" | "damaged" }>>(() =>
-    Object.fromEntries(props.items.map((i) => [i.id, { on: false, qty: String(Math.min(1, i.returnable / QTY)).replace(".", ","), reason: "", condition: "resellable" as const }])),
+    Object.fromEntries(props.items.map((i) => [i.id, { on: Boolean(props.full) && i.returnable > 0, qty: String(props.full ? i.returnable / QTY : Math.min(1, i.returnable / QTY)).replace(".", ","), reason: "", condition: "resellable" as const }])),
   );
   // estorno pela forma original (sugestão): dinheiro → caixa; Pix → conta do Pix; cartão → estorno na maquininha
   const original = props.payments[0]?.kind;
   const suggested = original === "cash" ? "cash" : original === "pix" ? "pix" : original === "debit" || original === "credit" ? "card_reversal" : "account";
-  const [compensation, setCompensation] = useState<"store_credit" | "refund" | "exchange">(props.sale.customerId ? "store_credit" : "exchange");
+  const [compensation, setCompensation] = useState<"store_credit" | "refund" | "exchange">(props.full ? "refund" : props.sale.customerId ? "store_credit" : "exchange");
   const [refundMethod, setRefundMethod] = useState<string>(suggested);
   const [accountId, setAccountId] = useState<string>(props.defaultPixAccountId ?? props.accounts[0]?.value ?? "");
   const [notes, setNotes] = useState("");
@@ -167,6 +169,13 @@ export function ReturnForm(props: {
                   </tfoot>
                 </table>
               </div>
+              {props.full && (
+                <div className="border-t border-line px-4 py-3">
+                  <Field label="Motivo para todos os produtos marcados">
+                    <Select value="" onChange={(e) => e.target.value && setSel(Object.fromEntries(Object.entries(sel).map(([k, v]) => [k, v.on ? { ...v, reason: e.target.value } : v])))} options={[{ value: "", label: "Escolha o motivo…" }, ...REASONS.map((r) => ({ value: r, label: r }))]} />
+                  </Field>
+                </div>
+              )}
               <p className="px-4 py-2 text-xs text-slate-500">Valor = líquido pago no item (após descontos e rateio), proporcional à quantidade. A quantidade é limitada ao restante devolvível — inclusive contra devoluções simultâneas.</p>
             </section>
             <section className="rounded-lg border border-line bg-white p-4">

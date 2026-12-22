@@ -999,3 +999,10 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Tudo continua desligado: só vale para empresa com o recurso ligado e a adesão marcada. Aviso às empresas pronto, desligado.
 - Banco: duas colunas opcionais no produto (`nbsCode`, `serviceIndOp`). Nenhum dado alterado. Regras: regras-assumidas §88.
 - Falta: teste em homologação com certificado, validação do contador e o grupo próprio do Simples (01/03/2027).
+
+## Bloqueios de cancelamento e de NFC-e no Ceará (22/12/2026)
+
+- Venda com a nota fora do prazo de cancelamento não é mais cancelada: o botão leva direto à devolução, com tudo marcado.
+- No Ceará, venda acima de R$ 10.000,00 só recebe pagamento com a NF-e escolhida e o cliente completo. Artigo e casos em
+  regras-assumidas §89.
+- Banco: uma coluna opcional em `carts` e em `sales`. Nenhum dado alterado. Catálogo sem mudança.
