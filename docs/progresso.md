@@ -991,3 +991,11 @@ permissão própria (fora da sincronização automática de perfis já gravados)
   proposta de CPF e LGPD aprovada. As respostas A a E serão refeitas para o Ceará quando o Food voltar.
 - Contagem extra na madrugada de 23/12/2026, só de leitura e só com números: quantas empresas já emitem em produção
   (`[notas_producao]`). Sai do sistema junto com a contagem de módulos.
+
+## CBS e IBS para 2027: alíquota por data, nota de serviço e PIS/COFINS (22/12/2026, catálogo 2.8.23-proposta)
+
+- Alíquotas de 2027 em tabela por data, corrigível na tela da plataforma, com o ato oficial. Notas de 2026 não mudam.
+- Nota de serviço leva a classificação do IBS/CBS (nacional e municipal). PIS/COFINS saem dos itens de 2027 que levam o IBS/CBS no lugar.
+- Tudo continua desligado: só vale para empresa com o recurso ligado e a adesão marcada. Aviso às empresas pronto, desligado.
+- Banco: duas colunas opcionais no produto (`nbsCode`, `serviceIndOp`). Nenhum dado alterado. Regras: regras-assumidas §88.
+- Falta: teste em homologação com certificado, validação do contador e o grupo próprio do Simples (01/03/2027).

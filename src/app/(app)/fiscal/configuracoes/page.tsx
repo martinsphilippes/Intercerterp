@@ -255,7 +255,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
             </Card>
           )}
           {cfg && reformOn && (
-            <Card title="Reforma tributária — adesão (IBS, CBS e IS)" description="Com a adesão e a partir da data de início, a NF-e e a NFC-e levam os grupos IBS/CBS (e IS) dos itens cujo grupo tributário tem CST/cClassTrib da reforma. ICMS, PIS, COFINS e o total da nota não mudam.">
+            <Card title="Reforma tributária — adesão (IBS, CBS e IS)" description="Com a adesão e a partir da data de início, a NF-e e a NFC-e levam os grupos IBS/CBS (e IS) dos itens cujo grupo tributário tem CST/cClassTrib da reforma, e a nota de serviço leva a classificação do serviço. ICMS e o total da nota não mudam. Em notas de 2027 em diante, PIS e COFINS deixam de ser calculados.">
               <ActionForm action={saveReformAdherenceAction} className="space-y-3">
                 <input type="hidden" name="scope" value={branch ? "branch" : "company"} />
                 <Checkbox name="reformAdherence" label="Aderir: emitir os grupos IBS/CBS/IS nos documentos desta configuração" defaultChecked={Boolean(cfg.reformAdherence)} />
@@ -263,7 +263,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                   <Field label="Início da adesão" hint="Documentos emitidos antes desta data saem sem os grupos."><Input type="date" name="reformAdherenceFrom" defaultValue={cfg.reformAdherenceFrom ?? ""} /></Field>
                 </FormGrid>
                 <p className="text-xs text-slate-500">
-                  {cfg.reformAdherence ? `Aderida desde ${formatDate(cfg.reformAdherenceFrom)}.` : "Sem adesão: os documentos saem como antes."} Período de teste de 2026 (LC 214/2025): CBS 0,9% e IBS 0,1%, informados no grupo tributário. Optantes do Simples Nacional não estão sujeitos às alíquotas de teste. Valide com a contabilidade e emita primeiro em homologação. <Link className="text-brand-700 hover:underline" href="/ajuda/artigos/reforma-tributaria-ibs-cbs">Ajuda: reforma tributária</Link>
+                  {cfg.reformAdherence ? `Aderida desde ${formatDate(cfg.reformAdherenceFrom)}.` : "Sem adesão: os documentos saem como antes."} Período de teste de 2026 (LC 214/2025): CBS 0,9% e IBS 0,1%, informados no grupo tributário. De 2027 em diante a alíquota vem da tabela oficial por data, e a do grupo deixa de valer. Optantes do Simples Nacional não estão sujeitos às alíquotas de teste. Valide com a contabilidade e emita primeiro em homologação. <Link className="text-brand-700 hover:underline" href="/ajuda/artigos/reforma-tributaria-ibs-cbs">Ajuda: reforma tributária</Link>
                 </p>
                 {canEdit && <div className="flex justify-end gap-2">{discard}{submit("Salvar adesão")}</div>}
               </ActionForm>

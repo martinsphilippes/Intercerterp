@@ -145,6 +145,14 @@ export function buildEfdContribuicoes(i: EfdContribInput): EfdContribResult {
     w.add("A010", est.establishment.cnpj);
     for (const s of est.services.filter(regular)) {
       const revenue = s.amount - s.discount;
+      if (s.noPisCofins) {
+        // 2027 em diante com IBS/CBS: PIS/COFINS extintos — CST 08, sem base nem valor (mesma hipótese da nota, §88)
+        w.add("A100", "1", "0", s.partCode, s.sit, s.series, "", s.number, s.accessKey, fmtDate(s.issueDate), fmtDate(s.competence), m(s.amount), "1", m(s.discount), m(0), m(0), m(0), m(0), m(0), m(0), m(s.iss));
+        w.add("A170", 1, s.itemCode, s.description, m(s.amount), m(s.discount), "", "", "08", m(0), r(0), m(0), "08", m(0), r(0), m(0), "", "");
+        nonTaxedPis.set("08", (nonTaxedPis.get("08") ?? 0) + revenue);
+        nonTaxedCofins.set("08", (nonTaxedCofins.get("08") ?? 0) + revenue);
+        continue;
+      }
       const pis = roundDiv(revenue * rates.pis, 10000);
       const cofins = roundDiv(revenue * rates.cofins, 10000);
       w.add("A100", "1", "0", s.partCode, s.sit, s.series, "", s.number, s.accessKey, fmtDate(s.issueDate), fmtDate(s.competence), m(s.amount), "1", m(s.discount), m(revenue), m(pis), m(revenue), m(cofins), m(s.pisWithheld), m(s.cofinsWithheld), m(s.iss));

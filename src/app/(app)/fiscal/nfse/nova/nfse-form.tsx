@@ -9,11 +9,12 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { Notice } from "@/components/ui/empty";
 import { buttonClass } from "@/components/ui/button";
 import { calcNfse } from "@/domain/fiscal/calc";
+import { IBS_CBS_CST_OPTIONS } from "@/domain/fiscal/reform-codes";
 import { saveNfseAction } from "../../actions";
 
 type Opt = { value: string; label: string };
 export type Tomador = { id: string; name: string; doc: string; im: string; email: string; address: Record<string, string | undefined> };
-export type ServiceProduct = { id: string; name: string; serviceListItem: string; municipalCode: string; issRateBps: number; price: number; description: string };
+export type ServiceProduct = { id: string; name: string; serviceListItem: string; municipalCode: string; issRateBps: number; price: number; description: string; nbs?: string; indOp?: string; ibsCbsCst?: string; cClassTrib?: string };
 
 const pctText = (bps: number | null | undefined) => (bps ? (bps / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : "");
 const toBps = (v: string) => {
@@ -32,6 +33,7 @@ export function NfseForm({
   branchCity,
   standard,
   today,
+  reform = null,
 }: {
   doc: Record<string, any> | null;
   tomadores: Tomador[];
@@ -42,6 +44,8 @@ export function NfseForm({
   branchCity: { code: string; name: string; uf: string };
   standard: string;
   today: string;
+  /** recurso da reforma ligado: mostra o bloco IBS/CBS; `from` = início da adesão (null = sem adesão) */
+  reform?: { from: string | null } | null;
 }) {
   const svc = doc?.service ?? {};
   const rec = doc?.recipient ?? {};
@@ -63,14 +67,18 @@ export function NfseForm({
   const w0 = svc.withhold ?? {};
   const [rates, setRates] = useState({ inss: pctText(r0.inssBps), ir: pctText(r0.irBps), csll: pctText(r0.csllBps), pis: pctText(r0.pisBps), cofins: pctText(r0.cofinsBps) });
   const [withhold, setWithhold] = useState({ inss: Boolean(w0.inss), ir: Boolean(w0.ir), csll: Boolean(w0.csll), pis: Boolean(w0.pis), cofins: Boolean(w0.cofins) });
+  const [competence, setCompetence] = useState<string>(svc.competence ?? today);
+  const [codes, setCodes] = useState({ nbs: svc.nbs ?? "", indOp: svc.indOp ?? "", ibsCbsCst: svc.ibsCbsCst ?? "", cClassTrib: svc.cClassTrib ?? "" });
+  // serviço de 2027 em diante, com adesão: PIS e COFINS não existem mais (o servidor aplica a mesma regra)
+  const noPisCofins = Boolean(reform?.from && reform.from <= competence && competence >= "2027-01-01");
   const [receivable, setReceivable] = useState<boolean>(Boolean(doc?.effects?.financial));
   const calc = useMemo(() => {
     try {
-      return calcNfse({ amount, unconditionalDiscount: disc, deductions: ded, issRateBps: toBps(issRate), issWithheld, inssBps: toBps(rates.inss), irBps: toBps(rates.ir), csllBps: toBps(rates.csll), pisBps: toBps(rates.pis), cofinsBps: toBps(rates.cofins), withhold });
+      return calcNfse({ amount, unconditionalDiscount: disc, deductions: ded, issRateBps: toBps(issRate), issWithheld, inssBps: toBps(rates.inss), irBps: toBps(rates.ir), csllBps: toBps(rates.csll), pisBps: noPisCofins ? 0 : toBps(rates.pis), cofinsBps: noPisCofins ? 0 : toBps(rates.cofins), withhold: noPisCofins ? { ...withhold, pis: false, cofins: false } : withhold });
     } catch (e: any) {
       return { error: e.message as string };
     }
-  }, [amount, disc, ded, issRate, issWithheld, rates, withhold]);
+  }, [amount, disc, ded, issRate, issWithheld, rates, withhold, noPisCofins]);
   const placeCodeFinal = placeMode === "prestador" ? branchCity.code : placeMode === "tomador" ? (tom.cityCode ?? "") : placeCode;
   const muniOptions = useMemo(() => [...new Set(services.map((s) => s.municipalCode).filter(Boolean))], [services]);
   const itemOptions = useMemo(() => {
@@ -142,13 +150,14 @@ export function NfseForm({
                       setItem(s.serviceListItem);
                       setMuni(s.municipalCode);
                       setIssRate(pctText(s.issRateBps));
+                      setCodes({ nbs: s.nbs ?? "", indOp: s.indOp ?? "", ibsCbsCst: s.ibsCbsCst ?? "", cClassTrib: s.cClassTrib ?? "" });
                       if (!desc) setDesc(s.description);
                       if (!amount) setAmount(s.price);
                     }
                   }}
                 />
               </Field>
-              <Field label="Data de competência" required><Input type="date" name="competence" defaultValue={svc.competence ?? today} required /></Field>
+              <Field label="Data de competência" required><Input type="date" name="competence" value={competence} onChange={(e) => setCompetence(e.target.value)} required /></Field>
               <Field label="Item da lista de serviços (LC 116)" required>
                 <Select name="serviceListItem" value={item} onChange={(e) => setItem(e.target.value)} placeholder="Selecione" options={itemOptions} required />
               </Field>
@@ -172,6 +181,18 @@ export function NfseForm({
             </Field>
           </FormSection>
 
+          {reform && (
+            <FormSection title="Reforma tributária (IBS e CBS)" description={reform.from ? `Vão na nota com competência a partir de ${reform.from.split("-").reverse().join("/")}. Vêm do cadastro do serviço; confirme com o contador. A alíquota é calculada pela data.` : "A empresa ainda não marcou a adesão: os códigos ficam guardados, mas não vão na nota."}>
+              <input type="hidden" name="nfseReformBlock" value="1" />
+              <FormGrid cols={4}>
+                <Field label="NBS" hint="9 dígitos."><Input name="nbs" value={codes.nbs} maxLength={12} onChange={(e) => setCodes({ ...codes, nbs: e.target.value })} /></Field>
+                <Field label="Indicador da operação" hint="6 dígitos."><Input name="indOp" value={codes.indOp} maxLength={6} inputMode="numeric" onChange={(e) => setCodes({ ...codes, indOp: e.target.value })} /></Field>
+                <Field label="CST do IBS/CBS"><Select name="ibsCbsCst" value={codes.ibsCbsCst} onChange={(e) => setCodes({ ...codes, ibsCbsCst: e.target.value })} options={IBS_CBS_CST_OPTIONS} placeholder="—" /></Field>
+                <Field label="cClassTrib" hint="6 dígitos, começa pelo CST."><Input name="cClassTrib" value={codes.cClassTrib} maxLength={6} inputMode="numeric" onChange={(e) => setCodes({ ...codes, cClassTrib: e.target.value })} /></Field>
+              </FormGrid>
+            </FormSection>
+          )}
+
           <FormSection title="Valores e retenções" description="Base = serviços − desconto incondicionado − deduções. ISS calculado = base × alíquota; só é descontado do líquido quando retido pelo tomador.">
             <FormGrid cols={4}>
               <Field label="Valor dos serviços" required><MoneyInput name="amount" value={amount} onChange={setAmount} /></Field>
@@ -181,6 +202,7 @@ export function NfseForm({
             </FormGrid>
             <div className="mt-3"><Checkbox name="issWithheld" label="ISS retido pelo tomador (exige tomador pessoa jurídica)" checked={issWithheld} onChange={(e) => setIssWithheld(e.target.checked)} /></div>
             <p className="mb-2 mt-5 text-xs font-semibold text-slate-600">Retenções federais (alíquota sobre serviços − desconto incondicionado)</p>
+            {noPisCofins && <div className="mb-3"><Notice tone="info">Serviço de 2027 em diante: PIS e COFINS não existem mais e não são calculados nem retidos nesta nota.</Notice></div>}
             <div className="grid gap-3 sm:grid-cols-5">
               {(["inss", "ir", "csll", "pis", "cofins"] as const).map((k) => {
                 const v = "error" in calc ? 0 : (calc as any)[k];

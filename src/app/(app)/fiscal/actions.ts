@@ -189,6 +189,7 @@ function parseNfse(fd: FormData, branchId: string): NfseInput {
       csllBps: bps("csllRate"),
       withhold,
     },
+    ...(fd.has("nfseReformBlock") ? { reform: { nbs: fopt(fd, "nbs"), indOp: fopt(fd, "indOp"), ibsCbsCst: fopt(fd, "ibsCbsCst"), cClassTrib: fopt(fd, "cClassTrib") } } : {}),
     createReceivable: fbool(fd, "createReceivable") ? { dueDate: fstr(fd, "dueDate"), categoryId: fopt(fd, "categoryId") } : null,
     asDraft: fstr(fd, "intent") !== "transmit",
     idemKey: fstr(fd, "_idem"),

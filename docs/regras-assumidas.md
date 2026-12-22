@@ -2089,3 +2089,32 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
 - Devolução registrada antes de a SEFAZ autorizar a NFC-e: o rascunho da nota de entrada nasce quando ela é autorizada.
 - Nota com QR Code recusada depois, com a mercadoria na rua: não pode ser descartada; corrige e reenvia com a mesma chave.
 - Testes: `tests/nfce-hora-saida.test.ts` e `tests/nfce-contingencia-qr.test.ts`.
+
+## 88. IBS e CBS: alíquota por data, nota de serviço e fim do PIS/COFINS [Parte 1 aprovada pelo titular, 22/12/2026]
+
+- **Tudo desligado.** Só age na empresa que ligou o recurso `reformaTributaria` E marcou a adesão, na data de início.
+- **A data manda.** NF-e, NFC-e e CT-e: data de emissão. Nota de serviço: competência. Até 31/12/2026, nada muda (alíquotas
+  de teste do grupo tributário). Nota montada em 2026 e emitida em 2027 é ajustada antes do envio e isso fica no histórico.
+- **Alíquotas de 2027** (tabela da plataforma, tela "Alíquotas do IBS e da CBS", permissão `fiscal.reform_rates`, auditada):
+  IBS 0,05% + 0,05% (LC 214/2025, art. 344); CBS 10,4% = 10,5% (Resolução do Senado 61/2026, art. 1º) menos 0,1 ponto (LC
+  214/2025, art. 347). Nenhum ato escreve "10,4%". A resolução vale para 2027: a tabela avisa 60 dias antes do fim. Sem linha
+  nova, a última continua valendo, para as lojas não pararem.
+- **PIS/COFINS** (LC 214/2025, art. 542): em nota de 2027 da empresa com adesão, não são calculados nem retidos. O item leva o
+  CST 08, sem valores [hipótese a validar com o contador e em homologação: não há orientação oficial do CST; a NT 2025.002
+  dispensa os grupos e a Focus NFe ainda exige o CST]. Sem adesão, o cálculo continua como está.
+- **Item sem classificação.** O item só deixa de levar PIS/COFINS quando leva o IBS/CBS no lugar. Sem CST/cClassTrib, sai como na
+  empresa sem adesão, com aviso. Rascunho montado antes da adesão busca a classificação no produto e no grupo ao ser enviado.
+- **Nota já assinada** ou enviada sem resposta confirmada não é recalculada: o que vale é a cópia que será reenviada.
+- **Virada do ano:** NF-e e NFC-e usam a data no fuso da UF da filial, a mesma do XML.
+- **EFD-Contribuições:** nota de serviço de 2027 com IBS/CBS entra com CST 08, sem base nem valor [hipótese a validar com o contador].
+- **Nota de serviço.** NBS, indicador da operação, CST e cClassTrib no cadastro do serviço (`products.nbsCode`, `serviceIndOp`,
+  `ibsCbsCst`, `cClassTrib`), copiados para a nota. Padrão nacional: vai só a classificação; o sistema nacional calcula.
+  Padrão municipal: o ERP envia base (serviço − desconto − ISS), alíquotas e valores; a aceitação depende da prefeitura.
+- **Falta de código.** Em 2026 não segura a nota. Com competência ou emissão de 2027, a nota fica pendente com o que falta.
+  Se o cadastro do serviço for preenchido depois, basta transmitir de novo: a nota busca os códigos de lá.
+- **Ainda não feito:** grupo próprio do Simples na NF-e/NFC-e (exigido a partir de 01/03/2027) e os campos do Simples do leiaute
+  1.02 da NFS-e; destinatário diferente do tomador; CST com diferimento ou crédito; alíquota reduzida no padrão municipal;
+  total da nota com IBS/CBS (vNFTot, exigido a partir de 26/04/2027).
+- **Aviso às empresas.** Pronto e desligado. Quando a plataforma liga, aparece só na tela da nota de serviço, na filial que
+  emite em produção e não está pronta, com a lista do que falta. Não bloqueia.
+- Testes: `tests/reforma-2027.test.ts`.

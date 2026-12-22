@@ -145,7 +145,8 @@
           "/administracao/teste-real",
           "/administracao/piloto",
           "/administracao/conferencia-permissoes",
-          "/administracao/liberacao-fiscal"
+          "/administracao/liberacao-fiscal",
+          "/administracao/aliquotas-reforma"
         ],
         "apis": [
           "/api/export",
@@ -177,7 +178,8 @@
           "homologacao.view",
           "homologacao.pilot",
           "platform.permission_audit",
-          "fiscal.production_release"
+          "fiscal.production_release",
+          "fiscal.reform_rates"
         ]
       },
       "deactivation": {
@@ -3655,7 +3657,8 @@
         "requiredAnyOf": [
           [
             "fiscal.nfe",
-            "fiscal.nfce"
+            "fiscal.nfce",
+            "fiscal.nfse"
           ]
         ],
         "transitive": [],
@@ -5572,6 +5575,14 @@
     {
       "key": "fiscal.production_release",
       "label": "Liberação da produção fiscal (SEFAZ direto): liberar e revogar por filial e modelo (plataforma)",
+      "classification": "permission",
+      "governedBy": [
+        "plataforma.administracao"
+      ]
+    },
+    {
+      "key": "fiscal.reform_rates",
+      "label": "Reforma tributária: corrigir as alíquotas do IBS e da CBS por data e ligar o aviso às empresas (plataforma)",
       "classification": "permission",
       "governedBy": [
         "plataforma.administracao"

@@ -262,6 +262,18 @@ export async function setLotControlAction(id: string, on: boolean) {
   });
 }
 
+/** Reforma tributária do serviço (§88): códigos que preenchem a nota de serviço (exige `feature.reformaTributaria`). */
+export async function saveServiceReformAction(fd: FormData) {
+  const id = fstr(fd, "productId");
+  return runAction({ entitlement: "cadastros.produtos", action: "saveServiceReformAction", module: "products", op: "edit", revalidate: [`/produtos/${id}`] }, async (s) => {
+    const { requireFeature } = await import("@/lib/server/features");
+    await requireFeature(s, "reformaTributaria");
+    const { saveServiceReform } = await import("@/domain/products");
+    await saveServiceReform(s.ctx, id, { nbs: fopt(fd, "nbs"), indOp: fopt(fd, "indOp"), ibsCbsCst: fopt(fd, "ibsCbsCst"), cClassTrib: fopt(fd, "cClassTrib") });
+    return { ok: true as const, message: "Classificação do serviço salva." };
+  });
+}
+
 /** Reforma tributária do produto (FIS-19): CST e cClassTrib do IBS/CBS próprios (exige `feature.reformaTributaria`). */
 export async function saveProductReformAction(fd: FormData) {
   const id = fstr(fd, "productId");

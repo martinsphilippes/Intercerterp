@@ -11,6 +11,7 @@ import { formatMoney, QTY } from "@/lib/money";
 import { balanceId, ensureBalance, postMovements } from "./stock";
 import { defaultPriceTableId, priceScopeKey, recordPriceHistory, savePrice, validatePrice } from "./pricing";
 import { PRODUCT_LIFECYCLE, type ProductLifecycle } from "./product-lifecycle";
+import { normalizeNfseReform } from "./fiscal/nfse-reform";
 import { checkReformCodes, normalizeReformGroup, type ReformGroupInput } from "./fiscal/reform";
 import { normalizeCompleteGroup, type CompleteGroupInput } from "./fiscal/tax-complete";
 
@@ -1221,6 +1222,20 @@ export async function saveProductReform(ctx: Ctx, productId: string, input: { ib
   const doc = await ctx.store.update("products", productId, data);
   const d = diff(before, data);
   await audit(ctx, { module: "products", action: "product.reform", entityType: "product", entityId: productId, summary: `Reforma tributária do produto ${before.name}: CST ${data.ibsCbsCst ?? "do grupo"}, cClassTrib ${data.cClassTrib ?? "do grupo"}`, before: d.before, after: d.after });
+  return doc;
+}
+
+/** Reforma tributária no serviço (§88): NBS, indicador da operação, CST e cClassTrib que preenchem a nota de serviço. */
+export async function saveServiceReform(ctx: Ctx, productId: string, input: { nbs?: string | null; indOp?: string | null; ibsCbsCst?: string | null; cClassTrib?: string | null }) {
+  requirePerm(ctx, "products", "edit");
+  const before = await ctx.store.getOrThrow("products", productId);
+  assert(before.companyId === ctx.companyId, "Serviço de outra empresa.");
+  assert(before.type === "service", "Esta classificação é só de serviços (nota de serviço).");
+  const c = normalizeNfseReform(input);
+  const data = { nbsCode: c.nbs, serviceIndOp: c.indOp, ibsCbsCst: c.ibsCbsCst, cClassTrib: c.cClassTrib };
+  const doc = await ctx.store.update("products", productId, data);
+  const d = diff(before, data);
+  await audit(ctx, { module: "products", action: "product.reform", entityType: "product", entityId: productId, summary: `Reforma tributária do serviço ${before.name}: NBS ${c.nbs ?? "—"}, indicador ${c.indOp ?? "—"}, CST ${c.ibsCbsCst ?? "—"}, cClassTrib ${c.cClassTrib ?? "—"}`, before: d.before, after: d.after });
   return doc;
 }
 

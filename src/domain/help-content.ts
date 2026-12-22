@@ -633,7 +633,7 @@ ${FISCAL_GLOSSARY.map((g) => `- **${g.term}:** ${g.definition}`).join("\n")}`,
     summary: "Como aderir aos grupos IBS/CBS/IS na NF-e e NFC-e: recurso, adesão, grupo tributário, vigência e cálculo.",
     area: "fiscal",
     title: "Reforma tributária: IBS, CBS e IS nos documentos",
-    tags: ["reforma tributária", "ibs", "cbs", "is", "cclasstrib", "lc 214", "nt 2025.002"],
+    tags: ["reforma tributária", "ibs", "cbs", "is", "cclasstrib", "lc 214", "nt 2025.002", "nbs", "nota de serviço", "2027"],
     contextRoutes: ["/fiscal/configuracoes", "/produtos/cadastros"],
     body: `## O que muda
 Com a adesão, cada item da NF-e/NFC-e leva o grupo **IBS/CBS** (CST, cClassTrib, base, alíquotas e valores) e, quando houver, o **IS**; a nota leva os totais. **ICMS, PIS, COFINS e o total da nota não mudam** — no período de teste de 2026 os valores de IBS/CBS não somam no total.
@@ -648,6 +648,15 @@ Com a adesão, cada item da NF-e/NFC-e leva o grupo **IBS/CBS** (CST, cClassTrib
 - Base = valor do item (produtos − desconto + frete + seguro + outras despesas) − ICMS − PIS − COFINS (+ IS).
 - IBS da UF = base × alíquota; IBS municipal = 0 em 2026; CBS = base × alíquota; com redução (CST 011, 200 e 210) a alíquota efetiva é alíquota × (1 − redução).
 - CST de isenção, imunidade e suspensão (400, 410 e 550) levam só CST e cClassTrib. CST de alíquota fixa, diferimento, monofásico, crédito e ajustes ainda não são calculados (aviso no documento).
+
+## Notas de 2027 em diante
+- A **data da nota** decide a regra (na nota de serviço, a **competência**). Nota com data de 2026 continua com a regra de 2026.
+- A alíquota vem de uma tabela oficial por data, mantida pela plataforma; a do grupo tributário deixa de valer. Para 2027: IBS 0,05% do estado + 0,05% do município (LC 214/2025, art. 344) e CBS 10,4% (Resolução do Senado 61/2026, menos 0,1 ponto da LC 214/2025, art. 347).
+- **PIS e COFINS deixam de existir**: na empresa com adesão, a nota não calcula nem retém.
+- No **Simples Nacional**, a NF-e e a NFC-e de 2027 usam um grupo próprio, que o ERP ainda não monta: a nota sai sem ele.
+
+## Nota de serviço (NFS-e)
+Na aba Fiscal do **serviço**, informe com o contador a **NBS**, o **indicador da operação**, o **CST** e o **cClassTrib**. Eles preenchem a nota. No padrão nacional, a alíquota e o valor são calculados pelo sistema do governo. Para 2027, a nota sem esses códigos fica **pendente** com a explicação, em vez de ser recusada.
 
 ## Quando sai
 Somente com o recurso ligado, a adesão marcada e a data de início alcançada; antes disso os documentos saem como sempre. Documentos montados antes da data podem ser recalculados com **Atualizar do cadastro**.

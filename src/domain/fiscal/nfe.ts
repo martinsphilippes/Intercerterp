@@ -7,7 +7,7 @@ import { requireAction, requireBranch, type Ctx } from "@/lib/core/ctx";
 import { audit } from "@/lib/core/audit";
 import { onlyDigits } from "@/lib/core/text";
 import type { SupplierReturnPlan } from "../supplier-returns";
-import { isReformActive } from "./reform";
+import { fiscalDate, isReformActive } from "./reform";
 import {
   addEvent,
   assertDocScope,
@@ -541,7 +541,7 @@ export async function refreshFromCatalog(ctx: Ctx, documentId: string) {
   const items = await buildItems(
     ctx,
     old.filter((i) => i.skuId).map((i) => ({ skuId: i.skuId!, qty: i.qty, unitPrice: i.unitPrice, discount: i.discount, description: i.description, taxGroupId: i.overrides?.taxGroupId ?? null, cfopOverride: i.overrides?.cfop, cstOverride: i.overrides?.cstCsosn, rastro: i.rastro ?? null })),
-    { branchId: doc.branchId, interstate, freight, insurance, other, kind: doc.model === "nfce" ? "sale" : kind, model: doc.model === "nfce" ? "nfce" : "nfe", recipient: doc.model === "nfe" ? recipientForTax(doc.recipient) : null, operationKey: doc.operationKey ?? null, operationType: doc.operationType === "entrada" ? "entrada" : "saida" },
+    { branchId: doc.branchId, interstate, freight, insurance, other, kind: doc.model === "nfce" ? "sale" : kind, model: doc.model === "nfce" ? "nfce" : "nfe", recipient: doc.model === "nfe" ? recipientForTax(doc.recipient) : null, operationKey: doc.operationKey ?? null, operationType: doc.operationType === "entrada" ? "entrada" : "saida", ...(doc.attempts && doc.issuedAt ? { date: await fiscalDate(ctx.store, doc.branchId, doc.issuedAt) } : {}) },
   );
   const totals = computeTotals(items, { insurance });
   const changes = items

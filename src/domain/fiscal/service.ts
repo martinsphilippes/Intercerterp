@@ -15,7 +15,9 @@ import { isValidCnpj, isValidCpf, onlyDigits } from "@/lib/core/text";
 import { fiscalProviderFrom, TPAG, type FiscalModel, type FiscalProvider, type ProviderResult } from "./providers";
 import { cscRefProblem, fiscalTokenRefProblem, logIntegration } from "../integrations";
 import type { SupplierReturnPlan } from "../supplier-returns";
-import { computeItemReform, ibsCbsKind, isReformActive, reformActiveForDoc, reformParamsFor, reformPayloadItem, reformPayloadTotals, reformXmlItem, reformXmlTotals, type ItemReform, type ReformParams } from "./reform";
+import { computeItemReform, ibsCbsKind, isReformActive, fiscalDate, reformActiveForDoc, reformParamsFor, reformPayloadItem, reformPayloadTotals, reformXmlItem, reformXmlTotals, type ItemReform, type ReformParams, withDatedRate } from "./reform";
+import { reformRateFor, RATES_START, type DatedRate } from "./reform-rates";
+import { fillNfseCodes, applyNfseReform, nfseReformActive, nfseReformCodes, nfseReformIssues, nfseReformMunicipal, nfseReformNacional, pisCofinsEnded, withoutPisCofins, type NfseReformCodes } from "./nfse-reform";
 import { isValidGtin, ST_CODES } from "../products";
 import { completePayloadItem, completePayloadTotals, completeTotals, completeXmlItem, completeXmlTotals, computeItemComplete, loadCompleteSettings, natureFor, natureGroupFor, NATURES_FEATURE, simplesCreditMessage, type ItemComplete, type OperationNature } from "./tax-complete";
 import { computeItemIpi, ipiInIcmsBase, isValidIpiCst, IPI_TAXED_CST, type ItemIpi } from "./ipi";
@@ -311,7 +313,7 @@ interface NatureResolution {
   group: Doc | null;
 }
 
-async function taxFor(store: Store, product: Doc, company: Doc, cfg: Doc | null, opts: { interstate: boolean; kind: OperationKind; taxGroupId?: string | null; nature?: NatureResolution | null }): Promise<TaxInfo> {
+async function taxFor(store: Store, product: Doc, company: Doc, cfg: Doc | null, opts: { interstate: boolean; kind: OperationKind; taxGroupId?: string | null; nature?: NatureResolution | null; date: string }): Promise<TaxInfo> {
   const nat = opts.nature ?? null;
   const natGroup = !opts.taxGroupId && nat?.group ? nat.group : null;
   const groupId = opts.taxGroupId || natGroup?.id || product.taxGroupId || cfg?.defaultTaxGroupId || null;
@@ -335,7 +337,7 @@ async function taxFor(store: Store, product: Doc, company: Doc, cfg: Doc | null,
     groupName: g?.name ?? null,
     groupIssue: groupValidity(g),
     approxTaxBps: g?.approxTaxBps ?? cfg?.approxTaxBps ?? 0,
-    reform: reformParamsFor(product, g, today()),
+    reform: reformParamsFor(product, g, opts.date),
     group: g,
     ipiCst: g?.ipiCst ?? null,
     ipiRateBps: g?.ipiRateBps ?? null,
@@ -459,6 +461,58 @@ export interface BuildRecipient {
   finalConsumer?: boolean | null;
 }
 
+/**
+ * PIS/COFINS deixam de existir para fatos a partir de 01/01/2027 (LC 214/2025, art. 542). Em nota de empresa que aderiu à
+ * reforma, o item leva só o CST 08 (sem incidência), sem base nem valor — hipótese a validar com o contador (§88): a NT
+ * 2025.002 dispensa os grupos em 2027, mas a Focus NFe ainda exige o CST.
+ */
+const ENDED_CST = "08";
+const NO_PIS_COFINS = { pisCst: ENDED_CST, pisRateBps: 0, cofinsCst: ENDED_CST, cofinsRateBps: 0 };
+
+/** O item só perde PIS/COFINS quando leva o IBS/CBS no lugar: sem a classificação, fica como na empresa sem adesão (com aviso). */
+const replacesPisCofins = (r: { cst: string } | null | undefined) => Boolean(r && ibsCbsKind(r.cst) !== "unsupported");
+
+/** Item pela regra da data do documento (2027 em diante): alíquotas da tabela e sem PIS/COFINS. */
+function itemAtRate(i: DocItem, rate: DatedRate, simples: boolean, params: ReformParams | null): DocItem {
+  // Simples em 2027: o grupo é outro (cAtivSN), que o ERP ainda não monta — sai sem o grupo, que não é exigido até a obrigação
+  if (simples) {
+    const { ibsCbs: _drop, ...rest } = i;
+    return rest as DocItem;
+  }
+  const r = i.ibsCbs;
+  const p = r ? { cst: r.cst, cClassTrib: r.cClassTrib, ibsRateBps: 0, cbsRateBps: 0, isRateBps: r.isRateBps ?? 0, redBps: r.redBps } : params;
+  if (!p || !replacesPisCofins(p)) return i;
+  return { ...i, ...NO_PIS_COFINS, pisBase: 0, pis: 0, cofinsBase: 0, cofins: 0, ibsCbs: computeItemReform({ total: i.total, icms: i.icms }, withDatedRate(p, rate)) };
+}
+
+/** Há uma cópia assinada desta nota guardada e não recusada: é ela que será reenviada, então os dados da nota não mudam. */
+async function signedCopyKept(store: Store, doc: Doc): Promise<boolean> {
+  const st = doc.model === "nfse" ? await store.get("fiscal_nfsen_state", detId("nfsenstate", doc.ref)) : await store.get("fiscal_sefaz_state", detId("sefazstate", doc.ref));
+  return Boolean(st && st.status !== "rejected");
+}
+
+/** Nota montada em 2026 e emitida em 2027 (rascunho, fila): passa para a regra da data de emissão antes do envio. */
+async function applyReformDate(ctx: Ctx, doc: Doc, company: Doc, active: boolean): Promise<Doc> {
+  const old = (doc.items ?? []) as DocItem[];
+  if (!active || doc.model === "nfse" || !old.length) return doc;
+  const date = await fiscalDate(ctx.store, doc.branchId, doc.issuedAt);
+  const rate = await reformRateFor(ctx.store, date);
+  if (!rate) return doc;
+  const simples = ["simples", "mei"].includes(company.regime);
+  const items: DocItem[] = [];
+  for (const i of old) {
+    // montada antes do início da adesão: a classificação vem agora do produto e do grupo tributário
+    const product = !simples && !i.ibsCbs && i.productId ? await ctx.store.get("products", i.productId) : null;
+    const group = product && i.taxGroupId ? await ctx.store.get("tax_groups", i.taxGroupId) : null;
+    items.push(itemAtRate(i, rate, simples, product ? reformParamsFor(product, group, date) : null));
+  }
+  const sig = (l: DocItem[]) => JSON.stringify(l.map((i) => [i.pisCst, i.pis, i.cofinsCst, i.cofins, i.ibsCbs ? [i.ibsCbs.base, i.ibsCbs.ibsUfRateBps, i.ibsCbs.ibsMunRateBps, i.ibsCbs.cbsRateBps] : null]));
+  if (sig(items) === sig(old)) return doc;
+  const updated = await ctx.store.update("fiscal_documents", doc.id, { items, ...(doc.totals ? { totals: { ...doc.totals, pis: items.reduce((a, i) => a + i.pis, 0), cofins: items.reduce((a, i) => a + i.cofins, 0) } } : {}) });
+  await addEvent(ctx, doc.id, "reform_date", doc.status, "Tributos ajustados para a data de emissão da nota (regra de 2027: IBS/CBS por data, sem PIS/COFINS).");
+  return updated;
+}
+
 /** Constrói itens fiscais a partir de linhas (venda, pedido ou formulário). Frete/seguro/outras despesas rateados (maior resto). */
 export async function buildItems(
   ctx: Ctx,
@@ -476,6 +530,8 @@ export async function buildItems(
     operationKey?: string | null;
     /** tipo da nota (tpNF): o IPI (02.07) só sai em nota de saída; ausente = saída, salvo natureza de entrada */
     operationType?: "saida" | "entrada";
+    /** data do documento (regras da reforma por data); ausente = hoje */
+    date?: string;
   },
 ): Promise<DocItem[]> {
   lines = await (await import("../composition-plus")).expandComboLines(ctx, lines, opts.branchId); const company = await ctx.store.getOrThrow("companies", ctx.companyId);
@@ -497,7 +553,10 @@ export async function buildItems(
   const rcp = opts.recipient ?? null;
   const nonContributor = Boolean(rcp && String(rcp.ieIndicator ?? (rcp.ie && rcp.ie !== "ISENTO" ? "1" : rcp.ie === "ISENTO" ? "2" : "9")) === "9");
   // reforma tributária: grupos IBS/CBS/IS calculados só com a adesão vigente (recurso + configuração + data)
-  const reformOn = await isReformActive(ctx.store, ctx.companyId, opts.branchId, cfg);
+  const date = opts.date ?? (await fiscalDate(ctx.store, opts.branchId));
+  const reformOn = await isReformActive(ctx.store, ctx.companyId, opts.branchId, cfg, date);
+  // documento de 2027 em diante com adesão: alíquotas por data e sem PIS/COFINS (§88); até 31/12/2026, null = nada muda
+  const rate = reformOn ? await reformRateFor(ctx.store, date) : null;
   const grossList = lines.map((l) => roundDiv(l.unitPrice * l.qty, QTY));
   const weights = grossList.map((g, i) => Math.max(0, g - lines[i].discount));
   const freightAlloc = allocate(opts.freight ?? 0, weights);
@@ -508,7 +567,8 @@ export async function buildItems(
     const sku = await ctx.store.getOrThrow("skus", l.skuId);
     assert(sku.companyId === ctx.companyId, `Produto do item ${idx + 1} pertence a outra empresa.`);
     const product = await ctx.store.getOrThrow("products", sku.productId);
-    const tax = await taxFor(ctx.store, product, company, cfg, { interstate: Boolean(opts.interstate), kind, taxGroupId: l.taxGroupId, nature: natureRes });
+    const taxBase = await taxFor(ctx.store, product, company, cfg, { interstate: Boolean(opts.interstate), kind, taxGroupId: l.taxGroupId, nature: natureRes, date });
+    const tax = rate && !simplesCo && replacesPisCofins(taxBase.reform) ? { ...taxBase, ...NO_PIS_COFINS } : taxBase;
     const gross = grossList[idx];
     assert(l.discount >= 0 && l.discount <= gross, `Desconto do item ${idx + 1} inválido.`);
     const net = gross - l.discount + freightAlloc[idx] + insAlloc[idx] + otherAlloc[idx];
@@ -586,11 +646,11 @@ export async function buildItems(
       icmsBase,
       icms,
       pisCst: tax.pisCst,
-      pisBase,
+      pisBase: tax.pisCst === ENDED_CST && rate ? 0 : pisBase,
       pisRateBps: tax.pisRateBps,
       pis,
       cofinsCst: tax.cofinsCst,
-      cofinsBase,
+      cofinsBase: tax.cofinsCst === ENDED_CST && rate ? 0 : cofinsBase,
       cofinsRateBps: tax.cofinsRateBps,
       cofins,
       taxGroupId: tax.groupId,
@@ -601,7 +661,7 @@ export async function buildItems(
       ...(l.xPed ? { xPed: String(l.xPed).slice(0, 15), nItemPed: l.nItemPed ?? null } : {}),
       ...(l.rastro?.length ? { rastro: l.rastro.slice(0, 500) } : {}), ...(l.kitOf ? { kitOf: l.kitOf } : {}),
       // IBS/CBS/IS (função separada, depois de ICMS/PIS/COFINS — que não mudam): só com a adesão vigente
-      ...(reformOn && tax.reform ? { ibsCbs: computeItemReform({ total: net, icms, pis, cofins }, tax.reform) } : {}),
+      ...(reformOn && tax.reform && !(rate && simplesCo) ? { ibsCbs: computeItemReform({ total: net, icms, pis, cofins }, withDatedRate(tax.reform, rate)) } : {}),
       ...(tc ? { tc } : {}),
       ...(ipi ? { ipi } : {}),
     });
@@ -722,7 +782,8 @@ export function validateWarnings(doc: Doc, company: Doc, branch: Doc | null, c: 
     for (const w of it.tc?.warnings ?? []) out.push(`${tag}: ${w}`);
     if (c.reformOn) {
       const r = it.ibsCbs;
-      if (!r) out.push(`${tag}: empresa aderiu à reforma tributária, mas o item não tem CST/cClassTrib do IBS/CBS (cadastre no grupo tributário e use “Atualizar do cadastro”).`);
+      if (!r && simples && today() >= RATES_START) out.push(`${tag}: empresa do Simples Nacional — em 2027 a NF-e/NFC-e do Simples usa um grupo próprio de IBS/CBS, que o ERP ainda não monta. A nota sai sem o grupo; converse com a contabilidade.`);
+      else if (!r) out.push(`${tag}: empresa aderiu à reforma tributária, mas o item não tem CST/cClassTrib do IBS/CBS (cadastre no grupo tributário e use “Atualizar do cadastro”).`);
       else {
         if (!r.cClassTrib) out.push(`${tag}: cClassTrib do IBS/CBS ausente (CST ${r.cst}) — informe no grupo tributário ou no produto.`);
         else if (!r.cClassTrib.startsWith(r.cst)) out.push(`${tag}: cClassTrib ${r.cClassTrib} não pertence ao CST ${r.cst} do IBS/CBS.`);
@@ -797,12 +858,12 @@ export function toProviderPayload(doc: Doc, company: Doc, branch: Doc | null, cf
         valor_inss: money(s.inss ?? 0),
         valor_ir: money(s.ir ?? 0),
         valor_csll: money(s.csll ?? 0),
-        valor_pis: money(s.pis ?? 0),
-        valor_cofins: money(s.cofins ?? 0),
+        ...(opts.reform && String(s.competence ?? "") >= RATES_START ? {} : { valor_pis: money(s.pis ?? 0), valor_cofins: money(s.cofins ?? 0) }),
         item_lista_servico: s.serviceListItem,
         prestador: { cnpj: emitCnpj },
         servico: { item_lista_servico: s.serviceListItem, valor_servicos: money(s.amount) },
         tomador: rdoc.length === 14 ? { cnpj: rdoc } : rdoc ? { cpf: rdoc } : {},
+        ...(opts.reform && s.ibsCbs ? nfseReformNacional(s, rdoc) : {}),
       };
     }
     return {
@@ -838,6 +899,7 @@ export function toProviderPayload(doc: Doc, company: Doc, branch: Doc | null, cf
         valor_ir: s.withhold?.ir ? money(s.ir ?? 0) : undefined,
         valor_csll: s.withhold?.csll ? money(s.csll ?? 0) : undefined,
         valor_liquido: money(s.net ?? s.amount),
+        ...(opts.reform && s.ibsCbs ? nfseReformMunicipal(s) : {}),
       },
     };
   }
@@ -1501,7 +1563,7 @@ export function simulatedXml(doc: Doc, opts: { reform?: boolean } = {}) {
   <autorizacao>${esc(doc.authorizedAt ?? nowIso())}</autorizacao>
   <destinatario nome="${esc(doc.recipientName)}" doc="${esc(doc.recipientDoc)}"/>
   <natureza>${esc(doc.nature)}</natureza>
-${s ? `  <servico item="${esc(s.serviceListItem)}" rps="${esc(doc.rpsNumber)}" valor="${((s.amount ?? 0) / 100).toFixed(2)}" iss="${((s.iss ?? 0) / 100).toFixed(2)}" liquido="${((s.net ?? 0) / 100).toFixed(2)}">${esc(s.description)}</servico>\n` : ""}  <itens>
+${s ? `  <servico item="${esc(s.serviceListItem)}" rps="${esc(doc.rpsNumber)}" valor="${((s.amount ?? 0) / 100).toFixed(2)}" iss="${((s.iss ?? 0) / 100).toFixed(2)}" liquido="${((s.net ?? 0) / 100).toFixed(2)}">${esc(s.description)}</servico>\n${s.ibsCbs ? `  <reformaServico nbs="${esc(s.nbs)}" cIndOp="${esc(s.indOp)}">${reformXmlItem(s.ibsCbs)}</reformaServico>\n` : ""}` : ""}  <itens>
 ${items}
   </itens>
 ${opts.reform ? reformXmlTotals(doc.items ?? []) : ""}${completeXmlTotals(doc.items ?? [])}${credMsg ? `  <infCpl>${esc(credMsg)}</infCpl>\n` : ""}  <total>${((doc.total ?? 0) / 100).toFixed(2)}</total>
@@ -1654,7 +1716,10 @@ export async function transmitDocument(ctx: Ctx, documentId: string, opts: { onB
     return doc;
   }
   if (!cfg || !provider) return hold(credentialMessage(cfg));
-  const issues = validateDocument(doc, company, branch);
+  // cópia assinada guardada (ou envio sem resposta confirmada): a nota segue exatamente como está
+  const frozen = !absent || (await signedCopyKept(ctx.store, doc));
+  if (!frozen) doc = await fillNfseCodes(ctx, doc, cfg);
+  const issues = [...validateDocument(doc, company, branch), ...(frozen ? [] : await nfseReformIssues(ctx.store, doc, cfg))];
   if (issues.length) return hold(issues.join(" "));
   // uma operação → um documento fiscal ativo (ex.: NFC-e liberada da contingência depois de NF-e autorizada para a mesma venda)
   const dup = await activeSibling(ctx, doc);
@@ -1715,7 +1780,9 @@ export async function transmitDocument(ctx: Ctx, documentId: string, opts: { onB
   try {
     doc = await ensureNumber(ctx, doc, cfg);
     doc = await refreshNfceIssueTime(ctx, doc, absent);
-    payload = toProviderPayload(doc, company, branch, cfg, { reform: await reformActiveForDoc(ctx.store, doc, cfg) });
+    const reform = doc.model === "nfse" ? await nfseReformActive(ctx.store, doc, cfg) : await reformActiveForDoc(ctx.store, doc, cfg);
+    if (!frozen) doc = doc.model === "nfse" ? await applyNfseReform(ctx, doc, reform) : await applyReformDate(ctx, doc, company, reform);
+    payload = toProviderPayload(doc, company, branch, cfg, { reform });
     // retenção interna da contingência termina no primeiro envio: "contingência" passa a refletir só o retorno do provedor
     await ctx.store.update("fiscal_documents", doc.id, { status: "processing", attempts: attempt, lastAttemptAt: nowIso(), ...((doc.attempts ?? 0) === 0 && doc.contingency ? { contingency: false } : {}) });
   } catch (e: any) {
@@ -2155,12 +2222,15 @@ export interface NfseInput {
   serviceCityCode?: string;
   issExigibility?: string;
   calc: NfseCalcInput;
+  /** reforma tributária (§88) — só quando o bloco foi enviado; ausente = códigos mantidos */
+  reform?: NfseReformCodes | null;
   createReceivable?: { dueDate: string; categoryId?: string | null } | null;
   asDraft?: boolean;
   idemKey: string;
 }
 
-function nfseService(input: NfseInput, standard: string) {
+function nfseService(raw: NfseInput, standard: string, ended: boolean, before: Record<string, any> | null = null) {
+  const input = ended ? { ...raw, calc: withoutPisCofins(raw.calc) } : raw;
   const disc = input.calc.unconditionalDiscount ?? 0;
   assert(input.calc.amount > 0, "Informe o valor dos serviços.");
   assert(disc >= 0 && disc <= input.calc.amount, "Desconto incondicionado não pode exceder o valor dos serviços.");
@@ -2185,6 +2255,7 @@ function nfseService(input: NfseInput, standard: string) {
     withhold: input.calc.withhold ?? {},
     standard,
     productId: input.serviceProductId ?? null,
+    ...nfseReformCodes(input.reform, before),
     ...c,
   };
 }
@@ -2197,7 +2268,7 @@ export async function createNfse(ctx: Ctx, input: NfseInput) {
   assert(/^\d{4}-\d{2}-\d{2}$/.test(input.competence ?? ""), "Informe a competência.");
   if (input.createReceivable) assert(input.customerId, "Para gerar conta a receber, selecione o tomador entre os clientes cadastrados.");
   const cfg = await getFiscalConfig(ctx.store, ctx.companyId, input.branchId);
-  const service = nfseService(input, cfg?.nfseStandard ?? "municipal");
+  const service = nfseService(input, cfg?.nfseStandard ?? "municipal", await pisCofinsEnded(ctx.store, ctx.companyId, input.branchId, cfg, input.competence));
   const doc = await createDocument(ctx, {
     model: "nfse",
     ref: `nfse-${input.idemKey}`,
@@ -2226,7 +2297,7 @@ export async function updateNfse(ctx: Ctx, documentId: string, input: NfseInput)
   assert(["draft", "pending", "rejected"].includes(doc.status), `NFS-e ${DOC_STATUS_LABEL[doc.status]} não pode ser editada.`);
   if (input.createReceivable) assert(input.customerId, "Para gerar conta a receber, selecione o tomador entre os clientes cadastrados.");
   const cfg = await getFiscalConfig(ctx.store, ctx.companyId, doc.branchId);
-  const service = nfseService(input, cfg?.nfseStandard ?? "municipal");
+  const service = nfseService(input, cfg?.nfseStandard ?? "municipal", await pisCofinsEnded(ctx.store, ctx.companyId, doc.branchId, cfg, input.competence), doc.service);
   const updated = await ctx.store.update("fiscal_documents", doc.id, {
     recipient: input.recipient,
     recipientName: input.recipient?.name ?? null,
