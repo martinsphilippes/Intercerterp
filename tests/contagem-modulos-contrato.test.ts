@@ -59,6 +59,28 @@ describe("contagem de módulos e contrato", () => {
     }
   });
 
+  it("o que o sistema cria sozinho não conta como uso; sem tempo, sai o parcial com o total de empresas", async () => {
+    const store = freshStore();
+    const refs = await seedBase(store);
+    await store.update("companies", refs.company.id, { isDemo: false });
+    const base = { companyId: refs.company.id };
+    const card = await store.create("titles", { ...base, kind: "receivable", originType: "sale_card" });
+    const settle = (seq: number, methodKind: string | null) => store.create("settlements", { ...base, installmentId: "i", titleId: card.id, kind: "settlement", seq, methodKind, idemKey: `s${seq}` });
+    await settle(1, "card_settlement");
+    await store.create("purchase_requests", { ...base, number: 1, status: "approved" });
+    await store.create("receipts", { ...base, number: 1, status: "confirmed", entryKind: "no_stock" });
+    await store.create("bank_imports", { ...base, accountId: "x", kind: "acquirer" });
+    let r = await moduleContractCensus(store);
+    for (const k of ["financeiro.contas_receber", "financeiro.contas_pagar", "compras.aprovacoes", "compras.recebimento", "financeiro.conciliacao"]) expect(r.modulos[k].usadoSemControle, k).toBe(0);
+    await settle(2, null);
+    r = await moduleContractCensus(store);
+    expect(r.modulos["financeiro.contas_receber"].usadoSemControle).toBe(1);
+    expect(r.modulos["financeiro.contas_pagar"].usadoSemControle).toBe(0);
+    expect(r).toMatchObject({ completo: 1, empresasProcessadas: 1 });
+    r = await moduleContractCensus(store, new Date(), -1);
+    expect(r).toMatchObject({ completo: 0, empresasProcessadas: 0, empresas: { reais: 1 } });
+  });
+
   it("uso com mais de 90 dias não conta", async () => {
     const store = freshStore();
     const refs = await seedBase(store);

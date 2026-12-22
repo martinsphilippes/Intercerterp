@@ -1,6 +1,7 @@
 import { listAll } from "@/lib/db";
 import type { Doc, Filter, Store } from "@/lib/db/types";
 import { unscoped } from "@/lib/db/scoped-store";
+import { ReadOnlyStore } from "@/lib/db/read-only";
 import { featureDefaultFor } from "@/lib/core/settings";
 import { CONTRACTABLE, MODULE_MAP } from "@/lib/modules/catalog";
 import { companyModulesId, decide } from "@/lib/modules/access";
@@ -17,9 +18,18 @@ import { resolveCode, unitByCode } from "../licensing/effective";
 export const CENSUS_DATE = "2026-12-23";
 export const USAGE_DAYS = 90;
 
-type Evidence = { collection: string; filters?: Filter[]; date?: string };
+/** `titleKind`: baixa financeira — o tipo (a receber ou a pagar) está no título, não na baixa */
+type Evidence = { collection: string; filters?: Filter[]; date?: string; titleKind?: "receivable" | "payable" };
 const audits = (...actions: string[]): Evidence => ({ collection: "audit_logs", date: "occurredAt", filters: [["eq", "action", actions]] });
 const auditPrefix = (prefix: string): Evidence => ({ collection: "audit_logs", date: "occurredAt", filters: [["startsWith", "action", prefix]] });
+/** rede: a auditoria também copia a linha para a empresa AFETADA (entityType "company"), que não foi quem usou */
+const byActor = (e: Evidence): Evidence => ({ ...e, filters: [...(e.filters ?? []), ["ne", "entityType", "company"]] });
+/** baixa feita por alguém (fora as automáticas: cartão, loja virtual e devoluções) */
+const settled = (titleKind: "receivable" | "payable"): Evidence => ({
+  collection: "settlements", titleKind,
+  filters: [["eq", "kind", "settlement"], ...["card_settlement", "gateway_settlement", "return", "supplier_return"].map((k) => ["ne", "methodKind", k] as Filter)],
+});
+const MANUAL_TITLES = ["manual", "recurring", "renegotiation", "loan"];
 const rows = (collection: string, ...filters: Filter[]): Evidence => ({ collection, filters });
 /** documento fiscal de verdade: ambiente de produção e autorizado (teste e simulação não contam como uso) */
 const fiscal = (collection: string, ...filters: Filter[]): Evidence => rows(collection, ["eq", "environment", "producao"], ["notNull", "authorizedAt"], ...filters);
@@ -31,14 +41,14 @@ export const EVIDENCE: Record<string, Evidence[]> = {
   "produtos.etiquetas": [audits("labels.print")],
   "produtos.balanca": [audits("scale.load_generate", "product.scale_update")],
   "produtos.promocoes": [rows("promotions"), rows("sale_items", ["notNull", "promoId"])],
-  "produtos.kits": [audits("product.composition", "product.component_remove", "product.tech_sheet"), rows("sale_items", ["notNull", "components"])],
+  "produtos.kits": [audits("product.composition", "product.component_add", "product.component_update", "product.component_remove", "product.tech_sheet"), rows("sale_items", ["notNull", "components"]), rows("stock_movements", ["eq", "originType", "assembly"])],
   "cadastros.clientes": [rows("customers"), auditPrefix("customer.")],
   "clientes.fidelidade": [audits("loyalty.earn", "loyalty.reverse"), rows("sale_payments", ["eq", "methodKind", "loyalty"])],
   "cadastros.fornecedores": [rows("suppliers"), auditPrefix("supplier.")],
   "caixa.operacao": [rows("cash_sessions")],
   "vendas.pdv": [rows("sales")],
   "vendas.devolucoes": [rows("returns")],
-  "pdv.recebimento_crediario": [rows("sale_payments", ["eq", "methodKind", "crediario"])],
+  "pdv.recebimento_crediario": [rows("sale_payments", ["eq", "methodKind", "crediario"]), audits("receivable.receive", "receivable.receive_partial")],
   "pdv.reserva_prevenda": [rows("stock_reservations", ["eq", "originType", "cart"])],
   "vendas.documentos": [rows("sales_documents")],
   "vendas.comissoes": [rows("titles", ["eq", "originType", "commission"]), audits("commission.close")],
@@ -46,27 +56,30 @@ export const EVIDENCE: Record<string, Evidence[]> = {
   "ecommerce.loja": [rows("online_orders")],
   "ecommerce.promocoes": [rows("store_coupons")],
   "ecommerce.banco": [rows("store_payouts"), audits("ecommerce.reconcile")],
-  "ecommerce.canais": [audits("ecommerce.channel_prepare", "channel.prepare")],
-  "estoque.gestao": [rows("stock_movements")],
+  "ecommerce.canais": [audits("ecommerce.channel_prepare")],
+  // a venda e o recebimento movimentam o estoque sozinhos: só conta o que alguém fez nas telas de estoque
+  "estoque.gestao": [rows("stock_movements", ["eq", "originType", "manual"]), audits("stock.params", "location.set", "warehouse.create", "warehouse.update", "transfer.warehouse")],
   "estoque.transferencias": [rows("transfers")],
   "estoque.inventario": [rows("inventories")],
   "estoque.lotes": [rows("stock_movements", ["notNull", "lot"]), audits("product.lot_control_on")],
   "compras.reposicao": [audits("replenishment.drafts")],
   "compras.pedidos": [rows("purchase_orders")],
   "compras.cotacoes": [rows("quotations")],
-  "compras.aprovacoes": [rows("purchase_requests"), rows("approval_decisions")],
-  "compras.recebimento": [rows("receipts")],
+  "compras.aprovacoes": [rows("approval_decisions", ["ne", "decision", "auto"]), audits("approval_policy.save")],
+  "compras.recebimento": [rows("receipts", ["ne", "entryKind", "no_stock"])],
   "compras.nota_a_confirmar": [audits("receipt.pending_invoice_create")],
   "compras.cte": [rows("inbound_ctes")],
   "compras.precificacao": [audits("receipt.pricing")],
-  "financeiro.contas_receber": [rows("titles", ["eq", "kind", "receivable"])],
+  "financeiro.contas_receber": [rows("titles", ["eq", "kind", "receivable"], ["eq", "originType", MANUAL_TITLES]), settled("receivable")],
   "financeiro.inadimplencia": [audits("sale.overdue_warning", "sale.overdue_release")],
-  "financeiro.cobranca_whatsapp": [audits("title.collection_notice")],
+  "financeiro.cobranca_whatsapp": [{ ...audits("title.collection_notice"), filters: [["eq", "action", "title.collection_notice"], ["notNull", "after"]] }],
   "financeiro.carne": [audits("title.carne_print")],
-  "financeiro.contas_pagar": [rows("titles", ["eq", "kind", "payable"])],
+  "financeiro.contas_pagar": [rows("titles", ["eq", "kind", "payable"], ["eq", "originType", MANUAL_TITLES]), settled("payable"), audits("payable.approve")],
   "financeiro.baixa_lote": [audits("settlement.batch")],
-  "financeiro.conciliacao": [rows("bank_imports"), rows("reconciliations")],
+  "financeiro.conciliacao": [rows("bank_imports", ["ne", "kind", "acquirer"]), rows("reconciliations")],
   "financeiro.taxas_adquirente": [audits("card.acquirer_import"), rows("sale_payments", ["notNull", "feeRule"])],
+  "financeiro.fluxo_caixa": [audits("entry.create", "recurring.create", "loan.create"), rows("fin_transfers")],
+  "financeiro.fechamento_periodo": [audits("period.close", "period.reopen")],
   "financeiro.exportacao_dominio": [audits("dominio.export")],
   "fiscal.nfce": [fiscal("fiscal_documents", ["eq", "model", "nfce"])],
   "fiscal.nfe": [fiscal("fiscal_documents", ["eq", "model", "nfe"])],
@@ -77,16 +90,16 @@ export const EVIDENCE: Record<string, Evidence[]> = {
   "fiscal.tributacao_avancada": [audits("tax_complete.settings", "nature.save", "simples_credit.save")],
   "fiscal.reforma_tributaria": [audits("product.reform")],
   "gestao.metas": [rows("goals")],
-  "implantacao.importacao": [rows("product_imports"), audits("data.import")],
-  "integracao.contabilidade": [audits("accounting.link_accept", "export.send", "client.link_accept")],
+  "implantacao.importacao": [audits("data.import")],
+  "integracao.contabilidade": [audits("accounting.link_accept", "export.send")],
   "contabil.carteira": [rows("accounting_clients")],
   "contabil.entregas": [rows("accounting_deliveries")],
   "contabil.certificados": [rows("certificate_requests", ["ne", "channel", "network"])],
-  "rede.parceiro": [auditPrefix("network.")],
+  "rede.parceiro": [byActor(auditPrefix("network."))],
   "rede.vendas": [audits("network.sale")],
-  "rede.vouchers_cupons": [audits("network.voucher_purchase", "network.coupon_create", "network.voucher_package")],
+  "rede.vouchers_cupons": [byActor(audits("network.voucher_purchase", "network.coupon_create", "network.voucher_package"))],
   "rede.renovacoes": [audits("network.renewal_contact")],
-  "rede.financeiro": [rows("cert_wallet_moves"), audits("network.billing_agreement")],
+  "rede.financeiro": [byActor(audits("network.wallet_recharge", "network.wallet_recharge_confirm", "network.wallet_adjust", "network.billing_agreement"))],
   "vendas.consulta_precos": [{ collection: "price_check_devices", date: "lastSeenAt" }],
   "fiscal.mdfe_carga_propria": [fiscal("mdfe_documents")],
   "fiscal.cte_emissao": [fiscal("cte_documents")],
@@ -95,10 +108,16 @@ export const EVIDENCE: Record<string, Evidence[]> = {
 };
 
 /** Módulos que abrem sem depender de chave: os recursos deles em Parâmetros são só partes opcionais. */
-const OPEN_WITHOUT_SWITCH = new Set(["cadastros.clientes", "cadastros.fornecedores", "vendas.pdv", "estoque.inventario", "compras.recebimento", "financeiro.contas_receber", "fiscal.nfce", "fiscal.nfe"]);
+const OPEN_WITHOUT_SWITCH = new Set(["cadastros.clientes", "cadastros.fornecedores", "vendas.pdv", "estoque.inventario", "compras.recebimento", "financeiro.contas_receber", "financeiro.relatorios", "fiscal.nfce", "fiscal.nfe"]);
+/** Telas de transporte obedecem à permissão "fiscal", que o contrato restringe por área. */
+const areaOf = (key: string) => (["fiscal.mdfe_carga_propria", "fiscal.cte_emissao", "fiscal.ciot"].includes(key) ? "fiscal" : contractModuleOfV1Key(key));
+/** Prazo interno: a rotina tem 60 s; passou disso, escreve o parcial. */
+const BUDGET_MS = 40000;
 
 export type ModuleNumbers = { ligadoSemControle: number; usadoSemControle: number; usadoForaDoContrato: number; ligadoComControle: number; usadoComControle: number };
 export interface ModuleContractCensus {
+  completo: number;
+  empresasProcessadas: number;
   empresas: { total: number; demonstracao: number; reais: number; comControle: number; emObservacao: number; semControle: number; plataforma: number };
   semControle: { comContratoRegistrado: number; semContratoRegistrado: number; comAcesso90d: number; varejo: number; escritorio: number; certificacao: number; inativas: number };
   semMedicaoDeUso: number;
@@ -125,6 +144,7 @@ async function contractedKeys(company: Doc, license: Doc | undefined): Promise<S
     const out = new Set<string>();
     for (const it of (license.snapshot.items ?? []) as Array<{ code: string; state: string }>)
       if (it.state !== "inactive") for (const u of resolveCode(it.code).units) out.add(unitByCode(u)?.v1Key ?? "");
+    for (const k of (license.preservedAccess as string[] | undefined) ?? []) out.add(k);
     return out;
   }
   const contract = contractOf(company);
@@ -133,14 +153,23 @@ async function contractedKeys(company: Doc, license: Doc | undefined): Promise<S
 
 async function used(base: Store, companyId: string, key: string, since: string): Promise<boolean> {
   for (const e of EVIDENCE[key] ?? []) {
-    const r = await base.list(e.collection, { filters: [["eq", "companyId", companyId], ["gte", e.date ?? "createdAt", since], ...(e.filters ?? [])], limit: 1, total: false });
-    if (r.items.length) return true;
+    const r = await base.list(e.collection, { filters: [["eq", "companyId", companyId], ["gte", e.date ?? "createdAt", since], ...(e.filters ?? [])], limit: e.titleKind ? 200 : 1, total: false, orderBy: [{ field: e.date ?? "createdAt", dir: "desc" }] });
+    if (!e.titleKind) {
+      if (r.items.length) return true;
+      continue;
+    }
+    const ids = [...new Set(r.items.map((i) => String(i.titleId)))];
+    if (!ids.length) continue;
+    const titles = await base.list("titles", { filters: [["eq", "id", ids], ["eq", "kind", e.titleKind]], limit: 1, total: false });
+    if (titles.items.length) return true;
   }
   return false;
 }
 
-export async function moduleContractCensus(store: Store, now = new Date()): Promise<ModuleContractCensus> {
-  const base = unscoped(store);
+export async function moduleContractCensus(store: Store, now = new Date(), budgetMs = BUDGET_MS): Promise<ModuleContractCensus> {
+  const started = Date.now();
+  // trava extra: qualquer gravação por engano vira erro
+  const base = new ReadOnlyStore(unscoped(store));
   const since = new Date(now.getTime() - USAGE_DAYS * 86400000).toISOString();
   const companies = await listAll(base, "companies");
   const real = companies.filter((c) => !c.isDemo);
@@ -149,6 +178,8 @@ export async function moduleContractCensus(store: Store, now = new Date()): Prom
   const accessed = new Set<string>();
   for (const u of await listAll(base, "users")) if (!u.isDemo && u.lastAccessAt && String(u.lastAccessAt) >= since) for (const c of u.companyIds ?? []) accessed.add(c);
   const out: ModuleContractCensus = {
+    completo: 1,
+    empresasProcessadas: 0,
     empresas: { total: companies.length, demonstracao: companies.length - real.length, reais: real.length, comControle: 0, emObservacao: 0, semControle: 0, plataforma: real.filter((c) => c.isPlatform).length },
     semControle: { comContratoRegistrado: 0, semContratoRegistrado: 0, comAcesso90d: 0, varejo: 0, escritorio: 0, certificacao: 0, inativas: 0 },
     semMedicaoDeUso: CONTRACTABLE.filter((m) => m.availability !== "planned" && !EVIDENCE[m.key]).length,
@@ -156,6 +187,7 @@ export async function moduleContractCensus(store: Store, now = new Date()): Prom
   };
   const modules = CONTRACTABLE.filter((m) => m.availability !== "planned");
   for (const m of modules) out.modulos[m.key] = { ligadoSemControle: 0, usadoSemControle: 0, usadoForaDoContrato: 0, ligadoComControle: 0, usadoComControle: 0 };
+  const info = new Map<string, { doc: CompanyModulesDoc | null; enforced: boolean; kind: "retail" | "accounting" | "certification"; contract: ReturnType<typeof contractOf>; keys: Set<string> | null }>();
   for (const c of real) {
     const doc = states.get(companyModulesId(c.id)) ?? null;
     const mode = doc?.mode ?? "legacy";
@@ -163,6 +195,7 @@ export async function moduleContractCensus(store: Store, now = new Date()): Prom
     const kind = (c.kind ?? "retail") as "retail" | "accounting" | "certification";
     const contract = contractOf(c);
     const keys = await contractedKeys(c, licenses.get(c.id));
+    info.set(c.id, { doc, enforced, kind, contract, keys });
     if (enforced) out.empresas.comControle += 1;
     else {
       if (mode === "shadow") out.empresas.emObservacao += 1;
@@ -172,12 +205,21 @@ export async function moduleContractCensus(store: Store, now = new Date()): Prom
       out.semControle[kind === "retail" ? "varejo" : kind === "accounting" ? "escritorio" : "certificacao"] += 1;
       if (c.status !== "active") out.semControle.inativas += 1;
     }
+  }
+  // totais primeiro: se faltar tempo nos módulos, o número de empresas já está pronto
+  for (const c of real) {
+    if (Date.now() - started > budgetMs) {
+      out.completo = 0;
+      break;
+    }
+    out.empresasProcessadas += 1;
+    const { doc, enforced, kind, contract, keys } = info.get(c.id)!;
     const settings = await listAll(base, "settings", { filters: [["eq", "companyId", c.id]] });
     const results = await inGroups(modules, 6, async (m) => ({ m, was: await used(base, c.id, m.key, since) }));
     for (const { m, was } of results) {
       const n = out.modulos[m.key];
       // sem controle, o contrato registrado ainda restringe por área (perfil do usuário): área fora dele não conta como ligada
-      const area = contractModuleOfV1Key(m.key);
+      const area = areaOf(m.key);
       const open = enforced ? decide(doc, m.key, kind).level === "full" : !(contract && area && !contract.modules.includes(area));
       const on = m.kinds.includes(kind) && open && switchedOn(c, settings, m);
       if (enforced) {
@@ -186,7 +228,8 @@ export async function moduleContractCensus(store: Store, now = new Date()): Prom
       } else {
         if (on) n.ligadoSemControle += 1;
         if (was) n.usadoSemControle += 1;
-        if (was && keys && !keys.has(m.key)) n.usadoForaDoContrato += 1;
+        // módulo sem área no contrato amplo não pode ser dado como irregular
+        if (was && keys && !keys.has(m.key) && area) n.usadoForaDoContrato += 1;
       }
     }
   }
