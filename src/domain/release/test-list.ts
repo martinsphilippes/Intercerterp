@@ -140,6 +140,10 @@ export const TEST_BLOCKS: TestBlock[] = [
         releases: ["04.01"],
         todo: ["Fiscal › NF-e › “Inutilizar numeração”. Escolha números não usados."],
         expect: ["Aparece “Inutilização homologada”."],
+        notes: [
+          "Na Bahia, em São Paulo e no Acre este teste não é exigido: o pedido acabou em novembro de 2026, na NF-e e na NFC-e (Nota Técnica 2023.002 v1.02, item 2.5). Lá o 04.01 é liberado sem o A4.",
+          "Nos outros estados, inclusive no Ceará, o teste continua valendo.",
+        ],
       },
       {
         code: "A5",

@@ -1016,7 +1016,7 @@ export async function cancelSale(ctx: Ctx, saleId: string, reason: string, opts:
     ].filter(Boolean);
     await audit(ctx, {
       module: "sales", action: "sale.cancel", entityType: "sale", entityId: saleId,
-      summary: `Venda nº ${sale.number} cancelada${notes.length ? " — " + notes.join("; ") : ""}`,
+      summary: `Venda nº ${sale.number} cancelada${opts.goodsLeft === false ? " (declarado: a mercadoria não saiu da loja)" : ""}${notes.length ? " — " + notes.join("; ") : ""}`,
       reason, related: [...titles.map((t) => `title:${t.id}`), session ? `cash_session:${session.id}` : ""].filter(Boolean),
     });
   }

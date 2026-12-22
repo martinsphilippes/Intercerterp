@@ -2084,5 +2084,8 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
 - A venda mostra e imprime a nota emitida em contingência com QR Code, inclusive na impressão automática.
 - **Cancelar NFC-e** (na nota ou pela venda) pergunta se a mercadoria já saiu. Se saiu, o sistema recusa em qualquer prazo
   e orienta a devolução. Se não saiu, fica gravado quem declarou.
-- **Inutilização** na BA, em SP e no AC: aviso na tela. O pedido não é bloqueado.
+- **Inutilização** na BA, em SP e no AC: aviso na tela, sem bloquear o pedido, e teste A4 não exigido nesses estados (NF-e e
+  NFC-e). Fonte oficial: NT 2023.002 v1.02, item 2.5. No Ceará continua valendo (Decreto 35.061/2022, art. 86).
+- Devolução registrada antes de a SEFAZ autorizar a NFC-e: o rascunho da nota de entrada nasce quando ela é autorizada.
+- Nota com QR Code recusada depois, com a mercadoria na rua: não pode ser descartada; corrige e reenvia com a mesma chave.
 - Testes: `tests/nfce-hora-saida.test.ts` e `tests/nfce-contingencia-qr.test.ts`.

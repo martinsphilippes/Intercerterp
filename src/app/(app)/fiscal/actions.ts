@@ -24,7 +24,7 @@ import {
 } from "@/domain/fiscal/service";
 import { buildNfe, normalizeNfeInput, refreshFromCatalog, saveNfe, type NfeInput } from "@/domain/fiscal/nfe";
 import { saveIssuer, setNextNumber, uploadCertificate, saveTaxGroup, deleteTaxGroup, saveReformAdherence, type TaxGroupInput } from "@/domain/fiscal/config";
-import { offlineIssued } from "@/domain/fiscal/nfce-rules";
+import { offlineIssued, offlineKey } from "@/domain/fiscal/nfce-rules";
 import { reformFromForm } from "@/domain/fiscal/reform";
 import { completeFromForm, natureKeyFromForm, saveCompleteSettings, saveNature, saveSimplesCredit } from "@/domain/fiscal/tax-complete";
 import { requireFeature } from "@/lib/server/features";
@@ -73,7 +73,7 @@ export async function cancelAction(id: string, fd: FormData) {
     const cur = await s.ctx.store.get("fiscal_documents", id);
     const answer = fstr(fd, "goodsLeft");
     // NFC-e autorizada: a tela precisa dizer se a mercadoria já saiu (se saiu, o caminho é a devolução)
-    if (cur?.companyId === s.ctx.companyId && cur?.model === "nfce" && cur.status === "authorized") assert(["sim", "nao"].includes(answer), "Responda se a mercadoria já saiu da loja.");
+    if (cur?.companyId === s.ctx.companyId && cur?.model === "nfce" && (cur.status === "authorized" || offlineKey(cur))) assert(["sim", "nao"].includes(answer), "Responda se a mercadoria já saiu da loja.");
     const d = await cancelDocument(s.ctx, id, fstr(fd, "reason"), answer ? { goodsLeft: answer !== "nao" } : {});
     return { ok: true as const, message: d.status === "cancelled" ? "Cancelamento homologado pelo provedor." : `Documento ${DOC_STATUS_LABEL[d.status].toLowerCase()}.` };
   });

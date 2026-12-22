@@ -16,7 +16,7 @@ import { can, canDo } from "@/lib/permissions";
 import type { SessionInfo } from "@/lib/server/session";
 import { cancelWindow, DOC_STATUS_LABEL, FREIGHT_MODE_LABEL, getFiscalConfig, INACTIVE, OPERATION_ORIGINS, PRESENCE_LABEL, PURPOSE_LABEL, type DocItem } from "@/domain/fiscal/service";
 import { currentIssues, currentWarnings } from "@/domain/fiscal/nfe";
-import { HELD_NOTE_TEXT, heldWithoutNote } from "@/domain/fiscal/nfce-rules";
+import { HELD_NOTE_TEXT, heldWithoutNote, offlineKey } from "@/domain/fiscal/nfce-rules";
 import { reformTotals } from "@/domain/fiscal/reform";
 import { rejectionHelp } from "@/domain/help-content";
 import { TPAG_LABEL } from "@/domain/fiscal/providers";
@@ -129,6 +129,7 @@ export async function DocDetail({ s, doc, tab }: { s: SessionInfo; doc: Doc; tab
             editHref={doc.originType === "disable" ? null : editHref}
             originType={doc.originType ?? null}
             canIssueOffline={heldWithoutNote(doc) && doc.provider === "sefaz"}
+            offlineKey={offlineKey(doc)}
           />
         }
       />

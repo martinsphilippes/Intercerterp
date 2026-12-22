@@ -28,8 +28,8 @@ export function DisableDialog({ model, series, gaps, disabled, uf }: { model: "n
             <>
               <input type="hidden" name="model" value={model} />
               {disableEnded(uf) && (
-                <Notice tone="warn" title={`Neste estado (${uf}) a inutilização acabou`}>
-                  Na Bahia, em São Paulo e no Acre não se faz mais este pedido, e a SEFAZ pode recusá-lo. Siga com o próximo número e avise o contador do número pulado.
+                <Notice tone="warn" title={`Neste estado (${uf}) a inutilização não é mais exigida`}>
+                  Desde novembro de 2026, Bahia, São Paulo e Acre dispensam este pedido na NF-e e na NFC-e, e a SEFAZ pode recusá-lo. Siga com o próximo número e avise o contador do número pulado.
                 </Notice>
               )}
               <p className="text-sm text-slate-600">Inutilize números atribuídos que não serão usados (ex.: notas rejeitadas e descartadas). Números autorizados ou cancelados não podem ser inutilizados.</p>

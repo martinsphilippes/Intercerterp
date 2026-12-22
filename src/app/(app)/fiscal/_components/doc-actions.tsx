@@ -31,6 +31,8 @@ export interface DocActionFlags {
   originType?: string | null;
   /** NFC-e só guardada na fila, em filial com SEFAZ direto: pode ser emitida agora com QR Code */
   canIssueOffline?: boolean;
+  /** NFC-e já impressa com QR Code em contingência: descartar também pergunta se a mercadoria saiu */
+  offlineKey?: boolean;
 }
 
 /** Ações conforme o estado real do documento (sem botões inativos sem explicação). */
@@ -107,6 +109,7 @@ export function DocActions(f: DocActionFlags) {
           min={15}
           max={255}
           description={`${sentUnconfirmed ? "Este documento já foi enviado: antes de descartar, o sistema consulta o provedor — se estiver autorizado, a situação é atualizada e o descarte é recusado (use Cancelar). " : ""}O documento não autorizado é descartado (não há evento na SEFAZ). Se já recebeu número, inutilize-o depois em NF-e/NFC-e → Inutilização.`}
+          extra={f.offlineKey ? <GoodsLeftQuestion discard /> : undefined}
           submitLabel="Descartar"
         />
       )}

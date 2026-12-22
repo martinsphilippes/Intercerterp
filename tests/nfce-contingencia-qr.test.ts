@@ -6,12 +6,12 @@ import { seedBase, type DemoRefs } from "@/domain/seed/base";
 import "@/domain/jobs-registry";
 import { detId } from "@/lib/db";
 import type { Store } from "@/lib/db/types";
-import { issueHeldOffline, queryDocument, retransmit, saveFiscalConfig } from "@/domain/fiscal/service";
+import { cancelDocument, issueHeldOffline, queryDocument, retransmit, saveFiscalConfig } from "@/domain/fiscal/service";
 import { heldWithoutNote, offlineIssued } from "@/domain/fiscal/nfce-rules";
 import { uploadCertificate } from "@/domain/fiscal/config";
 import { saveFiscalSecret } from "@/domain/fiscal/sefaz/secrets";
 import { openSession } from "@/domain/cash";
-import { finalizeSale } from "@/domain/sales";
+import { finalizeSale, processReturn } from "@/domain/sales";
 import { runDueJobs } from "@/lib/core/jobs";
 import { emitterPfx, makeCa, serverCert } from "./sefaz-support";
 
@@ -107,7 +107,7 @@ describe("contingência com QR Code no SEFAZ direto", () => {
     expect(Date.now() - new Date(doc.issuedAt).getTime()).toBeLessThan(60000);
     const dh = (await xmlOf(doc.ref)).match(/<dhEmi>([^<]+)/)![1];
     expect(Math.abs(Date.now() - new Date(dh).getTime())).toBeLessThan(60000);
-    await expect(issueHeldOffline(ctx, doc.id)).rejects.toThrow(/ainda não enviada/);
+    await expect(issueHeldOffline(ctx, doc.id)).rejects.toThrow(/ainda não enviada e não emitida/);
     expect((await queryDocument(ctx, doc.id)).status).toBe("authorized");
   });
 
@@ -130,5 +130,66 @@ describe("contingência com QR Code no SEFAZ direto", () => {
     doc = await retransmit(ctx, doc.id);
     expect(doc.status).toBe("authorized");
     expect(Date.now() - new Date(doc.issuedAt).getTime()).toBeLessThan(60000);
+  });
+
+  it("falha antes de emitir (certificado): a tela avisa, e corrigida a causa sai com QR Code e hora nova", async () => {
+    const ctx = await refs.ctxFor("admin", "matriz");
+    await config({ contingency: true, contingencyQr: true, contingencyReason: "SEFAZ muito lenta" });
+    await saveFiscalSecret(ctx, refs.branches.matriz.id, "cert_password", "senha-errada");
+    let doc = await sell("qr-5");
+    expect(doc.status).toBe("error");
+    expect(doc.attempts).toBeGreaterThan(0);
+    expect(heldWithoutNote(doc)).toBe(true);
+    await saveFiscalSecret(ctx, refs.branches.matriz.id, "cert_password", PASSWORD);
+    await store.update("fiscal_documents", doc.id, { issuedAt: new Date(Date.now() - 3600000).toISOString() });
+    doc = await issueHeldOffline(ctx, doc.id);
+    expect(offlineIssued(doc)).toBe(true);
+    expect(Date.now() - new Date(doc.issuedAt).getTime()).toBeLessThan(60000);
+  });
+
+  it("devolução registrada antes de a SEFAZ autorizar: a nota de entrada nasce quando a NFC-e é autorizada", async () => {
+    const ctx = await refs.ctxFor("admin", "matriz");
+    const doc = await sell("qr-6");
+    expect(offlineIssued(doc)).toBe(true);
+    const items = (await store.list("sale_items", { filters: [["eq", "saleId", doc.originId]], limit: 5 })).items;
+    const ret = await processReturn(ctx, { saleId: doc.originId, idemKey: "qr-6-dev", reason: "Cliente recusou na entrega", items: [{ saleItemId: items[0].id, qty: 1000, condition: "resellable" }], compensation: "refund", refundMethod: "cash", terminalId: refs.terminals.cx1.id });
+    await runDueJobs(store, { limit: 1 });
+    expect((await store.get("returns", ret.id))!.fiscalDocumentId ?? null).toBeNull();
+    expect((await queryDocument(ctx, doc.id)).status).toBe("authorized");
+    const draft = (await store.get("fiscal_documents", (await store.get("returns", ret.id))!.fiscalDocumentId))!;
+    expect(draft).toMatchObject({ model: "nfe", operationType: "entrada", status: "draft" });
+    expect(draft.service.referencedKeys).toEqual([doc.accessKey]);
+    await config({ contingency: false });
+  });
+
+  it("nota com QR Code recusada depois: com a mercadoria na rua não pode ser descartada", async () => {
+    const ctx = await refs.ctxFor("admin", "matriz");
+    await config({ contingency: true, contingencyQr: true, contingencyReason: "SEFAZ muito lenta" });
+    const doc = await sell("qr-7");
+    rejectDelay = true;
+    expect((await queryDocument(ctx, doc.id)).status).toBe("rejected");
+    await expect(cancelDocument(ctx, doc.id, "Tentativa de descarte da nota", { goodsLeft: true })).rejects.toThrow(/Retransmitir/);
+    const again = await retransmit(ctx, doc.id);
+    expect(again.accessKey).toBe(doc.accessKey);
+    expect(again.issuedAt).toBe(doc.issuedAt);
+    await config({ contingency: false });
+  });
+
+  it("filial que herda a contingência da empresa: ao encerrar nela, a fila é liberada", async () => {
+    const ctx = await refs.ctxFor("admin", "matriz");
+    await config({ contingency: true, contingencyQr: false, contingencyReason: "SEFAZ indisponível" });
+    const doc = await sell("qr-8");
+    expect(heldWithoutNote(doc)).toBe(true);
+    // a mesma configuração, agora só na empresa
+    const own = (await store.list("fiscal_configs", { filters: [["eq", "companyId", refs.company.id], ["eq", "branchId", refs.branches.matriz.id]], limit: 1 })).items[0];
+    const { id: _id, createdAt: _c, updatedAt: _u, scopeKey: _s, branchId: _b, ...rest } = own;
+    void [_id, _c, _u, _s, _b];
+    await saveFiscalConfig(ctx, null, rest);
+    await store.delete("fiscal_configs", own.id);
+    await config({ contingency: false });
+    await runDueJobs(store, { limit: 50 });
+    const events = (await store.list("fiscal_events", { filters: [["eq", "documentId", doc.id]], limit: 50 })).items;
+    expect(events.some((e) => e.type === "contingency_release")).toBe(true);
+    expect(heldWithoutNote(await store.get("fiscal_documents", doc.id))).toBe(false);
   });
 });
