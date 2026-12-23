@@ -30,12 +30,12 @@ export const MODULES_CATALOG: ModuleDef[] = [
     key: "plataforma.administracao", name: "Administração essencial", family: "plataforma", version: V, classification: "platform", availability: "available", kinds: [...ALL],
     description: "Usuários e perfis, empresas e filiais, parâmetros, central de integrações (moldura), histórico e auditoria.",
     surfaces: {
-      routes: ["/administracao/usuarios", "/administracao/empresas", "/administracao/parametros", "/administracao/historico", "/administracao/integracoes", "/administracao/integracoes/email", "/administracao/modulos", "/administracao/teste-real", "/administracao/piloto", "/administracao/conferencia-permissoes", "/administracao/liberacao-fiscal", "/administracao/aliquotas-reforma"],
+      routes: ["/administracao/usuarios", "/administracao/empresas", "/administracao/parametros", "/administracao/historico", "/administracao/integracoes", "/administracao/integracoes/email", "/administracao/modulos", "/administracao/teste-real", "/administracao/piloto", "/administracao/conferencia-permissoes", "/administracao/liberacao-fiscal", "/administracao/aliquotas-reforma", "/administracao/prova-maquininha"],
       // /api/export: cada exportação é conferida pelo módulo da sua chave; /api/interos: integração de gestão (escopos próprios)
       apis: ["/api/export", "/api/interos"],
       exports: ["admin.users", "admin.roles", "admin.audit", "admin.companies", "admin.branches", "integration-logs"],
       jobs: ["interos.event"],
-      routines: ["admin.roles", "admin.finance_p1_cleanup", "admin.platform_setup", "modules.maintenance", "licenses.maintenance", "interos.reconcile"], permissions: ["admin.users", "admin.integrations", "data.export", "homologacao.view", "homologacao.pilot", "platform.permission_audit", "fiscal.production_release", "fiscal.reform_rates"],
+      routines: ["admin.roles", "admin.finance_p1_cleanup", "admin.platform_setup", "modules.maintenance", "licenses.maintenance", "interos.reconcile"], permissions: ["admin.users", "admin.integrations", "data.export", "homologacao.view", "homologacao.pilot", "platform.permission_audit", "fiscal.production_release", "fiscal.reform_rates", "platform.point_proof"],
     },
     deactivation: never, existing: "exists",
   },
