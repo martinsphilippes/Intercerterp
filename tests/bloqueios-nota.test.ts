@@ -100,11 +100,11 @@ describe("cancelar a venda depois do prazo da nota", () => {
 });
 
 describe("limite da NFC-e", () => {
-  it("regra pura: só o Ceará, acima de R$ 10.000,00; no valor exato pede o CPF ou CNPJ", () => {
+  it("regra pura: NF-e só no Ceará, acima de R$ 10.000,00; a partir desse valor, CPF ou CNPJ em todos os estados", () => {
     expect(nfceValueRule("CE", 1_000_001)).toBe("nfe");
     expect(nfceValueRule("ce", 1_000_000)).toBe("buyer");
     expect(nfceValueRule("CE", 999_999)).toBeNull();
-    for (const uf of ["SP", "BA", "", null]) expect(nfceValueRule(uf, 5_000_000)).toBeNull();
+    for (const uf of ["SP", "BA", "", null]) expect(nfceValueRule(uf, 5_000_000)).toBe("buyer");
   });
 
   it("o que falta no cliente", () => {
@@ -113,8 +113,8 @@ describe("limite da NFC-e", () => {
     expect(nfeBuyerMissing(buyer)).toEqual([]);
   });
 
-  it("fora do Ceará nada muda", async () => {
-    const { doc } = await sell("bl-sp", 1_200_000);
+  it("fora do Ceará a NFC-e acima do valor sai com o CPF do cliente", async () => {
+    const { doc } = await sell("bl-sp", 1_200_000, { cpfOnInvoice: "52998224725" });
     expect(doc).toMatchObject({ model: "nfce", status: "authorized" });
   });
 
