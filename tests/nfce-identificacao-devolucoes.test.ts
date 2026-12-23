@@ -11,6 +11,7 @@ import { nfceValueRule } from "@/domain/fiscal/nfce-rules";
 import { finalizeSale, type FinalizeSaleInput } from "@/domain/sales";
 import { openSession } from "@/domain/cash";
 import { provisionModules, validateSelection } from "@/domain/modules/baseline";
+import { applyLicense } from "@/domain/licensing/license";
 import { applyChanges, simulateChanges } from "@/domain/modules/changes";
 import { companyModulesId, loadCompanyModules } from "@/lib/modules/access";
 import { transitiveRequires } from "@/lib/modules/graph";
@@ -93,6 +94,50 @@ describe("NFC-e exige a unidade de devoluções", () => {
     // desligar a Frente de caixa não é "outra mudança": ela sai com o que depende dela
     const sim = await simulateChanges(store, { companyId: c.id, changes: [{ module: "caixa.operacao", action: "disable" }], cascade: true });
     expect(sim.impacts.map((i) => i.module)).toContain("vendas.pdv");
+  });
+
+  describe("licença do Interos em empresa que já tinha a NFC-e", () => {
+    const meta = { clientId: "teste", source: "push" as const };
+    const items = ["01.04", "07.01", "07.02"].map((code) => ({ code, state: "active" as const }));
+    const snap = (companyId: string, licenseVersion: number, extra: Record<string, unknown> = {}) => ({ companyId, product: "erp-intercert", licenseVersion, commercialStatus: "active", issuedAt: new Date().toISOString(), items, ...extra });
+    const novo = async (name: string, withReturns: boolean) => {
+      const c = await store.create("companies", { name, tradeName: name, status: "active", kind: "retail" });
+      await provisionModules(store, c.id, [...base, "fiscal.nfce", "vendas.devolucoes"], "teste");
+      if (!withReturns) {
+        const { ["vendas.devolucoes"]: _, ...rest } = (await loadCompanyModules(store, c.id))!.modules;
+        await store.update("company_modules", companyModulesId(c.id), { modules: rest });
+      }
+      return c.id;
+    };
+    const nfce = async (id: string) => (await loadCompanyModules(store, id))!.modules["fiscal.nfce"].state;
+
+    it.each([[false], [true]])("licença sem a 08.04 não desliga a NFC-e nem é recusada (04.02 listada: %s)", async (listed) => {
+      const id = await novo(`Licença ${listed}`, true);
+      const r = await applyLicense(store, id, snap(id, 1, listed ? { items: [...items, { code: "04.02", state: "active" }] } : {}), meta);
+      expect(r.status).toBe("applied");
+      expect(await nfce(id)).toBe("enabled");
+      expect(r.plan!.preservedAccess).toContain("fiscal.nfce");
+      expect(r.plan!.warnings.some((w) => w.code === "04.02" && /inclua a 08\.04/.test(w.message))).toBe(true);
+    });
+
+    it.each([[false], [true]])("suspensa e reativada, recebe a NFC-e de volta (04.02 listada: %s)", async (listed) => {
+      const id = await novo(`Reativada ${listed}`, false);
+      const extra = listed ? { items: [...items, { code: "04.02", state: "active" }] } : {};
+      expect((await applyLicense(store, id, snap(id, 1, { ...extra, commercialStatus: "suspended" }), meta)).status).toBe("applied");
+      expect(await nfce(id)).not.toBe("enabled");
+      const back = await applyLicense(store, id, snap(id, 2, extra), meta);
+      expect(back.status).toBe("applied");
+      expect(await nfce(id)).toBe("enabled");
+      expect((await loadCompanyModules(store, id))!.modules["vendas.devolucoes"]).toBeUndefined();
+    });
+
+    it("repetir “ligar NFC-e” em quem já a tem só avisa; empresa nova sem a 08.04 é recusada", async () => {
+      const change = [{ module: "fiscal.nfce", action: "enable" as const }];
+      expect((await simulateChanges(store, { companyId: await novo("Repetida", false), changes: change })).valid).toBe(true);
+      const c = await store.create("companies", { name: "Sem nada", tradeName: "Sem nada", status: "active", kind: "retail" });
+      await provisionModules(store, c.id, base, "teste");
+      expect((await simulateChanges(store, { companyId: c.id, changes: change })).errors.map((e) => e.code)).toContain("dependency_missing");
+    });
   });
 
   it("desligar devoluções leva a NFC-e junto (em cascata) ou é recusado", async () => {

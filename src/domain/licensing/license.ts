@@ -44,6 +44,8 @@ export interface LicensePlan {
   preservedAccess: string[];
   /** modo de controle que será aplicado (null = mantém o atual; o pedido pode ter ficado pendente de revisão) */
   controlMode: "legacy" | "shadow" | "enforced" | null;
+  /** faltas de dependência aceitas nesta empresa (ver ChangeSetInput.tolerate) */
+  tolerate: string[];
 }
 
 export function parseSnapshot(body: unknown, companyId: string): LicenseSnapshot {
@@ -82,6 +84,8 @@ export async function planLicense(store: Store, companyId: string, snapshot: Lic
   // retrato do Interos (que nem a conhece); só o fim do piloto (ou o teto da empresa) a desliga
   const pilot = new Set((await (await import("../release/pilot")).activePilotKeys(store, companyId)).filter((k) => isOn(k) && notSellable(k)));
   for (const k of pilot) preserved.add(k);
+  // a NFC-e passou a exigir devoluções depois (§91): quem já a tinha não a perde nem tem a licença recusada por isso
+  const tolerate = preserved.has("fiscal.nfce") || isOn("fiscal.nfce") ? ["fiscal.nfce|vendas.devolucoes"] : [];
   // unidades licenciadas
   for (const [code, eff] of desired) {
     const unit = unitByCode(code)!;
@@ -138,7 +142,7 @@ export async function planLicense(store: Store, companyId: string, snapshot: Lic
   const willBeOn = (k: string) => effective[k] ? effective[k].on : isOn(k) && !changes.some((c) => c.module === k && c.action === "disable");
   const depsOk = (k: string) => {
     const def = MODULE_MAP.get(k) as any;
-    return (def?.requires ?? []).every(willBeOn) && (def?.requiresAny ?? []).every((group: string[]) => group.some(willBeOn));
+    return (def?.requires ?? []).every((r: string) => willBeOn(r) || tolerate.includes(`${k}|${r}`)) && (def?.requiresAny ?? []).every((group: string[]) => group.some(willBeOn));
   };
   if (cap.allowOn) {
     // passadas até não mudar nada: uma unidade preservada que depende de OUTRA preservada (MDF-e → NF-e) volta
@@ -159,6 +163,9 @@ export async function planLicense(store: Store, companyId: string, snapshot: Lic
     // a dependência saiu do contrato: o direito preservado acaba junto (como no desligamento em cascata)
     for (const key of waiting) preserved.delete(key);
   }
+  if (tolerate.length && willBeOn("fiscal.nfce") && !willBeOn("vendas.devolucoes")) {
+    warnings.push({ code: "04.02", reason: "preserved_access", message: "NFC-e mantida sem a Devolução de produto (08.04), porque a empresa já a tinha: inclua a 08.04 no contrato." });
+  }
   let simulation: LicensePlan["simulation"] = null;
   let mode = snapshot.controlMode ?? undefined;
   // passar a "enforced" com divergência aberta exige revisão REAL (pessoa nomeada em baselineReview) — o modo sozinho
@@ -175,7 +182,7 @@ export async function planLicense(store: Store, companyId: string, snapshot: Lic
   if (doc && (changes.length || (mode && mode !== doc.mode))) {
     // cascata: o que não foi listado (ou foi preservado) acompanha a dependência desligada; o que o Interos listou
     // como ativo e ficaria sem dependência recusa o retrato (consistência explícita)
-    const { entries: _e, ...sim } = await simulateChanges(store, { companyId, changes, mode, cascade: true, reviewDivergences: reviewed }, doc);
+    const { entries: _e, ...sim } = await simulateChanges(store, { companyId, changes, mode, cascade: true, reviewDivergences: reviewed, tolerate }, doc);
     void _e;
     // o plano é a visão do contrato (Interos): cada impacto com o nome do catálogo 2.0.0, e não o do catálogo interno
     simulation = { ...sim, impacts: sim.impacts.map((i) => ({ ...i, name: unitName(i.module) })) };
@@ -204,6 +211,7 @@ export async function planLicense(store: Store, companyId: string, snapshot: Lic
     valid: !rejectedItems.some((r) => r.reason === "dependency_missing" || r.reason === "kind_not_supported"),
     preservedAccess: [...preserved].sort(),
     controlMode: mode ?? null,
+    tolerate,
   };
 }
 
@@ -305,7 +313,7 @@ export async function applyLicense(store: Store, companyId: string, raw: unknown
       }
       const review = snapshot.baselineReview?.reviewedBy ? { name: snapshot.baselineReview.reviewedBy, notes: snapshot.baselineReview.notes ?? null } : null;
       try {
-        const r = await applyChanges(store, { companyId, changes: plan.changes, mode, cascade: true, reviewDivergences: Boolean(review) }, {
+        const r = await applyChanges(store, { companyId, changes: plan.changes, mode, cascade: true, reviewDivergences: Boolean(review), tolerate: plan.tolerate }, {
           actor: meta.actor ?? meta.clientId, actorType: "interos", reason: `Licença v${snapshot.licenseVersion} (${meta.source})`, operationId: histId, expectedVersion: doc?.version ?? null, reviewer: review,
         });
         runtimeVersion = r.version;
