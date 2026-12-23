@@ -134,7 +134,13 @@ export type SaleRow = Awaited<ReturnType<typeof querySales>>[number];
 /** §93: vendas sem nota (tela e exportação). `period` = todas as vendas do recorte, base dos totais por loja e operador. */
 export async function queryNoNoteSales(ctx: Ctx, p: Pick<ListParams, "q" | "f">) {
   const { de, ate, filial, operador } = p.f;
-  const period = await querySales(ctx, { q: "", f: Object.fromEntries(Object.entries({ de, ate, filial, operador }).filter(([, v]) => v)) });
+  const all: Array<SaleRow & { otherNote?: boolean }> = await querySales(ctx, { q: "", f: Object.fromEntries(Object.entries({ de, ate, filial, operador }).filter(([, v]) => v)) });
+  // NF-e avulsa emitida depois a partir da venda: não muda a situação da venda, mas a venda tem nota
+  const without = all.filter((r) => noNoteKind(r)).map((r) => r.id);
+  const notes = await inChunks(ctx, "fiscal_documents", "originId", without, [["eq", "companyId", ctx.companyId], ["eq", "originType", "sale"], ["eq", "status", "authorized"]]);
+  const noted = new Set(notes.map((d) => d.originId as string));
+  for (const r of all) r.otherNote = noted.has(r.id);
+  const period = all;
   const rows = period.flatMap((r) => {
     const kind = noNoteKind(r);
     return kind && (!p.f.tipo || p.f.tipo === kind) ? [{ ...r, kind, kindLabel: NO_NOTE_KIND_LABEL[kind] }] : [];

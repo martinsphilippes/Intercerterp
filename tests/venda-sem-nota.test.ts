@@ -96,6 +96,13 @@ describe("relatório de vendas sem nota", () => {
     const groups = groupNoNote(period);
     expect(groups.map((g) => [g.operatorName, g.unchecked, g.uncheckedTotal, g.noDocument])).toEqual(expect.arrayContaining([[cashier.user.name, 1, 4490, 1], [admin.user.name, 1, 4490, 0]]));
     expect(groups.find((g) => g.operatorName === cashier.user.name)!.sales).toBe(3);
+    // NF-e autorizada depois a partir da venda: a venda sai da lista e dos totais
+    const nfe = await store.create("fiscal_documents", { companyId: admin.companyId, branchId: rows[0].branchId, ref: "nfe-avulsa-teste", model: "nfe", originType: "sale", originId: rows.find((r) => r.operatorId === cashier.user.id)!.id, status: "authorized" });
+    const after = await queryNoNoteSales(admin, { q: "", f: { tipo: "unchecked" } });
+    expect(after.rows).toHaveLength(1);
+    expect(groupNoNote(after.period).find((g) => g.operatorName === cashier.user.name)).toMatchObject({ unchecked: 0, sales: 3 });
+    await store.update("fiscal_documents", nfe.id, { status: "cancelled" });
+    expect((await queryNoNoteSales(admin, { q: "", f: { tipo: "unchecked" } })).rows).toHaveLength(2);
     expect((await queryNoNoteSales(admin, { q: "", f: { operador: admin.user.id } })).rows).toHaveLength(1);
     expect((await queryNoNoteSales({ ...admin, branchId: refs.branches.shopping?.id ?? "outra" }, { q: "", f: {} })).rows).toHaveLength(0);
   });

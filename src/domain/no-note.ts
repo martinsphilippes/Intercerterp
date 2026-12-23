@@ -2,7 +2,7 @@ import { BusinessError } from "@/lib/core/errors";
 import { canDo } from "@/lib/permissions";
 import type { Ctx, CtxUser } from "@/lib/core/ctx";
 import type { Store } from "@/lib/db/types";
-import { audit } from "@/lib/core/audit";
+import { auditRow } from "@/lib/core/audit";
 import type { SupervisorCredentials } from "./supervisor";
 import { NO_NOTE_MIN_REASON } from "./no-note-rules";
 
@@ -35,8 +35,9 @@ export async function noNoteGuard(ctx: Ctx, branchId: string, input: NoNoteReque
   }
   return {
     fields: { noNoteReason: reason, noNoteById: by.id, noNoteByName: String(by.name ?? "").slice(0, 200) },
-    audit: (saleId: string, number: number | string) =>
-      audit(ctx, {
+    /** gravada na transação da venda: sem a linha no histórico, não há venda sem nota */
+    auditRow: (saleId: string, number: number | string) =>
+      auditRow(ctx, {
         module: "pdv", action: "sale.no_note", entityType: "sale", entityId: saleId, reason,
         summary: `Venda nº ${number} concluída sem emitir NFC-e por ${ctx.user.name}${by.id === ctx.user.id ? "" : ` — autorizado por ${by.name}`}`,
         after: { reason, operatorId: ctx.user.id, authorizedById: by.id, authorizedByName: by.name },

@@ -10,8 +10,8 @@ export const NO_NOTE_KIND_LABEL: Record<NoNoteKind, string> = {
 };
 
 /** Por que a venda concluída está sem nota; null = tem nota autorizada (ou a venda foi cancelada). */
-export function noNoteKind(sale: { status: string; fiscalStatus: string; noNoteReason?: string | null }): NoNoteKind | null {
-  if (sale.status !== "completed" || sale.fiscalStatus === "authorized") return null;
+export function noNoteKind(sale: { status: string; fiscalStatus: string; noNoteReason?: string | null; otherNote?: boolean }): NoNoteKind | null {
+  if (sale.status !== "completed" || sale.fiscalStatus === "authorized" || sale.otherNote) return null;
   // nota emitida depois e recusada: já não é "desmarcada", é nota que falta resolver
   if (sale.fiscalStatus !== "not_required") return "pending";
   return sale.noNoteReason ? "unchecked" : "no_document";
@@ -31,7 +31,7 @@ export interface NoNoteGroup {
   pendingTotal: number;
 }
 
-interface Row { branchId: string; branchName: string; operatorId: string; operatorName: string; status: string; fiscalStatus: string; total: number | null; noNoteReason?: string | null }
+interface Row { branchId: string; branchName: string; operatorId: string; operatorName: string; status: string; fiscalStatus: string; total: number | null; noNoteReason?: string | null; otherNote?: boolean }
 
 /** Totais por loja e operador, só de quem tem venda sem nota; maior valor desmarcado primeiro. */
 export function groupNoNote(rows: Row[]): NoNoteGroup[] {

@@ -2198,12 +2198,13 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
 ## 93. Vender sem emitir a NFC-e [Decisão do titular, 23/12/2026]
 
 - **Quando vale:** só na loja que emite NFC-e (módulo ligado e NFC-e não desligada na configuração fiscal). Nas outras, nada muda.
-- **Permissão nova** "Vender sem emitir a NFC-e" (`sale.no_note`). O administrador da empresa já pode. Perfil que já existe não a
-  recebe sozinho: o administrador marca. Perfil de Gerente criado daqui em diante nasce com ela; o de Caixa, não.
+- **Permissão nova** "Vender sem emitir a NFC-e" (`sale.no_note`). Empresa nova: os perfis Administrador e Gerente já nascem com ela;
+  o de Caixa, não. Empresa que já existe: nenhum perfil a recebe sozinho e, como só se concede o que se tem, a primeira liberação é
+  feita pelo administrador da plataforma.
 - **No pagamento**, com "Emitir NFC-e" desmarcada, o motivo é obrigatório (ao menos 5 letras), também para quem tem a permissão.
   Quem não tem chama um responsável, que digita login e senha ali mesmo. O servidor confere de novo.
 - **Registro:** operador, responsável, hora, venda e motivo, na venda e na auditoria (`sale.no_note`). Senha nunca é gravada.
 - **Relatório "Vendas sem nota"** (Histórico de vendas e Central de relatórios): por loja e por operador, com CSV e planilha. Separa
   "Desmarcada no caixa", "Nota não autorizada" (erro, recusa ou em andamento) e "Sem emissão de nota" (loja sem NFC-e ou venda
-  anterior a esta regra). Venda cancelada não entra. Se a nota sair depois, a venda deixa a lista; o motivo fica na venda.
+  anterior a esta regra). Venda cancelada não entra. Se uma NF-e da venda for autorizada depois, ela deixa a lista; o motivo fica na venda.
 - Banco: três colunas novas e vazias em `sales`. Catálogo 2.8.26-proposta. Testes: `tests/venda-sem-nota.test.ts`.

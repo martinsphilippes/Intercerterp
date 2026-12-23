@@ -457,7 +457,7 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
   const deferredPaysAll = pays.filter((p) => DEFERRED_KINDS.includes(p.method.kind));
   const hasCrediario = pays.some((p) => p.method.kind === "crediario");
   // Limite de operações da transação: pagamentos e controles primeiro; os itens que não couberem vão para a tarefa durável
-  const fixedOps = 1 /* venda */ + 1 /* tarefa */ + (cart ? 1 : 0) + (exchangeRet ? 2 : 0) + (deferredPaysAll.length ? 1 : 0) + paymentTxOps(pays);
+  const fixedOps = 1 /* venda */ + 1 /* tarefa */ + (cart ? 1 : 0) + (exchangeRet ? 2 : 0) + (deferredPaysAll.length ? 1 : 0) + (noNote ? 1 : 0) + paymentTxOps(pays);
   const room = TX_OPS_BUDGET - fixedOps;
   if (room < 1) throw new BusinessError("A combinação de formas de pagamento e parcelas excede o limite de uma operação: reduza o número de parcelas ou de formas de pagamento.", "tx_limit");
 
@@ -619,6 +619,7 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
         },
         saleId,
       );
+      if (noNote) await t.create("audit_logs", noNote.auditRow(saleId, number), detId("audit", saleId, "no_note"));
       for (const r of inlineItems) await t.create("sale_items", r.data, r.id);
       // Título a prazo (cliente) — um por venda, parcelas conforme condição
       let deferredTitleId: string | null = null;
@@ -729,7 +730,6 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
 
   const sale = await completeSalePostCommit(ctx, await ctx.store.getOrThrow("sales", saleId));
   if (created) { if (pixManual) await pixManual.audit(saleId, number);
-    if (noNote) await noNote.audit(saleId, number);
     await audit(ctx, {
       module: "sales", action: "sale.complete", entityType: "sale", entityId: saleId,
       summary: `Venda nº ${number} concluída — ${formatMoney(calc.total)} (${pays.map((p) => PAYMENT_KIND_LABEL[p.method.kind] ?? p.method.name).join(", ")})`,

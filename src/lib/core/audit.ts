@@ -32,28 +32,33 @@ export interface AuditInput {
   branchId?: string | null;
 }
 
+/** Linha do histórico, para gravar na mesma transação da operação quando o registro não pode se perder. */
+export function auditRow(ctx: Ctx, input: AuditInput) {
+  return {
+    companyId: ctx.companyId,
+    branchId: input.branchId ?? ctx.branchId,
+    userId: ctx.user.id,
+    userName: ctx.user.name,
+    userRole: ctx.user.isAdmin ? "Administrador" : (ctx.user.roleName ?? null),
+    module: input.module,
+    action: input.action,
+    entityType: input.entityType,
+    entityId: input.entityId ?? null,
+    summary: input.summary,
+    before: input.before === undefined ? null : sanitize(input.before),
+    after: input.after === undefined ? null : sanitize(input.after),
+    reason: input.reason ?? null,
+    result: input.result ?? "success",
+    ip: ctx.ip ?? null,
+    occurredAt: nowIso(),
+    operationId: input.operationId ?? null,
+    related: [...new Set([`${input.entityType}:${input.entityId ?? ""}`, ...(input.related ?? [])])],
+  };
+}
+
 export async function audit(ctx: Ctx, input: AuditInput) {
   try {
-    await ctx.store.create("audit_logs", {
-      companyId: ctx.companyId,
-      branchId: input.branchId ?? ctx.branchId,
-      userId: ctx.user.id,
-      userName: ctx.user.name,
-      userRole: ctx.user.isAdmin ? "Administrador" : (ctx.user.roleName ?? null),
-      module: input.module,
-      action: input.action,
-      entityType: input.entityType,
-      entityId: input.entityId ?? null,
-      summary: input.summary,
-      before: input.before === undefined ? null : sanitize(input.before),
-      after: input.after === undefined ? null : sanitize(input.after),
-      reason: input.reason ?? null,
-      result: input.result ?? "success",
-      ip: ctx.ip ?? null,
-      occurredAt: nowIso(),
-      operationId: input.operationId ?? null,
-      related: [...new Set([`${input.entityType}:${input.entityId ?? ""}`, ...(input.related ?? [])])],
-    });
+    await ctx.store.create("audit_logs", auditRow(ctx, input));
   } catch (e) {
     // auditoria nunca deve derrubar a operação principal; registra no log do servidor
     console.error("[audit] falha ao registrar", e);
