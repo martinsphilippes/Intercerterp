@@ -66,5 +66,6 @@ export async function findResumable(store: Store, companies: Doc[], data: { cnpj
 
 /** Empresa pela metade não entra no piloto nem é vinculada ao Interos: primeiro a criação é concluída (senão não dá mais para retomar). */
 export async function assertCreationFinished(store: Store, companyId: string) {
-  if (await unfinishedCreation(store, companyId)) throw new BusinessError("A criação desta empresa não terminou. Repita o cadastro com o mesmo CNPJ para concluir e tente de novo.", "creation_unfinished");
+  // pela versão, e não pelo registro de retomada: a criação pelo Interos não grava esse registro
+  if ((await loadCompanyModules(store, companyId))?.version === 0) throw new BusinessError("A criação desta empresa não terminou. Repita a criação por onde ela começou (o cadastro com o mesmo CNPJ ou o Interos) e tente de novo.", "creation_unfinished");
 }

@@ -221,6 +221,12 @@ describe("Interos: a API não muda", () => {
     await crashOn("create", "warehouses", () => provisionTenant(store, actor, b, "https://erp.test"));
     const [half] = await byCnpj(b.empresa.cnpj);
     await baselineAllCompanies(store);
+    // nem o piloto nem o código de vínculo atrapalham a retomada
+    const ctx = { ...platform, store: scopeStore(store, half.id), companyId: half.id, branchId: null };
+    await store.update("companies", half.id, { status: "active" });
+    await expect(startPilot(ctx, { codes: ["04.01"], reason: "teste da nota" })).rejects.toThrow(/não terminou/);
+    if (!half.interosAccountId) await expect(createInterosLinkCode(ctx)).rejects.toThrow(/não terminou/);
+    await store.update("companies", half.id, { status: half.status });
     expect(await loadCompanyModules(store, half.id)).toMatchObject({ mode: "enforced", version: 0, modules: {} });
     // a tela não assume uma criação do Interos
     await expect(createCompany(platform, { name: "Pela tela", cnpj: b.empresa.cnpj, modules: MODULES, moduleChoice: choice })).rejects.toThrow(/CNPJ/);
