@@ -8,6 +8,7 @@ import { normalizeSearch, type ListParams } from "@/lib/list";
 import { nameMap } from "@/lib/server/lookups";
 import { PAYMENT_KIND_LABEL } from "@/domain/pricing-calc";
 import { saleTitleChain } from "@/domain/sales";
+import { NO_NOTE_KIND_LABEL, noNoteKind } from "@/domain/no-note-rules";
 import { expectedVisible } from "@/domain/cash";
 
 /** Período padrão do histórico: últimos 30 dias (inclui hoje). */
@@ -123,10 +124,31 @@ export async function querySales(ctx: Ctx, p: Pick<ListParams, "q" | "f">) {
     sellerId: (s.sellerId ?? null) as string | null,
     sellerName: s.sellerId ? (users.get(s.sellerId) ?? null) : null,
     cancelReason: (s.cancelReason ?? null) as string | null,
+    noNoteReason: (s.noNoteReason ?? null) as string | null,
+    noNoteByName: (s.noNoteByName ?? null) as string | null,
   }));
 }
 
 export type SaleRow = Awaited<ReturnType<typeof querySales>>[number];
+
+/** §93: vendas sem nota (tela e exportação). `period` = todas as vendas do recorte, base dos totais por loja e operador. */
+export async function queryNoNoteSales(ctx: Ctx, p: Pick<ListParams, "q" | "f">) {
+  const { de, ate, filial, operador } = p.f;
+  const all: Array<SaleRow & { otherNote?: boolean }> = await querySales(ctx, { q: "", f: Object.fromEntries(Object.entries({ de, ate, filial, operador }).filter(([, v]) => v)) });
+  // NF-e avulsa emitida depois a partir da venda: não muda a situação da venda, mas a venda tem nota
+  const without = all.filter((r) => noNoteKind(r)).map((r) => r.id);
+  const notes = await inChunks(ctx, "fiscal_documents", "originId", without, [["eq", "companyId", ctx.companyId], ["eq", "originType", "sale"], ["eq", "status", "authorized"]]);
+  const noted = new Set(notes.map((d) => d.originId as string));
+  for (const r of all) r.otherNote = noted.has(r.id);
+  const period = all;
+  const rows = period.flatMap((r) => {
+    const kind = noNoteKind(r);
+    return kind && (!p.f.tipo || p.f.tipo === kind) ? [{ ...r, kind, kindLabel: NO_NOTE_KIND_LABEL[kind] }] : [];
+  });
+  return { rows, period };
+}
+
+export type NoNoteRow = Awaited<ReturnType<typeof queryNoNoteSales>>["rows"][number];
 
 /** Totalizadores do recorte: somente vendas concluídas; canceladas à parte. */
 export function salesTotals(rows: SaleRow[]) {

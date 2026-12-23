@@ -89,6 +89,8 @@ export interface FinalizeSaleInput {
   occurredAt?: string;
   /** orçamento/pedido de venda importado no PDV (PDV-12): a venda concluída fatura as quantidades do documento */
   salesDocumentId?: string | null;
+  /** §93: motivo e autorização de quem desmarcou "Emitir NFC-e". A venda pela tela do caixa sempre envia (módulo NFC-e ligado) */
+  noNote?: import("./no-note").NoNoteRequest | null;
 }
 
 /** Máximo de linhas por venda (o que não cabe na transação principal é gravado pela tarefa durável de efeitos). */
@@ -309,6 +311,7 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
   }
   const session = await currentSession(ctx, terminal.id);
   assert(session, "Abra o caixa deste terminal antes de vender.", "cash_closed");
+  const noNote = input.emitFiscal === false && input.noNote ? await (await import("./no-note")).noNoteGuard(ctx, branchId, input.noNote) : null;
   // a venda entra na gaveta de quem abriu o caixa: outro operador vendendo nela é bloqueado ou registrado (parâmetro)
   const operatorMismatch = session.operatorId !== ctx.user.id && !canDo(ctx.user, "cash.reopen");
   const mismatchPolicy = operatorMismatch ? await getSetting<string>(ctx.store, ctx.companyId, branchId, "cash.operatorMismatch", "warn") : "allow";
@@ -454,7 +457,7 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
   const deferredPaysAll = pays.filter((p) => DEFERRED_KINDS.includes(p.method.kind));
   const hasCrediario = pays.some((p) => p.method.kind === "crediario");
   // Limite de operações da transação: pagamentos e controles primeiro; os itens que não couberem vão para a tarefa durável
-  const fixedOps = 1 /* venda */ + 1 /* tarefa */ + (cart ? 1 : 0) + (exchangeRet ? 2 : 0) + (deferredPaysAll.length ? 1 : 0) + paymentTxOps(pays);
+  const fixedOps = 1 /* venda */ + 1 /* tarefa */ + (cart ? 1 : 0) + (exchangeRet ? 2 : 0) + (deferredPaysAll.length ? 1 : 0) + (noNote ? 1 : 0) + paymentTxOps(pays);
   const room = TX_OPS_BUDGET - fixedOps;
   if (room < 1) throw new BusinessError("A combinação de formas de pagamento e parcelas excede o limite de uma operação: reduza o número de parcelas ou de formas de pagamento.", "tx_limit");
 
@@ -612,9 +615,11 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
           discountApprovedBy: approver?.id ?? null,
           ...(input.salesDocumentId ? { salesDocumentId: input.salesDocumentId } : {}),
           ...(noteRule === "nfe" ? { noteModel: "nfe" } : {}),
+          ...(noNote?.fields ?? {}),
         },
         saleId,
       );
+      if (noNote) await t.create("audit_logs", noNote.auditRow(saleId, number), detId("audit", saleId, "no_note"));
       for (const r of inlineItems) await t.create("sale_items", r.data, r.id);
       // Título a prazo (cliente) — um por venda, parcelas conforme condição
       let deferredTitleId: string | null = null;

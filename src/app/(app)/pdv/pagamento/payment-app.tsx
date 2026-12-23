@@ -20,6 +20,7 @@ import { cancelPixAction, createPixAction, finalizeCartAction, saveCartAction, s
 import { DEFERRED_KINDS } from "@/domain/pricing-calc";
 import { overdueBlocks, type OverdueStatus } from "@/domain/overdue";
 import { OverdueReleasePanel, overdueReleaseReady } from "./overdue-release";
+import { NoNoteApproval, noNoteReady } from "./no-note-approval";
 import { NoteGatePanel, noteGateBlocks, type NoteGate } from "./note-gate";
 
 interface Method { id: string; name: string; kind: string; maxInstallments: number; requiresCustomer: boolean; allowsChange: boolean; feeBps: number; hasAccount: boolean }
@@ -81,6 +82,9 @@ export function PaymentApp(props: {
   emitFiscal: boolean;
   /** regra de valor da NFC-e no estado (null = sem exigência) */
   noteGate?: NoteGate | null;
+  /** §93: desmarcar "Emitir NFC-e" pede motivo (e responsável, sem a permissão); false = filial não emite NFC-e */
+  noNoteRequired?: boolean;
+  canSkipNote?: boolean;
   fiscalLabel: string;
   itemsCount: number;
   unitsCount: number;
@@ -106,6 +110,10 @@ export function PaymentApp(props: {
   const [nfeChosen, setNfeChosen] = useState(props.noteGate?.kind === "nfe" && props.noteGate.chosen);
   const noteBlocked = emitFiscal && noteGateBlocks(props.noteGate, nfeChosen);
   const noteName = props.noteGate?.kind === "nfe" ? "NF-e" : "NFC-e";
+  const [noNote, setNoNote] = useState({ reason: "", login: "", password: "" });
+  const [noNoteAsked, setNoNoteAsked] = useState(false);
+  const noNoteOn = !emitFiscal && (Boolean(props.noNoteRequired) || noNoteAsked);
+  const noNoteBlocked = noNoteOn && !noNoteReady(noNote, Boolean(props.canSkipNote));
   const [receipt, setReceipt] = useState("imprimir");
   const [approval, setApproval] = useState({ login: "", password: "" });
   const [odRelease, setOdRelease] = useState({ reason: "", login: "", password: "" }); const [pixAuth, setPixAuth] = useState({ need: false, login: "", password: "" });
@@ -147,7 +155,7 @@ export function PaymentApp(props: {
   };
 
   const conclude = useCallback(() => {
-    if (remaining !== 0 || pending || noteBlocked) return;
+    if (remaining !== 0 || pending || noteBlocked || noNoteBlocked) return;
     setError(null);
     start(async () => {
       try {
@@ -155,16 +163,17 @@ export function PaymentApp(props: {
       } catch {
         /* ignore */
       }
-      const res = await finalizeCartAction(props.cartId, payments.map(({ key: _k, kind: _kind, label: _l, detail: _d, ...p }) => p), { approval: props.approvalNeeded ? approval : null, receipt, overdueRelease: odBlocked ? odRelease : null, pixApproval: pixAuth.need ? { login: pixAuth.login, password: pixAuth.password } : null });
+      const res = await finalizeCartAction(props.cartId, payments.map(({ key: _k, kind: _kind, label: _l, detail: _d, ...p }) => p), { approval: props.approvalNeeded ? approval : null, receipt, overdueRelease: odBlocked ? odRelease : null, pixApproval: pixAuth.need ? { login: pixAuth.login, password: pixAuth.password } : null, noNote: noNoteOn ? noNote : null });
       if (!res.ok) {
         setError(res.error); if (res.code === "pix_manual_approval") setPixAuth((a) => ({ ...a, need: true }));
+        if (res.code?.startsWith("no_note")) setNoNoteAsked(true);
         toast("error", res.error);
         return;
       }
       toast("success", res.message ?? "Venda concluída.");
       router.push(res.redirect ?? "/pdv");
     });
-  }, [remaining, pending, noteBlocked, payments, props.cartId, props.approvalNeeded, approval, receipt, router, toast, odBlocked, odRelease, pixAuth]);
+  }, [remaining, pending, noteBlocked, noNoteBlocked, noNoteOn, noNote, payments, props.cartId, props.approvalNeeded, approval, receipt, router, toast, odBlocked, odRelease, pixAuth]);
 
   // atalhos: 1–9 escolhe o meio; F10/Ctrl+Enter conclui; Esc volta ao PDV
   useEffect(() => {
@@ -305,6 +314,7 @@ export function PaymentApp(props: {
             </Field>
             <p className="text-xs text-slate-500">DANFE {noteName}: disponível na conclusão após a autorização do documento. <Link className="text-brand-700 underline" href="/pdv">Aplicar desconto (voltar ao atendimento)</Link></p>
           </div>
+          {noNoteOn && <NoNoteApproval value={noNote} canAuthorize={Boolean(props.canSkipNote)} onChange={setNoNote} />}
           {props.approvalNeeded && (
             <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
               <p className="font-medium text-amber-900"><AlertTriangle className="mr-1 inline size-4" />Autorização do supervisor</p>
@@ -320,7 +330,7 @@ export function PaymentApp(props: {
             <OverdueReleasePanel customerId={props.customer.id} overdue={props.overdue} blocked={odBlocked} canOverride={Boolean(props.canOverrideOverdue)} canViewFinance={Boolean(props.canViewFinance)} value={odRelease} onChange={setOdRelease} />
           )}
           {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-          <Button size="lg" variant="accent" className="h-14 text-lg" disabled={remaining !== 0 || pending || noteBlocked || !props.session || !odReady || (Boolean(props.approvalNeeded) && (!approval.login || !approval.password))} loading={pending} onClick={conclude}>
+          <Button size="lg" variant="accent" className="h-14 text-lg" disabled={remaining !== 0 || pending || noteBlocked || noNoteBlocked || !props.session || !odReady || (Boolean(props.approvalNeeded) && (!approval.login || !approval.password))} loading={pending} onClick={conclude}>
             <CheckCircle2 className="size-5" /> {emitFiscal ? `Confirmar e emitir ${noteName}` : "Confirmar venda"} <kbd className="ml-1 rounded border border-white/40 px-1 text-xs">F10</kbd>
           </Button>
           <p className="text-xs text-slate-500">Ao concluir: baixa de estoque, caixa, financeiro (recebíveis/parcelas) e emissão da {noteName}. Repetir o envio não duplica a venda.</p>

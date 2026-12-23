@@ -120,7 +120,7 @@ export async function cancelPixAction(intentId: string) {
 }
 
 /** Conclui a venda do atendimento. Idempotente pela chave do atendimento: repetir nunca cria outra venda ou cobrança. */
-export async function finalizeCartAction(cartId: string, payments: SalePaymentInput[], opts: { approval?: { login: string; password: string } | null; receipt?: string | null; overdueRelease?: { reason: string; login?: string; password?: string } | null; pixApproval?: { login: string; password: string } | null } = {}) {
+export async function finalizeCartAction(cartId: string, payments: SalePaymentInput[], opts: { approval?: { login: string; password: string } | null; receipt?: string | null; overdueRelease?: { reason: string; login?: string; password?: string } | null; pixApproval?: { login: string; password: string } | null; noNote?: { reason: string; login?: string; password?: string } | null } = {}) {
   return runAction({ entitlement: "vendas.pdv", action: "finalizeCartAction", module: "pdv", op: "create", requireBranch: true, revalidate: ["/pdv", "/vendas", "/caixa"] }, async (s) => {
     const cart = await s.ctx.store.getOrThrow("carts", cartId);
     if (cart.companyId !== s.ctx.companyId) throw new BusinessError("Atendimento de outra empresa.");
@@ -147,7 +147,9 @@ export async function finalizeCartAction(cartId: string, payments: SalePaymentIn
     if (noNfce) saleInput.emitFiscal = false;
     // NF-e no lugar da NFC-e (valor acima do limite do estado): exige a unidade NF-e
     if (saleInput.noteModel === "nfe" && (await moduleDecision(s.ctx, s.company, "fiscal.nfe")).level !== "full") delete saleInput.noteModel;
-    const sale = await finalizeSale(s.ctx, { ...saleInput, discountApproval: opts.approval?.login ? opts.approval : null, pixApproval: opts.pixApproval?.login?.trim() ? opts.pixApproval : null,
+    // "Emitir NFC-e" desmarcada (§93): com o módulo NFC-e ligado, o servidor sempre confere motivo e permissão
+    const noNote = nfce.level === "full" && saleInput.emitFiscal === false ? { reason: opts.noNote?.reason ?? null, approval: opts.noNote?.login?.trim() ? { login: opts.noNote.login, password: opts.noNote.password ?? "" } : null } : null;
+    const sale = await finalizeSale(s.ctx, { ...saleInput, noNote, discountApproval: opts.approval?.login ? opts.approval : null, pixApproval: opts.pixApproval?.login?.trim() ? opts.pixApproval : null,
       // liberação de cliente inadimplente (VEN-07): motivo + permissão do operador ou login/senha de quem autoriza
       overdueRelease: opts.overdueRelease ? { reason: opts.overdueRelease.reason, approval: opts.overdueRelease.login?.trim() ? { login: opts.overdueRelease.login, password: opts.overdueRelease.password ?? "" } : null } : null,
     });

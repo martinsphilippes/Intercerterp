@@ -31,6 +31,7 @@ export const SPECIAL_ACTIONS = [
   { key: "sale.cancel", label: "Cancelar venda" },
   { key: "sale.return", label: "Registrar devolução/troca" },
   { key: "sale.discount_over_limit", label: "Aprovar desconto acima do limite" },
+  { key: "sale.no_note", label: "Vender sem emitir a NFC-e (desmarcar “Emitir NFC-e”) — no caixa ou autorizando com login e senha" },
   { key: "sale.overdue_override", label: "Liberar venda para cliente inadimplente" },
   { key: "sales.commissions", label: "Vendedores e comissões (percentuais, apuração, fechamento e reabertura)" },
   { key: "sales_doc.quote", label: "Criar e editar orçamentos de venda" },
@@ -208,7 +209,7 @@ export const DEFAULT_ROLES: RoleTemplate[] = [
       dashboard: all(), pdv: all(), sales: all(), cash: all(), products: all(), stock: all(), customers: all(),
       suppliers: all(), finance: rw(), purchases: all(), fiscal: rw(), reports: all(), admin: ro(), support: rw(),
     },
-    actions: ["sale.cancel", "sale.return", "sale.discount_over_limit", "cash.reopen", "cash.withdrawal", "cash.consolidated", "stock.analysis", "stock.locations", "pdv.receive_installments", "pdv.reverse_receipt", "stock.adjust", "stock.inventory_close", "stock.warehouses", "finance.settle", "purchase.approve", "purchase.receive", "purchase.receive_pending_invoice", "purchase.confirm_invoice", "purchase.pricing", "products.bulk_edit", "fiscal.issue", "data.export", "customer.credit_limit", "sale.overdue_override", "sales.commissions", "sales_doc.quote", "sales_doc.order", "sales_doc.cancel",
+    actions: ["sale.cancel", "sale.return", "sale.discount_over_limit", "sale.no_note", "cash.reopen", "cash.withdrawal", "cash.consolidated", "stock.analysis", "stock.locations", "pdv.receive_installments", "pdv.reverse_receipt", "stock.adjust", "stock.inventory_close", "stock.warehouses", "finance.settle", "purchase.approve", "purchase.receive", "purchase.receive_pending_invoice", "purchase.confirm_invoice", "purchase.pricing", "products.bulk_edit", "fiscal.issue", "data.export", "customer.credit_limit", "sale.overdue_override", "sales.commissions", "sales_doc.quote", "sales_doc.order", "sales_doc.cancel",
       // §44: remover item, cancelar atendimento e devolução acima do limite sem autorização
       "pdv.remove_item", "pdv.cancel_cart", "sale.return_over_limit",
       // §49: comércio digital

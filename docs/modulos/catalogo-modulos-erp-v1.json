@@ -1222,6 +1222,7 @@
         ],
         "exports": [
           "sales",
+          "sales-no-note",
           "admin.terminals"
         ],
         "features": [
@@ -1234,6 +1235,7 @@
         "permissions": [
           "sale.cancel",
           "sale.discount_over_limit",
+          "sale.no_note",
           "sale.overdue_override",
           "pdv.remove_item",
           "pdv.cancel_cart",
@@ -4732,6 +4734,14 @@
     {
       "key": "sale.discount_over_limit",
       "label": "Aprovar desconto acima do limite",
+      "classification": "permission",
+      "governedBy": [
+        "vendas.pdv"
+      ]
+    },
+    {
+      "key": "sale.no_note",
+      "label": "Vender sem emitir a NFC-e (desmarcar “Emitir NFC-e”) — no caixa ou autorizando com login e senha",
       "classification": "permission",
       "governedBy": [
         "vendas.pdv"

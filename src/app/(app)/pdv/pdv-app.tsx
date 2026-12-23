@@ -755,7 +755,7 @@ export function PdvApp(props: PdvProps) {
               </span>
               <Badge tone={props.fiscal.tone}>{props.fiscal.label}</Badge>
             </label>
-            {cart.emitFiscal === false && <p className="col-span-2 text-xs text-amber-800">Sem NFC-e, a venda fica como “Sem documento fiscal”. Emita o documento no módulo Fiscal quando exigido.</p>}
+            {cart.emitFiscal === false && <p className="col-span-2 text-xs text-amber-800">Sem NFC-e, a venda fica como “Sem documento fiscal”. No pagamento, a loja que emite NFC-e pede o motivo e a autorização de um responsável.</p>}
           </div>
           <div className="rounded-lg border border-line bg-white p-3">
             <p className="mb-2 text-xs font-medium text-slate-500">Forma de pagamento (escolha na próxima etapa; combine meios se preciso)</p>
