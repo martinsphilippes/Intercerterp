@@ -498,6 +498,8 @@ export const MODULES_CATALOG: ModuleDef[] = [
   {
     key: "fiscal.nfce", name: "NFC-e", family: "fiscal", version: V, classification: "commercial", availability: "available", kinds: [...RETAIL],
     description: "Emissão, contingência, consulta, cancelamento e reimpressão de NFC-e.",
+    // decisão do titular (23/12/2026, §91): fora do prazo de cancelamento a única saída é a devolução; quem emite NFC-e precisa ter as duas
+    requires: ["vendas.devolucoes"],
     components: ["tec.fiscal"],
     configPrereqs: [{ key: "fiscal.config", description: "Configuração fiscal da filial, certificado e CSC" }],
     surfaces: { routes: ["/fiscal/nfce"], features: ["monitorContingencia"], permissions: ["fiscal.issue", "fiscal.contingency_monitor"] },

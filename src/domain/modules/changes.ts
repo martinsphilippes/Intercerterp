@@ -123,9 +123,11 @@ export async function simulateChanges(store: Store, input: ChangeSetInput, exist
   if (input.cascade) {
     // ponto fixo: desliga quem ficaria sem dependência obrigatória (inclusive grupos "basta um" sem alternativa ligada)
     const on = enabledSet({ companyId: input.companyId, mode, version: 0, modules: mods });
+    // falta que já existia (ex.: o catálogo passou a exigir uma unidade depois): só avisa, nunca desliga (§91)
+    const inherited = new Set(missingDependencies(MODULES_CATALOG, on).flatMap((m) => m.missing.map((k) => `${m.module}|${k}`)));
     for (const c of input.changes) if (c.action === "disable") on.delete(c.module); else on.add(c.module);
     for (let guard = 0; guard < 100; guard++) {
-      const miss = missingDependencies(MODULES_CATALOG, on).filter((m) => !seenKeys.has(m.module));
+      const miss = missingDependencies(MODULES_CATALOG, on).filter((m) => !seenKeys.has(m.module) && (Boolean(m.anyOf?.length) || m.missing.some((k) => !inherited.has(`${m.module}|${k}`))));
       if (!miss.length) break;
       for (const m of miss) {
         const from = [...m.missing, ...(m.anyOf ?? []).flat()].find((k) => seenKeys.has(k)) ?? m.missing[0];

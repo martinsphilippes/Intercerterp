@@ -961,7 +961,7 @@ export async function lateSaleNote(store: Store, sale: Doc): Promise<{ id: strin
   return null;
 }
 
-export async function cancelSale(ctx: Ctx, saleId: string, reason: string, opts: { terminalId?: string | null; goodsLeft?: boolean; /** empresa sem a unidade de devoluções: mantém o cancelamento só da venda */ allowLateNote?: boolean } = {}) {
+export async function cancelSale(ctx: Ctx, saleId: string, reason: string, opts: { terminalId?: string | null; goodsLeft?: boolean; /** sem uso nas telas desde a §91: empresa sem a unidade de devoluções também não cancela fora do prazo */ allowLateNote?: boolean } = {}) {
   requireAction(ctx, "sale.cancel");
   assert(reason?.trim(), "Informe o motivo do cancelamento.");
   const branchId = requireBranch(ctx);

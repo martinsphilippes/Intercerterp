@@ -2159,3 +2159,17 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
 - O CNPJ da operadora não vem na API: usa-se o do rodapé oficial do Mercado Pago, a conferir no comprovante.
 - Aprovada se os códigos chegam nas três formas (crédito, débito e Pix) e batem com o comprovante. Código:
   `src/domain/payments/point-proof.ts`. Testes: `tests/prova-maquininha.test.ts`.
+
+## 91. CPF ou CNPJ a partir de R$ 10.000, e NFC-e sempre com devoluções [Decisão do titular, 23/12/2026]
+
+- **NFC-e a partir de R$ 10.000,00, em todos os estados:** só com CPF ou CNPJ (Ajuste SINIEF 19/2016). O pagamento não abre
+  sem ele e o servidor confere de novo. Documento de estrangeiro ainda não é aceito nesse caso. No Ceará, acima de
+  R$ 10.000,00, continua valendo a NF-e (§89). Só vale para filial que emite NFC-e. Venda feita sem internet entra
+  normalmente. Substitui, na §89, "Nos outros estados nada mudou".
+- **A 04.02 exige a 08.04** no catálogo (2.8.25). Como a 08.04 é da Frente de caixa, a 04.02 passa a exigir também a 07.01.
+- **Empresa que já tem a 04.02 sem a 08.04:** nada liga nem desliga sozinho, nem quando chega uma licença nova.
+- **Nota fora do prazo sem a 08.04:** a venda não é cancelada. A tela explica e manda chamar o administrador da empresa, que
+  pede a ativação ao suporte. Substitui, na §89, "empresa sem a unidade de devoluções continua cancelando".
+- **NF-e (04.01):** não passa a exigir a 08.04, porque isso obrigaria a Frente de caixa em quem só tem NF-e ou loja virtual.
+- **Depois do teste da loja piloto:** bloquear NFC-e para veículo, órgão público e venda para outro estado.
+- Testes: `tests/nfce-identificacao-devolucoes.test.ts`.
