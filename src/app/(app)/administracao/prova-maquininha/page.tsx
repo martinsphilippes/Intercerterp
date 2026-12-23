@@ -46,7 +46,7 @@ export default async function Page() {
               </ul>
             ) : <p className="text-sm text-slate-600">Clique em “Buscar maquininhas”.</p>}
           </Card>
-          <Card title="2. Cobrança" description="Faça uma de cada forma: crédito, débito e Pix. O dinheiro é de verdade e pode ser devolvido aqui.">
+          <Card title="2. Cobrança" description="Faça uma de cada forma: crédito, débito e Pix. No Pix, pague pelo aplicativo de outro banco, não pelo do Mercado Pago. O dinheiro é de verdade e pode ser devolvido aqui.">
             {busy ? <p className="text-sm">Há uma cobrança em aberto. Termine ou cancele antes de enviar outra.</p> : ready.length ? <SendForm terminals={ready.map((t) => t.id)} /> : <p className="text-sm text-slate-600">Falta uma maquininha no modo PDV.</p>}
           </Card>
         </>
@@ -69,7 +69,7 @@ function Attempt({ a, on }: { a: ProofAttempt; on: boolean }) {
     ["Terminal", f.terminalId ?? none],
     ["Operadora informada", f.acquirer ?? "não informada"],
     ["CNPJ da operadora", <>{MERCADOPAGO_CNPJ} <span className="text-xs text-slate-500">(do cadastro, não vem na resposta: confira no comprovante)</span></>],
-    ...(a.kind === "qr" ? [] : [["Cartão", [f.brand, f.lastDigits && `final ${f.lastDigits}`].filter(Boolean).join(", ") || none] as [string, React.ReactNode]]),
+    ...(a.kind === "qr" ? [["Pago por", [f.provider === "external" ? "outro banco" : f.provider === "mercadopago" ? "Mercado Pago" : f.provider, f.brand].filter(Boolean).join(", ") || "não informado"] as [string, React.ReactNode]] : [["Cartão", [f.brand, f.lastDigits && `final ${f.lastDigits}`].filter(Boolean).join(", ") || none] as [string, React.ReactNode]]),
     ["Número no Mercado Pago", f.paymentId ?? none],
     ["Valor pago", f.paid == null ? none : formatMoney(f.paid)],
     ["Valor líquido", f.net == null ? none : <>{formatMoney(f.net)}{f.paid != null && <span className="text-xs text-slate-500"> (taxa de {formatMoney(f.paid - f.net)})</span>}</>],
@@ -79,7 +79,7 @@ function Attempt({ a, on }: { a: ProofAttempt; on: boolean }) {
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <strong>{PROOF_KINDS[a.kind]} — {formatMoney(a.amount)}</strong>
         <Badge tone={a.status === "processed" ? "good" : a.status === "failed" || a.status === "refused" ? "bad" : "neutral"}>{proofStatusLabel(a.status)}</Badge>
-        {v && <Badge tone={v.ok ? "good" : "bad"}>{v.ok ? "Códigos chegaram" : `Faltou: ${v.missing.join(" e ")}`}</Badge>}
+        {v && <Badge tone={v.ok ? "good" : v.inconclusive ? "neutral" : "bad"}>{v.ok ? "Códigos chegaram" : v.inconclusive ? "Não vale: pago pelo Mercado Pago. Repita com o aplicativo de outro banco" : `Faltou: ${v.missing.join(" e ")}`}</Badge>}
         <span className="text-xs text-slate-500">{formatDateTime(a.createdAt)} · {a.createdBy}</span>
       </div>
       {a.error && <p className="mb-2 text-red-700">{a.error}</p>}

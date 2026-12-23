@@ -6,7 +6,7 @@ import type { Store } from "@/lib/db/types";
 import { DEFAULT_ROLES, FIRM_ROLES, PARTNER_ROLES, PLATFORM_ACTIONS } from "@/lib/permissions";
 import { INTEGRATION_CATALOG } from "@/domain/integrations";
 import {
-  cancelProofCharge, checkProofCharge, extractProof, POINT_PROOF_ACTION, POINT_PROOF_ENV, pointProofOn, pointProofState, proofVerdict, refreshProofTerminals, refundProofCharge, resendProofCharge, sendProofCharge, setProofTerminalMode,
+  cancelProofCharge, checkProofCharge, closeProofCharge, extractProof, POINT_PROOF_ACTION, POINT_PROOF_ENV, pointProofOn, pointProofState, proofVerdict, refreshProofTerminals, refundProofCharge, resendProofCharge, sendProofCharge, setProofTerminalMode,
 } from "@/domain/payments/point-proof";
 
 /** §90 — prova temporária da maquininha: só plataforma, uma cobrança por vez, sem dado de pessoa. */
@@ -36,6 +36,7 @@ beforeEach(async () => {
   vi.stubEnv(POINT_PROOF_ENV, "APP_USR-segredo-da-prova");
   calls.length = 0;
   for (const s of await listAll(store, "settings", { filters: [["eq", "key", "payments.pointProof"]] })) await store.delete("settings", s.id);
+  for (const c of await listAll(store, "counters", { filters: [["eq", "key", "payments.pointProof"]] })) await store.delete("counters", c.id);
   reply = (m, p) => p.startsWith("/terminals/v1/list") ? { body: { data: { terminals: [{ id: TERM, operating_mode: "STANDALONE" }] } } } : { body: { id: "ORD1", status: "created" } };
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
     const path = url.replace("https://api.mercadopago.com", "");
@@ -96,6 +97,40 @@ describe("cobrança", () => {
     await expect(send()).rejects.toThrow(/cobrança aberta/);
     expect((await pointProofState(adm)).attempts[0].status).toBe("refused");
   });
+  it("dois envios ao mesmo tempo: só um sai, e nenhuma gravação simultânea se perde", async () => {
+    const r = await Promise.allSettled([send(), send("qr"), refreshProofTerminals(adm), send("debit_card")]);
+    expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(2);
+    expect(calls.filter((c) => c.path === "/v1/orders")).toHaveLength(1);
+    const s = await pointProofState(adm);
+    expect(s.attempts).toHaveLength(1);
+    expect(s.attempts[0].orderId).toBe("ORD1");
+    expect(s.terminals).toHaveLength(1);
+  });
+  it("reenvio recusado não encerra; só a pessoa encerra, e depois de 12 h não repete", async () => {
+    reply = () => "timeout";
+    await expect(send()).rejects.toThrow(/não respondeu/);
+    const { ref } = (await pointProofState(adm)).attempts[0];
+    reply = () => ({ status: 401 });
+    await expect(resendProofCharge(adm, ref)).rejects.toThrow(/credencial/);
+    expect((await pointProofState(adm)).attempts[0].status).toBe("sending");
+    await expect(send()).rejects.toThrow(/em aberto/);
+    const n = calls.length;
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 13 * 3600_000);
+    try { await expect(resendProofCharge(adm, ref)).rejects.toThrow(/muito tempo/); } finally { vi.restoreAllMocks(); }
+    expect(calls).toHaveLength(n);
+    expect((await closeProofCharge(adm, ref)).status).toBe("closed");
+    await expect(closeProofCharge(adm, ref)).rejects.toThrow(/já terminou/);
+  });
+  it("pagamento sem detalhes: a cobrança fica paga e ainda pode ser devolvida", async () => {
+    const a = await send();
+    reply = (_m, p) => (p.startsWith("/v1/payments/") ? { status: 403 } : { body: order("credit_card") });
+    const b = await checkProofCharge(adm, a.ref);
+    expect(b.status).toBe("processed");
+    expect(b.error).toMatch(/detalhes do pagamento/);
+    expect(proofVerdict(b)).toMatchObject({ ok: false, missing: ["código da autorização"] });
+    reply = () => ({ body: { status: "refunded" } });
+    expect((await refundProofCharge(adm, a.ref)).status).toBe("refunded");
+  });
   it("modo PDV liga e desliga", async () => {
     reply = () => ({ body: {} });
     await setProofTerminalMode(adm, TERM, "PDV");
@@ -114,7 +149,7 @@ describe("o que volta", () => {
     reply = (_m, p) => ({ body: p.startsWith("/v1/payments/998877") ? cardPayment : order("credit_card") });
     const b = await checkProofCharge(adm, a.ref);
     expect(b.found).toMatchObject({ authorizationCode: "123456", terminalId: TERM, brand: "master", lastDigits: "4321", acquirer: "adq", paid: 500, net: 486 });
-    expect(proofVerdict(b)).toEqual({ ok: true, missing: [] });
+    expect(proofVerdict(b)).toEqual({ ok: true, missing: [], inconclusive: false });
     const saved = JSON.stringify([await listAll(store, "settings", { filters: [["eq", "key", "payments.pointProof"]] }), await listAll(store, "audit_logs")]);
     for (const x of ["FULANO", "11122233344", "fulano@", "555555", "segredo-da-prova"]) expect(saved).not.toContain(x);
     reply = () => ({ body: { status: "refunded" } });
@@ -127,10 +162,11 @@ describe("o que volta", () => {
     expect(E2E).toHaveLength(32);
     expect(found).toMatchObject({ endToEndId: E2E, endToEndPath: "payment.point_of_interaction.transaction_data.transaction_id", authorizationCode: null });
     const base = { ref: "x", kind: "qr" as const, amount: 500, terminalId: TERM, status: "processed", orderId: "ORD1", createdAt: "", createdBy: "", checkedAt: null, error: null };
-    expect(proofVerdict({ ...base, found })).toEqual({ ok: true, missing: [] });
+    expect(proofVerdict({ ...base, found })).toEqual({ ok: true, missing: [], inconclusive: false });
     const without = extractProof(order("qr"), { ...pay, point_of_interaction: { transaction_data: { bank_info: { payer: { ref: E2E } } } } });
     expect(without.endToEndId).toBeNull();
-    expect(proofVerdict({ ...base, found: without })!.missing).toEqual(["código único do Pix (endToEndId)"]);
+    expect(proofVerdict({ ...base, found: without })).toEqual({ ok: false, missing: ["código único do Pix (endToEndId)"], inconclusive: false });
+    expect(proofVerdict({ ...base, found: { ...without, provider: "mercadopago" } })!.inconclusive).toBe(true);
   });
   it("não cria venda, cobrança, título nem nota; o histórico fica na empresa da plataforma", async () => {
     const count = async () => Promise.all(["sales", "payment_intents", "titles", "fiscal_documents", "sale_payments"].map(async (c) => (await listAll(store, c)).length));

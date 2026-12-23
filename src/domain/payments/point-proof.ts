@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
-import { findOne } from "@/lib/db";
-import type { Doc } from "@/lib/db/types";
+import { detId, findOne, isConflict } from "@/lib/db";
+import type { Doc, Store } from "@/lib/db/types";
 import { unscoped } from "@/lib/db/scoped-store";
 import { audit } from "@/lib/core/audit";
 import { ctxForCompany, requireAction, type Ctx } from "@/lib/core/ctx";
@@ -28,6 +28,9 @@ export const PROOF_MAX = 1000;
 const SCOPE = "platform";
 const KEY = "payments.pointProof";
 const KEEP = 20;
+const VERSION_ID = detId("counter", KEY);
+/** o provedor guarda a referência repetida por 24 h; depois disso um novo envio poderia virar outra cobrança */
+const RESEND_MS = 12 * 3600_000;
 
 export const PROOF_KINDS = { credit_card: "Crédito à vista", debit_card: "Débito", qr: "Pix" } as const;
 export type ProofKind = keyof typeof PROOF_KINDS;
@@ -40,6 +43,8 @@ export interface ProofFound {
   endToEndPath: string | null;
   terminalId: string | null;
   acquirer: string | null;
+  /** no Pix: "mercadopago" (pago dentro do Mercado Pago) ou "external" (outro banco) */
+  provider: string | null;
   brand: string | null;
   lastDigits: string | null;
   installments: number | null;
@@ -64,7 +69,7 @@ export interface ProofAttempt {
   found: ProofFound | null;
   error: string | null;
 }
-interface ProofState { terminals: ProofTerminal[]; attempts: ProofAttempt[] }
+interface ProofState { version: number; terminals: ProofTerminal[]; attempts: ProofAttempt[] }
 
 const token = () => process.env[POINT_PROOF_ENV]?.trim() || null;
 export const pointProofOn = () => Boolean(token());
@@ -114,29 +119,61 @@ function guard(ctx: Ctx) {
   requireAction(ctx, POINT_PROOF_ACTION);
 }
 
-const load = async (ctx: Ctx): Promise<ProofState> => {
-  const s = await getSetting<ProofState | null>(unscoped(ctx.store), SCOPE, null, KEY, null);
-  return { terminals: s?.terminals ?? [], attempts: s?.attempts ?? [] };
+const load = async (store: Store): Promise<ProofState> => {
+  const s = await getSetting<ProofState | null>(store, SCOPE, null, KEY, null);
+  return { version: s?.version ?? 0, terminals: s?.terminals ?? [], attempts: s?.attempts ?? [] };
 };
-const save = (ctx: Ctx, s: ProofState) => setSetting(unscoped(ctx.store), SCOPE, null, KEY, { terminals: s.terminals.slice(0, 50), attempts: s.attempts.slice(0, KEEP) }, ctx.user.id);
+
+/** Leitura direto do banco: a memória curta de `settings` (15 s por servidor) esconderia uma cobrança recém-enviada. */
+const fresh = (ctx: Ctx) => unscoped(ctx.store).transaction((t) => load(t));
+
+/**
+ * Toda mudança relê o estado e só grava se ninguém gravou no meio (contador de versão); senão, refaz com o estado novo.
+ * Assim duas abas ou dois servidores nunca apagam a cobrança um do outro. Nenhuma chamada ao provedor acontece aqui dentro.
+ */
+async function mutate(ctx: Ctx, change: (s: ProofState) => Pick<ProofState, "terminals" | "attempts">): Promise<ProofState> {
+  const store = unscoped(ctx.store);
+  if (!(await store.get("counters", VERSION_ID))) {
+    await store.create("counters", { key: KEY, value: 0 }, VERSION_ID).catch((e) => { if (!isConflict(e)) throw e; });
+  }
+  for (let i = 0; ; i++) {
+    try {
+      return await store.transaction(async (t) => {
+        const s = await load(t);
+        const version = s.version + 1;
+        await t.increment("counters", VERSION_ID, "value", 1, { min: version, max: version });
+        const c = change(s);
+        const next: ProofState = { version, terminals: c.terminals.slice(0, 50), attempts: c.attempts.slice(0, KEEP) };
+        await setSetting(t, SCOPE, null, KEY, next, ctx.user.id);
+        return next;
+      });
+    } catch (e) {
+      if (!isConflict(e) || i >= 7) throw e;
+      await new Promise((ok) => setTimeout(ok, 20 + Math.random() * 60));
+    }
+  }
+}
 
 export async function pointProofState(ctx: Ctx): Promise<ProofState> {
   guard(ctx);
-  return load(ctx);
+  return fresh(ctx);
 }
 
 /** O histórico fica na empresa da plataforma, nunca na empresa aberta na tela. */
-async function log(ctx: Ctx, action: string, summary: string, entityId: string | null = null) {
+async function platformCtx(ctx: Ctx): Promise<Ctx> {
   const platform = await findOne(unscoped(ctx.store), "companies", [["eq", "isPlatform", true]]);
   assert(platform, "Não há empresa da plataforma cadastrada: sem ela a prova não fica no histórico.");
-  await audit(await ctxForCompany(ctx, (platform as Doc).id), { module: "admin", action: `point_proof.${action}`, entityType: "point_proof", entityId, summary });
+  return ctxForCompany(ctx, (platform as Doc).id);
+}
+async function log(ctx: Ctx, action: string, summary: string, entityId: string | null = null) {
+  await audit(await platformCtx(ctx), { module: "admin", action: `point_proof.${action}`, entityType: "point_proof", entityId, summary });
 }
 
 export async function refreshProofTerminals(ctx: Ctx): Promise<ProofTerminal[]> {
   guard(ctx);
   const r = await call("GET", "/terminals/v1/list?limit=50&offset=0").catch((e) => { throw friendly(e); });
   const terminals = ((r?.data?.terminals ?? []) as any[]).filter((t) => t?.id).map((t) => ({ id: String(t.id), mode: String(t.operating_mode ?? "") }));
-  await save(ctx, { ...(await load(ctx)), terminals });
+  await mutate(ctx, (s) => ({ ...s, terminals }));
   await log(ctx, "terminals", `Prova da maquininha: ${terminals.length} encontrada(s) na conta`);
   return terminals;
 }
@@ -145,10 +182,9 @@ export async function refreshProofTerminals(ctx: Ctx): Promise<ProofTerminal[]> 
 export async function setProofTerminalMode(ctx: Ctx, terminalId: string, mode: "PDV" | "STANDALONE") {
   guard(ctx);
   assert(mode === "PDV" || mode === "STANDALONE", "Modo inválido.");
-  const s = await load(ctx);
-  assert(s.terminals.some((t) => t.id === terminalId), "Maquininha não encontrada: busque de novo.");
+  assert((await fresh(ctx)).terminals.some((t) => t.id === terminalId), "Maquininha não encontrada: busque de novo.");
   await call("PATCH", "/terminals/v1/setup", { body: { terminals: [{ id: terminalId, operating_mode: mode }] } }).catch((e) => { throw friendly(e); });
-  await save(ctx, { ...s, terminals: s.terminals.map((t) => (t.id === terminalId ? { ...t, mode } : t)) });
+  await mutate(ctx, (s) => ({ ...s, terminals: s.terminals.map((t) => (t.id === terminalId ? { ...t, mode } : t)) }));
   await log(ctx, "mode", `Prova da maquininha: ${terminalId} em ${mode === "PDV" ? "modo PDV" : "modo normal"}`, terminalId);
 }
 
@@ -157,17 +193,19 @@ export async function sendProofCharge(ctx: Ctx, input: { kind: string; amount: n
   assert(pointProofOn(), "A prova está desligada: falta a credencial no servidor.", "point_proof_off");
   assert(Object.hasOwn(PROOF_KINDS, input.kind), "Escolha crédito, débito ou Pix.");
   assert(Number.isInteger(input.amount) && input.amount >= PROOF_MIN && input.amount <= PROOF_MAX, `O valor da prova vai de ${formatMoney(PROOF_MIN)} a ${formatMoney(PROOF_MAX)}.`);
-  const s = await load(ctx);
-  assert(s.terminals.some((t) => t.id === input.terminalId), "Escolha a maquininha da lista.");
-  assert(!s.attempts.some(proofIsOpen), "Há uma cobrança em aberto. Consulte, repita o envio ou cancele antes de mandar outra.", "point_proof_open");
+  await platformCtx(ctx); // sem onde registrar o histórico, nada é enviado
   const a: ProofAttempt = {
     ref: `PROVA-${crypto.randomUUID()}`, kind: input.kind as ProofKind, amount: input.amount, terminalId: input.terminalId, status: "sending",
     orderId: null, createdAt: nowIso(), createdBy: ctx.user.name, checkedAt: null, found: null, error: null,
   };
   // gravada antes do envio: se a resposta se perder, a mesma referência é repetida e o provedor não duplica
-  await save(ctx, { ...s, attempts: [a, ...s.attempts] });
+  await mutate(ctx, (s) => {
+    assert(s.terminals.some((t) => t.id === input.terminalId), "Escolha a maquininha da lista.");
+    assert(!s.attempts.some(proofIsOpen), "Há uma cobrança em aberto. Termine, cancele ou encerre antes de mandar outra.", "point_proof_open");
+    return { ...s, attempts: [a, ...s.attempts] };
+  });
   await log(ctx, "send", `Prova da maquininha: ${PROOF_KINDS[a.kind]} de ${formatMoney(a.amount)} enviado para ${a.terminalId}`, a.ref);
-  return transmit(ctx, a);
+  return transmit(ctx, a, true);
 }
 
 /** Repete um envio sem resposta, com a mesma referência. */
@@ -175,10 +213,11 @@ export async function resendProofCharge(ctx: Ctx, ref: string): Promise<ProofAtt
   guard(ctx);
   const a = await attempt(ctx, ref);
   assert(a.status === "sending" && !a.orderId, "Esta cobrança já foi recebida pelo Mercado Pago.");
-  return transmit(ctx, a);
+  assert(Date.now() - Date.parse(a.createdAt) < RESEND_MS, "Passou muito tempo para repetir este envio com segurança. Confira no Mercado Pago e encerre.");
+  return transmit(ctx, a, false);
 }
 
-async function transmit(ctx: Ctx, a: ProofAttempt): Promise<ProofAttempt> {
+async function transmit(ctx: Ctx, a: ProofAttempt, first: boolean): Promise<ProofAttempt> {
   try {
     const o = await call("POST", "/v1/orders", {
       idem: a.ref,
@@ -191,42 +230,56 @@ async function transmit(ctx: Ctx, a: ProofAttempt): Promise<ProofAttempt> {
     if (!o?.id) throw new MpError(0, "sem_identificador");
     return await patch(ctx, a.ref, { orderId: String(o.id), status: String(o.status ?? "created"), error: null });
   } catch (e) {
-    // recusa definitiva encerra; sem resposta, limite ou falha do provedor continua "sending" para repetir
-    const refused = e instanceof MpError && e.status >= 400 && e.status < 500 && ![408, 425, 429].includes(e.status);
-    await patch(ctx, a.ref, { status: refused ? "refused" : "sending", error: explain(e) });
+    // recusa definitiva do primeiro envio encerra. Num reenvio não: o primeiro pode ter chegado, e só a pessoa encerra
+    const refused = first && e instanceof MpError && e.status >= 400 && e.status < 500 && ![408, 425, 429].includes(e.status);
+    await patch(ctx, a.ref, (x) => (x.orderId || x.status !== "sending" ? {} : { status: refused ? "refused" : "sending", error: explain(e) }));
     throw friendly(e);
   }
 }
 
 async function attempt(ctx: Ctx, ref: string): Promise<ProofAttempt> {
-  const a = (await load(ctx)).attempts.find((x) => x.ref === ref);
+  const a = (await fresh(ctx)).attempts.find((x) => x.ref === ref);
   assert(a, "Cobrança da prova não encontrada.");
   return a as ProofAttempt;
 }
 
-async function patch(ctx: Ctx, ref: string, p: Partial<ProofAttempt>): Promise<ProofAttempt> {
-  const s = await load(ctx);
-  await save(ctx, { ...s, attempts: s.attempts.map((x) => (x.ref === ref ? { ...x, ...p } : x)) });
-  return attempt(ctx, ref);
+async function patch(ctx: Ctx, ref: string, p: Partial<ProofAttempt> | ((a: ProofAttempt) => Partial<ProofAttempt>)): Promise<ProofAttempt> {
+  const s = await mutate(ctx, (x) => ({ ...x, attempts: x.attempts.map((a) => (a.ref === ref ? { ...a, ...(typeof p === "function" ? p(a) : p) } : a)) }));
+  return s.attempts.find((a) => a.ref === ref)!;
+}
+
+/** Saída para quando o sistema não consegue saber o resultado: a pessoa confere no Mercado Pago e encerra aqui. */
+export async function closeProofCharge(ctx: Ctx, ref: string): Promise<ProofAttempt> {
+  guard(ctx);
+  const a = await attempt(ctx, ref);
+  assert(proofIsOpen(a), "Esta cobrança já terminou.");
+  await log(ctx, "close", `Prova da maquininha: ${PROOF_KINDS[a.kind]} de ${formatMoney(a.amount)} encerrada à mão, conferida no Mercado Pago`, ref);
+  return patch(ctx, ref, (x) => (proofIsOpen(x) ? { status: "closed" } : {}));
 }
 
 export async function checkProofCharge(ctx: Ctx, ref: string): Promise<ProofAttempt> {
   guard(ctx);
   const a = await attempt(ctx, ref);
   assert(a.orderId, "O envio ainda não foi confirmado: use “Repetir o envio”.");
+  let order: any;
   try {
-    const order = await call("GET", `/v1/orders/${encodeURIComponent(a.orderId!)}`);
-    const p = order?.transactions?.payments?.[0];
-    let payment: any = null;
-    if (p?.reference_id && /^\d{1,30}$/.test(String(p.reference_id)))
-      payment = await call("GET", `/v1/payments/${p.reference_id}`).catch((e) => { if (e instanceof MpError && e.status === 404) return null; throw e; });
-    const status = String(order?.status ?? a.status);
-    const updated = await patch(ctx, ref, { status, checkedAt: nowIso(), error: null, found: p?.reference_id || payment ? extractProof(order, payment) : a.found });
-    if (status !== a.status) await log(ctx, "check", `Prova da maquininha: ${PROOF_KINDS[a.kind]} de ${formatMoney(a.amount)} — situação ${proofStatusLabel(status)}`, ref);
-    return updated;
+    order = await call("GET", `/v1/orders/${encodeURIComponent(a.orderId!)}`);
   } catch (e) {
     await patch(ctx, ref, { error: explain(e) });
     throw friendly(e);
+  }
+  // a situação é gravada antes de buscar o pagamento: se só essa busca falhar, a cobrança paga continua podendo ser devolvida
+  const status = String(order?.status ?? a.status);
+  await patch(ctx, ref, { status, checkedAt: nowIso(), error: null });
+  if (status !== a.status) await log(ctx, "check", `Prova da maquininha: ${PROOF_KINDS[a.kind]} de ${formatMoney(a.amount)} — situação ${proofStatusLabel(status)}`, ref);
+  const id = String(order?.transactions?.payments?.[0]?.reference_id ?? "");
+  if (!id) return attempt(ctx, ref);
+  try {
+    if (!/^\d{1,30}$/.test(id)) throw new BusinessError("O número do pagamento veio num formato diferente do esperado.");
+    const payment = await call("GET", `/v1/payments/${id}`);
+    return await patch(ctx, ref, { found: extractProof(order, payment) });
+  } catch (e) {
+    return patch(ctx, ref, (x) => ({ found: x.found ?? extractProof(order, null), error: `Não consegui ler os detalhes do pagamento. ${explain(e)}`.slice(0, 300) }));
   }
 }
 
@@ -250,7 +303,7 @@ export async function refundProofCharge(ctx: Ctx, ref: string): Promise<ProofAtt
 
 const STATUS: Record<string, string> = {
   sending: "Envio sem confirmação", refused: "Recusada no envio", created: "Enviada", at_terminal: "Na maquininha", processing: "Processando", action_required: "Conferir na maquininha",
-  processed: "Paga", canceled: "Cancelada", failed: "Não aprovada", expired: "Vencida", refunded: "Devolvida",
+  processed: "Paga", canceled: "Cancelada", failed: "Não aprovada", expired: "Vencida", closed: "Encerrada à mão", refunded: "Devolvida",
 };
 export const proofStatusLabel = (s: string) => STATUS[s] ?? s;
 
@@ -283,7 +336,7 @@ export function extractProof(order: any, payment: any): ProofFound {
   const found = e2e as { value: string; path: string } | null;
   return {
     authorizationCode: text(payment?.authorization_code, 40), endToEndId: found?.value ?? null, endToEndPath: found?.path ?? null,
-    terminalId: text(order?.config?.point?.terminal_id), acquirer: text(payment?.acquirer), brand: text(payment?.payment_method_id ?? p.payment_method?.id, 40),
+    terminalId: text(order?.config?.point?.terminal_id), acquirer: text(payment?.acquirer), provider: text(p.provider, 40), brand: text(payment?.payment_method_id ?? p.payment_method?.id, 40),
     lastDigits: digits && /^\d{4}$/.test(digits) ? digits : null, installments: Number(payment?.installments ?? p.payment_method?.installments) || null,
     paymentId: text(payment?.id ?? p.reference_id, 40), paymentStatus: text(payment?.status, 40),
     paid: cents(p.paid_amount ?? payment?.transaction_amount), net: cents(payment?.transaction_details?.net_received_amount), fieldNames: names.slice(0, 40),
@@ -291,10 +344,12 @@ export function extractProof(order: any, payment: any): ProofFound {
 }
 
 /** O que a nota precisa para este pagamento: cartão = código da autorização; Pix = endToEndId; e o terminal. */
-export function proofVerdict(a: ProofAttempt): { ok: boolean; missing: string[] } | null {
+export function proofVerdict(a: ProofAttempt): { ok: boolean; missing: string[]; inconclusive: boolean } | null {
   if (!a.found || !["processed", "refunded"].includes(a.status)) return null;
   const missing: string[] = [];
   if (a.kind === "qr" ? !a.found.endToEndId : !a.found.authorizationCode) missing.push(a.kind === "qr" ? "código único do Pix (endToEndId)" : "código da autorização");
   if (!a.found.terminalId) missing.push("terminal");
-  return { ok: !missing.length, missing };
+  // Pix pago pelo próprio Mercado Pago pode não passar pelo Banco Central: não prova nada, precisa de outro banco
+  const inconclusive = a.kind === "qr" && !a.found.endToEndId && (a.found.provider === "mercadopago" || (a.found.brand != null && a.found.brand !== "pix"));
+  return { ok: !missing.length, missing, inconclusive };
 }

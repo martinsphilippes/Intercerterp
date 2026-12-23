@@ -4,7 +4,7 @@ import { ActionButton, ActionForm } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
 import { Field, FormGrid, Select } from "@/components/ui/form";
 import { MoneyInput } from "@/components/ui/money-input";
-import { cancelProofAction, checkProofAction, findTerminalsAction, refundProofAction, resendProofAction, sendProofAction, setTerminalModeAction } from "./actions";
+import { cancelProofAction, checkProofAction, closeProofAction, findTerminalsAction, refundProofAction, resendProofAction, sendProofAction, setTerminalModeAction } from "./actions";
 
 export const FindTerminalsButton = () => <ActionButton action={findTerminalsAction} label="Buscar maquininhas" variant="primary" />;
 
@@ -34,6 +34,7 @@ export function AttemptButtons({ reference, sent, open, paid }: { reference: str
       {sent && <ActionButton action={checkProofAction.bind(null, reference)} label="Consultar" size="sm" variant="primary" />}
       {open && !sent && <ActionButton action={resendProofAction.bind(null, reference)} label="Repetir o envio" size="sm" />}
       {open && sent && <ActionButton action={cancelProofAction.bind(null, reference)} label="Cancelar" size="sm" variant="ghost" confirm="Cancelar esta cobrança?" />}
+      {open && <ActionButton action={closeProofAction.bind(null, reference)} label="Encerrar à mão" size="sm" variant="ghost" confirm="Encerrar aqui não cancela nada na maquininha. Antes, confira no aplicativo do Mercado Pago se houve pagamento. Já conferiu?" />}
       {paid && <ActionButton action={refundProofAction.bind(null, reference)} label="Devolver o valor" size="sm" variant="ghost" confirm="Devolver o valor inteiro a quem pagou?" />}
     </div>
   );

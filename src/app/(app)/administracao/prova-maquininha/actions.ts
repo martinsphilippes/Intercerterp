@@ -1,7 +1,7 @@
 "use server";
 
 import { runAction, fstr } from "@/lib/server/action";
-import { cancelProofCharge, checkProofCharge, proofStatusLabel, refreshProofTerminals, refundProofCharge, resendProofCharge, sendProofCharge, setProofTerminalMode } from "@/domain/payments/point-proof";
+import { cancelProofCharge, checkProofCharge, closeProofCharge, proofStatusLabel, refreshProofTerminals, refundProofCharge, resendProofCharge, sendProofCharge, setProofTerminalMode } from "@/domain/payments/point-proof";
 
 /** Prova temporária da maquininha (§90) — só o administrador da plataforma; as regras ficam no domínio. */
 const REVALIDATE = ["/administracao/prova-maquininha"];
@@ -51,5 +51,12 @@ export async function refundProofAction(ref: string) {
   return runAction({ entitlement: "plataforma.administracao", action: "refundProofAction", module: "admin", op: "edit", revalidate: REVALIDATE }, async (s) => {
     await refundProofCharge(s.ctx, ref);
     return { ok: true as const, message: "Devolução pedida. Consulte para confirmar." };
+  });
+}
+
+export async function closeProofAction(ref: string) {
+  return runAction({ entitlement: "plataforma.administracao", action: "closeProofAction", module: "admin", op: "edit", revalidate: REVALIDATE }, async (s) => {
+    await closeProofCharge(s.ctx, ref);
+    return { ok: true as const, message: "Cobrança encerrada aqui." };
   });
 }

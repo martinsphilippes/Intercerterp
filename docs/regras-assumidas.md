@@ -2150,7 +2150,10 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
   integração:** não cria venda, título nem nota. Sai do sistema depois da prova.
 - Desligada enquanto a variável `PROVA_POINT_ACCESS_TOKEN` não existir no servidor. O nome fica fora dos prefixos da Central de
   integrações: nenhuma empresa consegue usar essa credencial.
-- Uma cobrança por vez. Envio sem resposta é repetido com a mesma referência, para não duplicar.
+- Uma cobrança por vez, também entre abas e servidores. Envio sem resposta é repetido com a mesma referência, por até 12 h, para
+  não duplicar; um reenvio recusado não encerra a cobrança (o primeiro pode ter chegado). Sem resultado certo, a pessoa confere no
+  Mercado Pago e encerra à mão.
+- Pix pago pelo próprio Mercado Pago e sem `endToEndId` não vale como prova: repete-se pelo aplicativo de outro banco.
 - Guarda só dados da operação; nada do pagador ou do titular do cartão é lido ou gravado. O histórico fica na empresa da
   plataforma. A resposta completa não é guardada nem vai ao registro do servidor, só os nomes dos campos técnicos.
 - O CNPJ da operadora não vem na API: usa-se o do rodapé oficial do Mercado Pago, a conferir no comprovante.
