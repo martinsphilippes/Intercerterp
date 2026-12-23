@@ -5,6 +5,7 @@ import { roleTemplatesFor } from "@/lib/permissions";
 import { DEFAULT_TZ, today } from "@/lib/dates";
 import { onlyDigits } from "@/lib/core/text";
 import { setSetting } from "@/lib/core/settings";
+import { createControlledCompany, type CompanyControlSeed } from "./modules/company-setup";
 
 /**
  * Cria uma empresa operacional com parâmetros iniciais simples e editáveis:
@@ -13,7 +14,7 @@ import { setSetting } from "@/lib/core/settings";
  */
 export async function createCompanyWithDefaults(
   store: Store,
-  input: { name: string; tradeName?: string; cnpj?: string; regime?: string; uf?: string; cityName?: string; cityCode?: string; branchName?: string; createdBy?: string; key?: string; kind?: "retail" | "accounting" | "certification" },
+  input: { name: string; tradeName?: string; cnpj?: string; regime?: string; uf?: string; cityName?: string; cityCode?: string; branchName?: string; createdBy?: string; key?: string; kind?: "retail" | "accounting" | "certification"; /** nasce com o controle de módulos (§92); quem chama conclui com `provisionModules` */ control?: CompanyControlSeed },
 ): Promise<{ company: Doc; branch: Doc; roles: Record<string, Doc> }> {
   const kind = input.kind ?? "retail";
   const firm = kind === "accounting";
@@ -26,7 +27,7 @@ export async function createCompanyWithDefaults(
     const ex = await store.get(collection, id);
     if (ex) return ex;
     try {
-      return await store.create(collection, data, id);
+      return collection === "companies" && input.control ? await createControlledCompany(store, data, id, input.control) : await store.create(collection, data, id);
     } catch (e) {
       if (isConflict(e)) {
         const again = await store.get(collection, id);

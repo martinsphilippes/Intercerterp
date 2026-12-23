@@ -1020,3 +1020,9 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Regras em regras-assumidas §91. Banco: nenhuma tabela ou coluna nova.
 - Três testes antigos descreviam o comportamento anterior e foram ajustados com a aprovação do titular (PR 75).
 - Empresas com NFC-e e sem devoluções hoje: nenhuma (contagem de 23/12/2026).
+
+## Empresa nova sempre com controle de módulos (23/12/2026)
+
+- Escolha obrigatória na tela, parceiro novo já com controle e criação interrompida que pode ser retomada. Regras em
+  regras-assumidas §92. Banco: nenhuma tabela ou coluna nova. Catálogo não muda.
+- Próximo, já aprovado: permissão, motivo e relatório para quem desmarca "Emitir NFC-e".

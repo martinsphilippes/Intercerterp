@@ -19,6 +19,7 @@ import { queryBranches } from "../queries";
 import { setCompanyStatusAction } from "../actions";
 import { CompanyUsersForm } from "../forms";
 import { companyView } from "../access";
+import { unfinishedCreation } from "@/domain/modules/company-setup";
 import { InterosLinkCard } from "../interos-link";
 import { unscoped } from "@/lib/db/scoped-store";
 import { resolveRoleId } from "@/lib/auth/users";
@@ -34,6 +35,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!cc) notFound();
   const c = await cc.store.getOrThrow("companies", id);
   const branches = await queryBranches(s, id);
+  const unfinished = await unfinishedCreation(unscoped(cc.store), id);
   const users = await listAll(cc.store, "users");
   const linked = users.filter((u) => u.isAdmin || (u.companyIds ?? []).includes(id));
   const fiscal = await listAll(cc.store, "fiscal_configs", { filters: [["eq", "companyId", id]] });
@@ -77,6 +79,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </>
         }
       />
+      {unfinished && (
+        <div className="mb-4">
+          <Notice tone="warn" title="Criação não concluída">
+            A criação parou no meio: a empresa está só com o básico, sem módulos.{" "}
+            {unfinished.origin === "rede" ? "Para concluir, repita o cadastro em Rede de certificação › Novo parceiro" : "Para concluir, repita o cadastro em Nova empresa"}, com o mesmo CNPJ (ou a mesma razão social, se não houver CNPJ). Nada será duplicado.
+          </Notice>
+        </div>
+      )}
       {inactive && (
         <div className="mb-4">
           <Notice tone="warn" title="Empresa inativa">A empresa não pode ser selecionada como unidade de trabalho nem operar (vendas, caixa, estoque, financeiro). Reative-a para voltar a usá-la.</Notice>

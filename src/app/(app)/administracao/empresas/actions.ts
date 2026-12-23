@@ -29,7 +29,7 @@ export async function saveCompanyAction(fd: FormData) {
       return { ok: true as const, message: "Empresa atualizada.", redirect: `/administracao/empresas/${id}` };
     }
     const selected = fd.getAll("modules").map(String).filter(Boolean);
-    const r = await createCompany(s.ctx, { ...input, branchName: fopt(fd, "branchName") ?? undefined, modules: fd.has("modules") ? selected : null });
+    const r = await createCompany(s.ctx, { ...input, branchName: fopt(fd, "branchName") ?? undefined, modules: selected, moduleChoice: { control: fopt(fd, "moduleChoice"), reason: fopt(fd, "noControlReason") } });
     return { ok: true as const, message: "Empresa criada com a filial matriz e parametrização inicial. Configure o fiscal antes de emitir documentos.", redirect: `/administracao/empresas/${r.company.id}` };
   });
 }

@@ -135,30 +135,57 @@ export function companyData(input: CompanyInput) {
   };
 }
 
+/**
+ * Escolha obrigatória na tela (§92): com controle (os módulos marcados) ou, só para o administrador da plataforma, sem
+ * controle e com motivo. Chamada interna sem `moduleChoice` recebe o conjunto do tipo, com controle.
+ */
+export interface ModuleChoice {
+  control: string | null;
+  reason?: string | null;
+}
+
+function checkModuleChoice(ctx: Ctx, choice: ModuleChoice, modules: string[] | null | undefined): { reason: string } | null {
+  if (choice.control === "modules") {
+    assert(modules?.length, "Marque ao menos um módulo para a empresa.");
+    return null;
+  }
+  assert(choice.control === "none", "Escolha os módulos da empresa antes de criar.");
+  if (!ctx.user.isAdmin) throw new PermissionError("Só o administrador da plataforma cria empresa sem controle de módulos.");
+  const reason = String(choice.reason ?? "").trim();
+  assert(reason.length >= 10, "Informe o motivo de criar a empresa sem controle de módulos (ao menos 10 caracteres).");
+  return { reason };
+}
+
 /** Nova empresa com parametrização inicial (matriz, depósitos, perfis, tabela, contas, meios e condições). */
-export async function createCompany(ctx: Ctx, input: CompanyInput & { branchName?: string; modules?: string[] | null }) {
+export async function createCompany(ctx: Ctx, input: CompanyInput & { branchName?: string; modules?: string[] | null; moduleChoice?: ModuleChoice }) {
   requirePerm(ctx, "admin", "create");
   // multiempresa: empresa nova é empresa contratante — criada pelo Interos (provisionamento) ou pela administração da
   // plataforma, nunca a partir de outra empresa cliente (docs/multiempresa/arquitetura.md §4)
   if (isolationMode() === "estrito" && !ctx.user.isAdmin)
     throw new BusinessError("Empresas novas são contratadas pelo Interos (ou criadas pela administração da plataforma Intercert). Para uma nova filial desta empresa, use Empresas → Filiais.", "forbidden");
   const data = companyData(input);
+  const uncontrolled = input.moduleChoice ? checkModuleChoice(ctx, input.moduleChoice, input.modules) : null;
   const { validateSelection } = await import("./modules/baseline");
-  validateSelection((data.kind as "retail") ?? "retail", input.modules ?? null);
+  if (!uncontrolled) validateSelection((data.kind as "retail") ?? "retail", input.modules ?? null);
   const all = await listAll(unscoped(ctx.store), "companies");
   // sem revelar a outra empresa (que pode ser de outro cliente)
-  if (data.cnpj && all.some((c) => c.cnpj === data.cnpj)) throw new BusinessError("Já existe empresa com este CNPJ no ERP.", "duplicate");
-  if (!data.cnpj && all.some((c) => c.name.toLowerCase() === data.name.toLowerCase())) throw new BusinessError("Já existe empresa com esta razão social; informe o CNPJ para diferenciá-las.", "duplicate");
+  // criação pela tela que parou no meio (§92): quem começou (ou o administrador da plataforma) repete o cadastro e continua
+  const { findResumable } = await import("./modules/company-setup");
+  const half = await findResumable(unscoped(ctx.store), all, data, (r) => r.origin === "tela" && (r.userId === ctx.user.id || ctx.user.isAdmin));
+  if (half && (half.company.kind ?? "retail") !== data.kind) throw new BusinessError("A criação desta empresa começou com outro tipo. Escolha o mesmo tipo para continuar.", "kind");
+  const resume = half?.info ?? null;
+  if (half && !data.cnpj) data.name = half.company.name;
+  if (!resume && data.cnpj && all.some((c) => c.cnpj === data.cnpj)) throw new BusinessError("Já existe empresa com este CNPJ no ERP.", "duplicate");
+  if (!resume && !data.cnpj && all.some((c) => c.name.toLowerCase() === data.name.toLowerCase())) throw new BusinessError("Já existe empresa com esta razão social; informe o CNPJ para diferenciá-las.", "duplicate");
+  const actor = ctx.user.name || ctx.user.id;
+  const setupKey = resume?.setupKey ?? newId();
   const { company, branch, roles } = await createCompanyWithDefaults(unscoped(ctx.store), {
-    key: newId(),
+    key: setupKey,
     name: data.name, tradeName: data.tradeName, cnpj: data.cnpj ?? undefined, regime: data.regime, uf: data.address.uf, cityName: data.address.cityName,
     cityCode: data.address.cityCode, branchName: input.branchName?.trim() || "Matriz", createdBy: ctx.user.id, kind: data.kind as "retail" | "accounting" | "certification",
+    control: { actor, actorType: "platform_admin", resume: { origin: "tela", setupKey, userId: ctx.user.id } },
   });
   const store = unscoped(ctx.store);
-  // habilitação de módulos (docs/modulos): a empresa nova recebe os módulos selecionados (sem seleção: o conjunto padrão
-  // do tipo) e já nasce com o controle aplicado; dependências inconsistentes recusam a criação antes de gravar o resto
-  const { provisionModules } = await import("./modules/baseline");
-  await provisionModules(store, company.id, input.modules ?? null, ctx.user.name || ctx.user.id);
   const updated = await store.update("companies", company.id, { ...data, status: "active" });
   await store.update("branches", branch.id, { ie: data.ie, im: data.im, address: data.address, phone: data.phone, email: data.email });
   // quem cria passa a ter acesso, com o perfil Administrador da nova empresa (administradores já enxergam todas)
@@ -172,8 +199,12 @@ export async function createCompany(ctx: Ctx, input: CompanyInput & { branchName
       await store.update("users", me.id, { companyIds: [...new Set([...(me.companyIds ?? []), company.id])], roleByCompany });
     }
   }
-  await audit({ ...ctx, store, companyId: company.id, branchId: null }, { module: "admin", action: "company.create", entityType: "company", entityId: company.id, summary: `Empresa ${data.name} criada com filial ${branch.name} e parametrização inicial`, after: data, related: [`branch:${branch.id}`] });
-  await audit(ctx, { module: "admin", action: "company.create", entityType: "company", entityId: company.id, summary: `Empresa ${data.name} criada (a partir de ${ctx.companyId ? "outra empresa" : "instalação"})`, related: [`branch:${branch.id}`] });
+  await audit({ ...ctx, store, companyId: company.id, branchId: null }, { module: "admin", action: "company.create", entityType: "company", entityId: company.id, summary: `Empresa ${data.name} ${resume ? "teve a criação retomada" : "criada"} com filial ${branch.name} e parametrização inicial${uncontrolled ? ", SEM controle de módulos" : ""}`, reason: uncontrolled?.reason, after: data, related: [`branch:${branch.id}`] });
+  await audit(ctx, { module: "admin", action: "company.create", entityType: "company", entityId: company.id, summary: `Empresa ${data.name} ${resume ? "teve a criação retomada" : "criada"} (a partir de ${ctx.companyId ? "outra empresa" : "instalação"})${uncontrolled ? ", SEM controle de módulos" : ""}`, reason: uncontrolled?.reason, related: [`branch:${branch.id}`] });
+  // última etapa: a escolha dos módulos conclui a criação (até aqui a empresa tem controle e só o básico)
+  const { provisionModules, startWithoutControl } = await import("./modules/baseline");
+  if (uncontrolled) await startWithoutControl(store, company.id, { actor, reason: uncontrolled.reason });
+  else await provisionModules(store, company.id, input.modules ?? null, actor);
   return { company: updated, branch };
 }
 

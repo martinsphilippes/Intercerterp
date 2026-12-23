@@ -157,12 +157,26 @@ export function validateSelection(kind: CompanyKind, selected: string[] | null):
   return keys;
 }
 
+/**
+ * Empresa NOVA sem controle de módulos: só por escolha do administrador da plataforma, com motivo (§92). Fica igual a uma
+ * empresa anterior ao controle: linha de base registrada em modo "legacy", com o motivo e quem decidiu no histórico.
+ */
+export async function startWithoutControl(store: Store, companyId: string, who: { actor: string; reason: string }) {
+  const report = await computeBaseline(store, companyId);
+  const now = nowIso();
+  const modules: Record<string, CompanyModuleEntry> = Object.fromEntries(report.modules.map((k) => [k, { state: "enabled", since: now, source: "platform_admin", enabledAt: now, config: null } as CompanyModuleEntry]));
+  return writeInitialState(store, companyId, modules, "legacy", { actor: who.actor, actorType: "platform_admin", reason: `Empresa criada sem controle de módulos: ${who.reason}`.slice(0, 500) }, report);
+}
+
 async function writeInitialState(store: Store, companyId: string, modules: Record<string, CompanyModuleEntry>, mode: ControlMode, who: { actor: string; actorType: string; reason: string }, report: BaselineReport | null) {
   const now = nowIso();
   const doc: CompanyModulesDoc = { companyId, mode, version: 1, modules, baselineAt: report ? now : null, updatedBy: `${who.actorType}:${who.actor}` };
   try {
     await store.transaction(async (tx) => {
-      await tx.create("company_modules", doc as any, companyModulesId(companyId));
+      // versão 0 = criação em andamento (§92): a escolha dos módulos completa o registro que já existe
+      const started = await tx.get("company_modules", companyModulesId(companyId));
+      if (started?.version === 0) await tx.update("company_modules", companyModulesId(companyId), { mode: doc.mode, version: 1, modules: doc.modules, baselineAt: doc.baselineAt, updatedBy: doc.updatedBy });
+      else await tx.create("company_modules", doc as any, companyModulesId(companyId));
       await tx.create("module_changes", { companyId, version: 1, operationId: null, actor: who.actor, actorType: who.actorType, reason: who.reason, changes: { initial: Object.keys(modules) }, before: null, after: { mode, modules }, at: now }, detId("modchg", companyId, 1));
       if (report) {
         await tx.create("module_baselines", { companyId, takenAt: now, kind: report.kind, modules: report.modules, usage: { counts: report.usage, features: report.features, permissions: report.permissions }, divergences: report.divergences, status: report.divergences.length ? "pending_review" : "clean" }, detId("modbase", companyId));

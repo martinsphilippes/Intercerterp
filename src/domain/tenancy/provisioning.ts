@@ -415,7 +415,8 @@ async function syncModulesFromContract(store: Store, actor: ServiceActor, compan
   const keys = await v1KeysForContract(modules, company.kind ?? "retail");
   const doc = await loadCompanyModules(base, company.id);
   const who = `interos:${actor.clientId}`;
-  if (!doc) {
+  // sem registro, ou só com o mínimo da criação em andamento (versão 0, §92)
+  if (!doc || doc.version === 0) {
     await provisionModules(base, company.id, keys, who, "enforced");
     return;
   }
@@ -475,7 +476,11 @@ export async function provisionTenant(store: Store, actor: ServiceActor, body: a
   const byAccount = await findOne(base, "companies", [["eq", "interosAccountId", accountId]]);
   if (byAccount && byAccount.cnpj !== cnpj) throw new ServiceError(409, "conta_ja_vinculada", "Esta conta do Interos já tem outra empresa no ERP. Consulte-a pelo idEmpresa informado.", { idEmpresa: byAccount.id });
   const byCnpj = await findOne(base, "companies", [["eq", "cnpj", cnpj]]);
-  if (byCnpj && byCnpj.interosAccountId !== accountId)
+  // criação desta mesma conta que caiu antes de gravar o vínculo (§92): é a mesma empresa, e a retomada continua dela.
+  // Só enquanto está em andamento (versão 0): empresa que já tem outro registro, ou nenhum, nunca é assumida
+  const { loadCompanyModules } = await import("@/lib/modules/access");
+  const ownUnlinked = Boolean(byCnpj) && !byCnpj!.interosAccountId && byCnpj!.id === detId("setup", `tenant:${accountId}`, "companies", "company") && (await loadCompanyModules(base, byCnpj!.id))?.version === 0;
+  if (byCnpj && byCnpj.interosAccountId !== accountId && !ownUnlinked)
     throw new ServiceError(409, "cnpj_em_uso", "Já existe uma empresa com este CNPJ no ERP. Para trazê-la ao Interos, use a vinculação (POST /empresas/vincular) com o código gerado pelo administrador dela.");
   const prev = await loadProvisioning(store, accountId);
   if (prev && prev.operation === "vincular") throw new ServiceError(409, "conta_ja_vinculada", "Esta conta do Interos foi vinculada a uma empresa existente; use as operações dessa empresa.", { idEmpresa: prev.targetCompanyId });
@@ -496,6 +501,7 @@ export async function provisionTenant(store: Store, actor: ServiceActor, body: a
     const { company: co } = await createCompanyWithDefaults(base, {
       key, name: str(e.razaoSocial)!, tradeName: str(e.nomeFantasia) ?? str(e.razaoSocial)!, cnpj, regime, uf: addr.uf, cityName: addr.cityName, cityCode: addr.cityCode,
       branchName: unitName, createdBy: `servico:${actor.clientId}`, kind,
+      control: { actor: `interos:${actor.clientId}`, actorType: "provisioning" },
     }).catch((err) => {
       if ((err as Error)?.name === "BusinessError" && (err as any).code === "duplicate") throw new ServiceError(409, "cnpj_em_uso", "Já existe uma empresa com este CNPJ no ERP. Use a vinculação com o código do administrador dela.");
       throw err;

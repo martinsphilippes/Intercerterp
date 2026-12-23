@@ -14,7 +14,7 @@ export default async function Page() {
   return (
     <>
       <PageHeader title="Nova empresa" crumbs={[{ label: "Administração" }, { label: "Empresas", href: "/administracao/empresas" }, { label: "Nova" }]} description="Cria a empresa com a filial matriz e a parametrização inicial editável." />
-      <CompanyForm regimes={REGIMES} crts={CRT_OPTIONS} ufs={UFS} />
+      <CompanyForm regimes={REGIMES} crts={CRT_OPTIONS} ufs={UFS} platformAdmin={Boolean(s.user.isAdmin)} />
     </>
   );
 }
