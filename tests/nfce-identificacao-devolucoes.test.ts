@@ -11,7 +11,8 @@ import { nfceValueRule } from "@/domain/fiscal/nfce-rules";
 import { finalizeSale, type FinalizeSaleInput } from "@/domain/sales";
 import { openSession } from "@/domain/cash";
 import { provisionModules, validateSelection } from "@/domain/modules/baseline";
-import { applyLicense } from "@/domain/licensing/license";
+import { setTenantModules } from "@/domain/tenancy/provisioning";
+import { applyLicense, maintainLicense } from "@/domain/licensing/license";
 import { applyChanges, simulateChanges } from "@/domain/modules/changes";
 import { companyModulesId, loadCompanyModules } from "@/lib/modules/access";
 import { transitiveRequires } from "@/lib/modules/graph";
@@ -129,6 +130,36 @@ describe("NFC-e exige a unidade de devoluções", () => {
       expect(back.status).toBe("applied");
       expect(await nfce(id)).toBe("enabled");
       expect((await loadCompanyModules(store, id))!.modules["vendas.devolucoes"]).toBeUndefined();
+    });
+
+    it("fim do teste da 08.04 pela rotina diária não leva a NFC-e junto", async () => {
+      const id = await novo("Teste vencido", true);
+      const until = new Date(Date.now() + 86_400_000).toISOString();
+      const all = [...items, { code: "04.02", state: "active" }, { code: "08.04", state: "trial", until }];
+      expect((await applyLicense(store, id, snap(id, 1, { items: all }), meta)).status).toBe("applied");
+      await maintainLicense(store, id, new Date(Date.now() + 30 * 86_400_000));
+      expect((await loadCompanyModules(store, id))!.modules["vendas.devolucoes"].state).toBe("disabled");
+      expect(await nfce(id)).toBe("enabled");
+    });
+
+    it("suspensa com volta agendada: na data, a rotina diária religa tudo, com a NFC-e", async () => {
+      const id = await novo("Volta agendada", false);
+      const all = [...items, { code: "04.02", state: "active" }];
+      await applyLicense(store, id, snap(id, 1, { items: all, commercialStatus: "suspended" }), meta);
+      const activationAt = new Date(Date.now() + 86_400_000).toISOString();
+      await applyLicense(store, id, snap(id, 2, { items: all, activationAt }), meta);
+      expect(await nfce(id)).not.toBe("enabled");
+      await maintainLicense(store, id, new Date(Date.now() + 2 * 86_400_000));
+      expect(await nfce(id)).toBe("enabled");
+      expect((await loadCompanyModules(store, id))!.modules["vendas.pdv"].state).toBe("enabled");
+    });
+
+    it("contrato sem a área do PDV (empresa sem licença) desliga as devoluções e mantém a NFC-e", async () => {
+      const id = await novo("Contrato menor", true);
+      await store.update("companies", id, { interosAccountId: "conta-teste" });
+      await setTenantModules(store, { clientId: "teste" } as any, id, { modulos: ["estoque"] });
+      expect((await loadCompanyModules(store, id))!.modules["vendas.devolucoes"].state).not.toBe("enabled");
+      expect(await nfce(id)).toBe("enabled");
     });
 
     it("repetir “ligar NFC-e” em quem já a tem só avisa; empresa nova sem a 08.04 é recusada", async () => {

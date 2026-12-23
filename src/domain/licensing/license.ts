@@ -412,7 +412,7 @@ export async function maintainLicense(store: Store, companyId: string, now = new
     let runtimeVersion: number | null = null;
     if (plan.changes.length) {
       // transição local: desligar uma unidade leva junto os dependentes (cascata), registrada como "system"
-      const r = await applyChanges(store, { companyId, changes: plan.changes, cascade: true }, { actor: "rotina de licença", actorType: "system", reason: `Transição local da licença v${snapshot.licenseVersion} (${plan.companyState})` });
+      const r = await applyChanges(store, { companyId, changes: plan.changes, cascade: true, tolerate: plan.tolerate }, { actor: "rotina de licença", actorType: "system", reason: `Transição local da licença v${snapshot.licenseVersion} (${plan.companyState})` });
       runtimeVersion = r.version;
     }
     // cada mudança com o código comercial da unidade (07.01) além da chave interna (vendas.pdv)

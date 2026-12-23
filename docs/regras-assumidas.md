@@ -2148,6 +2148,7 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
 - Tela Administração › Prova da maquininha, só do administrador da plataforma (`platform.point_proof`). Serve para saber, com
   pagamentos reais de R$ 1 a R$ 10, se voltam ao ERP o código da autorização (no Pix, o `endToEndId`) e o terminal. **Não é a
   integração:** não cria venda, título nem nota. Sai do sistema depois da prova.
+- Ao terminar a prova: renovar a credencial no Mercado Pago e apagar a variável do servidor (Vercel), nesta ordem. As duas coisas.
 - Desligada enquanto a variável `PROVA_POINT_ACCESS_TOKEN` não existir no servidor. O nome fica fora dos prefixos da Central de
   integrações: nenhuma empresa consegue usar essa credencial.
 - Uma cobrança por vez, também entre abas e servidores. Envio sem resposta é repetido com a mesma referência, por até 12 h, para
