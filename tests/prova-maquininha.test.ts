@@ -127,7 +127,7 @@ describe("cobrança", () => {
     const b = await checkProofCharge(adm, a.ref);
     expect(b.status).toBe("processed");
     expect(b.error).toMatch(/detalhes do pagamento/);
-    expect(proofVerdict(b)).toMatchObject({ ok: false, missing: ["código da autorização"] });
+    expect(proofVerdict(b)).toBeNull();
     reply = () => ({ body: { status: "refunded" } });
     expect((await refundProofCharge(adm, a.ref)).status).toBe("refunded");
   });
@@ -167,6 +167,7 @@ describe("o que volta", () => {
     expect(without.endToEndId).toBeNull();
     expect(proofVerdict({ ...base, found: without })).toEqual({ ok: false, missing: ["código único do Pix (endToEndId)"], inconclusive: false });
     expect(proofVerdict({ ...base, found: { ...without, provider: "mercadopago" } })!.inconclusive).toBe(true);
+    expect(proofVerdict({ ...base, found: { ...without, provider: "external", brand: "outro" } })!.inconclusive).toBe(false);
   });
   it("não cria venda, cobrança, título nem nota; o histórico fica na empresa da plataforma", async () => {
     const count = async () => Promise.all(["sales", "payment_intents", "titles", "fiscal_documents", "sale_payments"].map(async (c) => (await listAll(store, c)).length));

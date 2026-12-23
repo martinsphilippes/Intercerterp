@@ -346,10 +346,11 @@ export function extractProof(order: any, payment: any): ProofFound {
 /** O que a nota precisa para este pagamento: cartão = código da autorização; Pix = endToEndId; e o terminal. */
 export function proofVerdict(a: ProofAttempt): { ok: boolean; missing: string[]; inconclusive: boolean } | null {
   if (!a.found || !["processed", "refunded"].includes(a.status)) return null;
+  if (a.found.paymentStatus == null) return null; // detalhes do pagamento não lidos: ainda não dá para julgar
   const missing: string[] = [];
   if (a.kind === "qr" ? !a.found.endToEndId : !a.found.authorizationCode) missing.push(a.kind === "qr" ? "código único do Pix (endToEndId)" : "código da autorização");
   if (!a.found.terminalId) missing.push("terminal");
   // Pix pago pelo próprio Mercado Pago pode não passar pelo Banco Central: não prova nada, precisa de outro banco
-  const inconclusive = a.kind === "qr" && !a.found.endToEndId && (a.found.provider === "mercadopago" || (a.found.brand != null && a.found.brand !== "pix"));
+  const inconclusive = a.kind === "qr" && !a.found.endToEndId && (a.found.provider ? a.found.provider === "mercadopago" : a.found.brand != null && a.found.brand !== "pix");
   return { ok: !missing.length, missing, inconclusive };
 }
