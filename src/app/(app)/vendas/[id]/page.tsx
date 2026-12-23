@@ -123,6 +123,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </>
         }
       />
+      {sale.noNoteReason && (
+        <div className="mb-4">
+          <Notice tone="info" title="Venda concluída sem emitir NFC-e">Motivo: {sale.noNoteReason}. {sale.noNoteById === sale.operatorId ? "Decisão de quem vendeu" : "Autorizado por"}: {sale.noNoteByName}.</Notice>
+        </div>
+      )}
       {cancelByReturn && (
         <div className="mb-4">
           <Notice tone="warn" title={`O prazo para cancelar a ${lateNote!.label} acabou${lateNote!.until ? ` em ${formatDateTime(lateNote!.until)}` : ""}`}>

@@ -108,7 +108,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const fiscalCfg = await getFiscalConfig(store, s.ctx.companyId, s.ctx.branchId);
   const fiscalLabel = !fiscalCfg ? "Fiscal não configurado" : fiscalCfg.provider === "simulated" ? "Simulação (sem validade fiscal)" : fiscalCfg.environment === "producao" ? "Produção" : "Homologação";
   // valor acima do limite da NFC-e no estado (§89): a tela só libera o pagamento com a NF-e escolhida e o cliente completo
-  const noteRule = (await moduleDecision(s.ctx, s.company, "fiscal.nfce")).level === "full" ? await saleNoteRule(store, s.ctx.companyId, s.ctx.branchId!, prep.calc.total) : null;
+  const nfceOn = (await moduleDecision(s.ctx, s.company, "fiscal.nfce")).level === "full";
+  const noteRule = nfceOn ? await saleNoteRule(store, s.ctx.companyId, s.ctx.branchId!, prep.calc.total) : null;
   let noteGate: NoteGate | null = null;
   if (noteRule === "buyer") noteGate = { kind: "buyer", ok: Boolean(cart.cpfOnInvoice || customer?.doc) };
   else if (noteRule === "nfe") {
@@ -124,6 +125,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   return (
     <PaymentApp
       noteGate={noteGate}
+      noNoteRequired={nfceOn && Boolean(fiscalCfg && fiscalCfg.nfceEnabled !== false)}
+      canSkipNote={canDo(s.user, "sale.no_note")}
       cartId={cart.id}
       total={prep.calc.total}
       summary={{ subtotal: prep.calc.subtotal, discount: prep.calc.discountTotal, promo: prep.calc.promoDiscount, surcharge: prep.calc.surchargeTotal, items: prep.lines.map((l, i) => ({ name: l.sku.name ?? l.product.name, sku: l.sku.sku, qty: l.input.qty, unitCode: l.sku.unitCode ?? l.product.unitCode, total: prep!.calc.items[i].total, promoName: l.promoName })) }}

@@ -529,6 +529,8 @@ export const COLLECTIONS: CollectionDef[] = [
       cartId: id(), exchangeReturnId: id(), completedAt: dt, cancelledAt: dt, cancelReason: s(500), cancelledBy: id(),
       notes: txt, operationId: id(), effectsStatus: s(20), discountApprovedBy: id(),
       cancelEffectsStatus: s(20),
+      // "Emitir NFC-e" desmarcada no caixa (§93): motivo e quem autorizou; ausente = não foi desmarcada (ou venda anterior à regra)
+      noNoteReason: s(300), noNoteById: id(), noNoteByName: s(200),
       // "nfe": venda acima do limite da NFC-e no estado, documentada por NF-e; ausente = NFC-e
       noteModel: s(10),
       // pendências do cancelamento repassadas ao Financeiro (títulos com baixa mantidos): [{ titleId, number, message }]

@@ -2,7 +2,7 @@ import "server-only";
 import { defineExport } from "@/lib/exporters";
 import { parseList } from "@/lib/list";
 import { addDays, monthStart, today } from "@/lib/dates";
-import { querySales, queryReturns } from "@/app/(app)/vendas/queries";
+import { queryNoNoteSales, querySales, queryReturns } from "@/app/(app)/vendas/queries";
 import { STATUS } from "@/components/ui/badge";
 import { COMPENSATION_LABEL, REFUND_METHOD_LABEL } from "@/domain/sales";
 
@@ -52,6 +52,24 @@ defineExport("sales", {
   ],
   rows: async (s, params) =>
     (await querySales(s.ctx, withPeriod(params))).map((r) => ({ ...r, status: label("sale", r.status), paymentStatus: label("payment", r.paymentStatus), fiscalStatus: label("fiscal", r.fiscalStatus), origin: ORIGIN[r.origin] ?? r.origin })),
+});
+
+defineExport("sales-no-note", {
+  module: "sales",
+  title: "Vendas sem nota",
+  columns: [
+    { key: "number", label: "Venda", type: "number" },
+    { key: "completedAt", label: "Data e hora", type: "datetime" },
+    { key: "branchName", label: "Filial" },
+    { key: "terminalName", label: "Terminal" },
+    { key: "operatorName", label: "Operador" },
+    { key: "total", label: "Valor", type: "money" },
+    { key: "kindLabel", label: "Situação" },
+    { key: "fiscalStatus", label: "Situação fiscal" },
+    { key: "noNoteReason", label: "Motivo" },
+    { key: "noNoteByName", label: "Autorizado por" },
+  ],
+  rows: async (s, params) => (await queryNoNoteSales(s.ctx, withPeriod(params))).rows.map((r) => ({ ...r, fiscalStatus: label("fiscal", r.fiscalStatus) })),
 });
 
 defineExport("returns", {

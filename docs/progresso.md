@@ -1026,3 +1026,8 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Escolha obrigatória na tela, parceiro novo já com controle e criação interrompida que pode ser retomada. Regras em
   regras-assumidas §92. Banco: nenhuma tabela ou coluna nova. Catálogo não muda.
 - Próximo, já aprovado: permissão, motivo e relatório para quem desmarca "Emitir NFC-e".
+
+## Vender sem emitir a NFC-e: permissão, motivo e relatório (23/12/2026, catálogo 2.8.26-proposta)
+
+- Desmarcar "Emitir NFC-e" pede motivo e permissão (ou um responsável no caixa) e aparece no relatório "Vendas sem nota". Regras em
+  regras-assumidas §93. Banco: três colunas novas em `sales`.

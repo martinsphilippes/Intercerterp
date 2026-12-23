@@ -1,5 +1,5 @@
 import Link from "@/components/ui/link";
-import { Plus, Undo2 } from "lucide-react";
+import { FileText, Plus, Undo2 } from "lucide-react";
 import { requireSession } from "@/lib/server/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -81,6 +81,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         actions={
           <>
             <LinkButton href="/vendas/devolucoes"><Undo2 className="size-4" /> Trocas e devoluções</LinkButton>
+            <LinkButton href="/vendas/sem-nota"><FileText className="size-4" /> Vendas sem nota</LinkButton>
             {can(s.user, "pdv", "create") && s.ctx.branchId && <LinkButton href="/pdv" variant="accent"><Plus className="size-4" /> Nova venda</LinkButton>}
           </>
         }

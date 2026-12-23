@@ -89,6 +89,8 @@ export interface FinalizeSaleInput {
   occurredAt?: string;
   /** orçamento/pedido de venda importado no PDV (PDV-12): a venda concluída fatura as quantidades do documento */
   salesDocumentId?: string | null;
+  /** §93: motivo e autorização de quem desmarcou "Emitir NFC-e". A venda pela tela do caixa sempre envia (módulo NFC-e ligado) */
+  noNote?: import("./no-note").NoNoteRequest | null;
 }
 
 /** Máximo de linhas por venda (o que não cabe na transação principal é gravado pela tarefa durável de efeitos). */
@@ -309,6 +311,7 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
   }
   const session = await currentSession(ctx, terminal.id);
   assert(session, "Abra o caixa deste terminal antes de vender.", "cash_closed");
+  const noNote = input.emitFiscal === false && input.noNote ? await (await import("./no-note")).noNoteGuard(ctx, branchId, input.noNote) : null;
   // a venda entra na gaveta de quem abriu o caixa: outro operador vendendo nela é bloqueado ou registrado (parâmetro)
   const operatorMismatch = session.operatorId !== ctx.user.id && !canDo(ctx.user, "cash.reopen");
   const mismatchPolicy = operatorMismatch ? await getSetting<string>(ctx.store, ctx.companyId, branchId, "cash.operatorMismatch", "warn") : "allow";
@@ -612,6 +615,7 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
           discountApprovedBy: approver?.id ?? null,
           ...(input.salesDocumentId ? { salesDocumentId: input.salesDocumentId } : {}),
           ...(noteRule === "nfe" ? { noteModel: "nfe" } : {}),
+          ...(noNote?.fields ?? {}),
         },
         saleId,
       );
@@ -725,6 +729,7 @@ export async function finalizeSale(ctx: Ctx, input: FinalizeSaleInput) {
 
   const sale = await completeSalePostCommit(ctx, await ctx.store.getOrThrow("sales", saleId));
   if (created) { if (pixManual) await pixManual.audit(saleId, number);
+    if (noNote) await noNote.audit(saleId, number);
     await audit(ctx, {
       module: "sales", action: "sale.complete", entityType: "sale", entityId: saleId,
       summary: `Venda nº ${number} concluída — ${formatMoney(calc.total)} (${pays.map((p) => PAYMENT_KIND_LABEL[p.method.kind] ?? p.method.name).join(", ")})`,

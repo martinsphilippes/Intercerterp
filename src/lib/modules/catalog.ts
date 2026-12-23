@@ -187,9 +187,9 @@ export const MODULES_CATALOG: ModuleDef[] = [
       apis: ["/api/pdv/products", "/api/pdv/customers", "/api/pdv/vouchers"],
       // link público da nota fiscal (13.09): DANFE e XML por token, só com o recurso ligado
       publicRoutes: ["/nota"],
-      exports: ["sales", "admin.terminals"],
+      exports: ["sales", "sales-no-note", "admin.terminals"],
       features: ["vendaGrade", "balcao", "politicasComerciais", "confirmacaoPedido", "envioDocumentos"],
-      permissions: ["sale.cancel", "sale.discount_over_limit", "sale.overdue_override", "pdv.remove_item", "pdv.cancel_cart", "pdv.counter", "sales.policies"],
+      permissions: ["sale.cancel", "sale.discount_over_limit", "sale.no_note", "sale.overdue_override", "pdv.remove_item", "pdv.cancel_cart", "pdv.counter", "sales.policies"],
     },
     deactivation: {
       mode: "drain", afterOff: "read_history", drainDays: 1, blockers: ["pdv.parked_carts", "pdv.pending_pix"],

@@ -2138,7 +2138,7 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
 - NF-e desligada, unidade não habilitada ou não liberada em produção (com a NFC-e liberada): o pagamento não abre e a tela
   diz o que falta.
 - Venda feita sem internet já aconteceu: entra normalmente e a nota preparada é a NF-e, nunca a NFC-e.
-- Desmarcar "Emitir NFC-e" continua existindo e deixa a venda "Sem documento fiscal", como antes.
+- Desmarcar "Emitir NFC-e" continua existindo e deixa a venda "Sem documento fiscal"; desde a §93, com permissão e motivo.
 - Outros casos em que o art. 73 proíbe a NFC-e no Ceará, ainda sem bloqueio: veículos com licenciamento, venda a órgão
   público e venda interestadual.
 - Banco: coluna opcional `noteModel` em `carts` e `sales`. Testes: `tests/bloqueios-nota.test.ts`.
@@ -2194,3 +2194,16 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
   caiu antes desta regra, nunca é assumida pela retomada do Interos.
 - **Fora desta regra:** a primeira empresa, criada na instalação de um ERP vazio, e os dados de demonstração.
 - Banco: nenhuma tabela ou coluna nova. Testes: `tests/criacao-empresa-controle.test.ts`.
+
+## 93. Vender sem emitir a NFC-e [Decisão do titular, 23/12/2026]
+
+- **Quando vale:** só na loja que emite NFC-e (módulo ligado e NFC-e não desligada na configuração fiscal). Nas outras, nada muda.
+- **Permissão nova** "Vender sem emitir a NFC-e" (`sale.no_note`). O administrador da empresa já pode. Perfil que já existe não a
+  recebe sozinho: o administrador marca. Perfil de Gerente criado daqui em diante nasce com ela; o de Caixa, não.
+- **No pagamento**, com "Emitir NFC-e" desmarcada, o motivo é obrigatório (ao menos 5 letras), também para quem tem a permissão.
+  Quem não tem chama um responsável, que digita login e senha ali mesmo. O servidor confere de novo.
+- **Registro:** operador, responsável, hora, venda e motivo, na venda e na auditoria (`sale.no_note`). Senha nunca é gravada.
+- **Relatório "Vendas sem nota"** (Histórico de vendas e Central de relatórios): por loja e por operador, com CSV e planilha. Separa
+  "Desmarcada no caixa", "Nota não autorizada" (erro, recusa ou em andamento) e "Sem emissão de nota" (loja sem NFC-e ou venda
+  anterior a esta regra). Venda cancelada não entra. Se a nota sair depois, a venda deixa a lista; o motivo fica na venda.
+- Banco: três colunas novas e vazias em `sales`. Catálogo 2.8.26-proposta. Testes: `tests/venda-sem-nota.test.ts`.
