@@ -432,7 +432,9 @@ async function syncModulesFromContract(store: Store, actor: ServiceActor, compan
   ];
   if (!changes.length) return;
   const { applyChanges } = await import("../modules/changes");
-  await applyChanges(base, { companyId: company.id, changes, cascade: true }, { actor: who, actorType: "provisioning", reason: "Módulos contratados definidos pelo Interos (provisionamento)." });
+  // quem já tem a NFC-e não a perde quando a área com as devoluções sai do contrato (§91)
+  const tolerate = isOn(doc.modules["fiscal.nfce"]?.state) ? ["fiscal.nfce|vendas.devolucoes"] : [];
+  await applyChanges(base, { companyId: company.id, changes, cascade: true, tolerate }, { actor: who, actorType: "provisioning", reason: "Módulos contratados definidos pelo Interos (provisionamento)." });
 }
 
 // ─── operações ────────────────────────────────────────────────────────────────────────────────────────────────────

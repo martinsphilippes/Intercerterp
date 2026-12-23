@@ -654,7 +654,8 @@
           "compras.cte",
           "compras.precificacao",
           "vendas.pdv_offline",
-          "ecommerce.marketplaces"
+          "ecommerce.marketplaces",
+          "fiscal.nfce"
         ]
       },
       "optionalIntegrations": [],
@@ -1103,7 +1104,8 @@
           "vendas.devolucoes",
           "pdv.recebimento_crediario",
           "pdv.reserva_prevenda",
-          "vendas.pdv_offline"
+          "vendas.pdv_offline",
+          "fiscal.nfce"
         ]
       },
       "optionalIntegrations": [],
@@ -1175,7 +1177,8 @@
           "vendas.devolucoes",
           "pdv.recebimento_crediario",
           "pdv.reserva_prevenda",
-          "vendas.pdv_offline"
+          "vendas.pdv_offline",
+          "fiscal.nfce"
         ]
       },
       "optionalIntegrations": [
@@ -1289,7 +1292,9 @@
           "tec.financeiro",
           "tec.pagamentos"
         ],
-        "dependents": []
+        "dependents": [
+          "fiscal.nfce"
+        ]
       },
       "optionalIntegrations": [],
       "configurationPrerequisites": [],
@@ -3306,11 +3311,22 @@
       ],
       "parent": null,
       "dependencies": {
-        "required": [],
+        "required": [
+          "vendas.devolucoes"
+        ],
         "requiredAnyOf": [],
-        "transitive": [],
+        "transitive": [
+          "vendas.devolucoes",
+          "vendas.pdv",
+          "caixa.operacao",
+          "cadastros.produtos"
+        ],
         "technicalComponents": [
-          "tec.fiscal"
+          "tec.fiscal",
+          "tec.estoque",
+          "tec.precos",
+          "tec.financeiro",
+          "tec.pagamentos"
         ],
         "dependents": []
       },

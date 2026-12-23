@@ -44,15 +44,18 @@ export const NFCE_MAX_BY_UF: Record<string, { max: number; state: string; law: s
 };
 const nfceMax = (uf: string | null | undefined) => NFCE_MAX_BY_UF[String(uf ?? "").toUpperCase()] ?? null;
 
-/** "nfe": acima do limite, só NF-e; "buyer": exatamente no limite, NFC-e com CPF/CNPJ (Ajuste SINIEF 19/2016); null: sem regra. */
+/** Regra nacional (Ajuste SINIEF 19/2016): a partir deste valor a NFC-e precisa do CPF ou CNPJ, em qualquer estado. */
+export const NFCE_BUYER_FROM = 1_000_000;
+
+/** "nfe": acima do limite do estado, só NF-e; "buyer": a partir de R$ 10.000,00, NFC-e com CPF/CNPJ; null: nada a exigir. */
 export function nfceValueRule(uf: string | null | undefined, total: number): "nfe" | "buyer" | null {
   const r = nfceMax(uf);
-  if (!r || total < r.max) return null;
-  return total > r.max ? "nfe" : "buyer";
+  if (r && total > r.max) return "nfe";
+  return total >= NFCE_BUYER_FROM ? "buyer" : null;
 }
 
 export const NFCE_LIMIT_TEXT = "Venda acima de R$ 10.000,00 no Ceará não pode sair com NFC-e: a lei do estado exige NF-e.";
-export const NFCE_BUYER_TEXT = "Venda de R$ 10.000,00: a NFC-e precisa do CPF ou CNPJ do cliente.";
+export const NFCE_BUYER_TEXT = "Venda de R$ 10.000,00 ou mais: a NFC-e precisa do CPF ou CNPJ do cliente.";
 
 /** O que falta no cliente para a NF-e sair (as mesmas exigências da validação da nota). */
 export function nfeBuyerMissing(c: Record<string, any> | null | undefined): string[] {
@@ -69,6 +72,9 @@ export function nfeBuyerMissing(c: Record<string, any> | null | undefined): stri
 
 // ───────────────────────────── venda com o prazo de cancelamento da nota encerrado
 
+/** Empresa sem a unidade de devoluções (08.04): quem chamar. */
+export const NO_RETURNS_UNIT_TEXT =
+  "O caminho é a devolução, mas a unidade “Devolução de produto” (08.04) não está ligada nesta empresa. Chame o administrador da empresa: ele pede a ativação ao suporte. Até lá, a venda e a nota continuam valendo.";
 export const LATE_CANCEL_CODE = "cancel_deadline";
 export const lateCancelText = (note: string) =>
   `O prazo para cancelar a ${note} acabou: a venda não pode mais ser cancelada. Registre a devolução em Vendas › abra a venda › “Troca ou devolução”; o sistema prepara a nota de entrada.`;

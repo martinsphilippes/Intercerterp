@@ -34,6 +34,8 @@ export interface ChangeSetInput {
   cascade?: boolean;
   /** divergências da linha de base revisadas por quem aplica (exigido para passar a "enforced" com divergências abertas) */
   reviewDivergences?: boolean;
+  /** faltas aceitas para quem já tinha o módulo ("módulo|dependência"): só avisa, não recusa nem desliga em cascata (§91) */
+  tolerate?: string[];
 }
 
 export interface ApplyContext {
@@ -123,9 +125,11 @@ export async function simulateChanges(store: Store, input: ChangeSetInput, exist
   if (input.cascade) {
     // ponto fixo: desliga quem ficaria sem dependência obrigatória (inclusive grupos "basta um" sem alternativa ligada)
     const on = enabledSet({ companyId: input.companyId, mode, version: 0, modules: mods });
+    // falta que já existia (ex.: o catálogo passou a exigir uma unidade depois): só avisa, nunca desliga (§91)
+    const inherited = new Set([...(input.tolerate ?? []), ...missingDependencies(MODULES_CATALOG, on).flatMap((m) => m.missing.map((k) => `${m.module}|${k}`))]);
     for (const c of input.changes) if (c.action === "disable") on.delete(c.module); else on.add(c.module);
     for (let guard = 0; guard < 100; guard++) {
-      const miss = missingDependencies(MODULES_CATALOG, on).filter((m) => !seenKeys.has(m.module));
+      const miss = missingDependencies(MODULES_CATALOG, on).filter((m) => !seenKeys.has(m.module) && (Boolean(m.anyOf?.length) || m.missing.some((k) => !inherited.has(`${m.module}|${k}`))));
       if (!miss.length) break;
       for (const m of miss) {
         const from = [...m.missing, ...(m.anyOf ?? []).flat()].find((k) => seenKeys.has(k)) ?? m.missing[0];
@@ -193,11 +197,14 @@ export async function simulateChanges(store: Store, input: ChangeSetInput, exist
   // consistência do conjunto resultante (dependências obrigatórias e grupos "basta um")
   const after: CompanyModulesDoc = { companyId: input.companyId, mode: nextMode, version: doc?.version ?? 0, modules: mods };
   const enabled = enabledSet(after);
+  // religar o que já estava ligado não é mudança
+  const noop = new Set(impacts.filter((i) => i.action === "enable" && i.from === "enabled").map((i) => i.module));
   for (const miss of missingDependencies(MODULES_CATALOG, enabled)) {
-    const changed = changes.some((c) => c.module === miss.module || miss.missing.includes(c.module) || (miss.anyOf ?? []).flat().includes(c.module));
+    const tolerated = !miss.anyOf?.length && miss.missing.every((k) => input.tolerate?.includes(`${miss.module}|${k}`));
+    const changed = !tolerated && changes.some((c) => !noop.has(c.module) && (c.module === miss.module || miss.missing.includes(c.module) || (miss.anyOf ?? []).flat().includes(c.module)));
     if (!changed) {
       // inconsistência herdada (linha de base): avisa, não impede outras alterações
-      warnings.push({ code: "inherited_inconsistency", module: miss.module, message: `${MODULE_MAP.get(miss.module)?.name}: dependências ausentes já antes deste lote.`, details: miss });
+      warnings.push({ code: "inherited_inconsistency", module: miss.module, message: `${MODULE_MAP.get(miss.module)?.name}: ${tolerated ? "mantido sem a dependência, porque a empresa já o tinha" : "dependências ausentes já antes deste lote"}.`, details: miss });
       continue;
     }
     const names = miss.missing.map((k) => MODULE_MAP.get(k)?.name ?? k);

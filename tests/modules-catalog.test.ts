@@ -61,7 +61,7 @@ describe("catálogo — grafo e definição", () => {
   it("combinações reais do levantamento são consistentes (sem dependência acidental)", () => {
     const ok = (keys: string[]) => missingDependencies(MODULES_CATALOG, new Set(keys));
     // PDV com NFC-e e sem loja virtual
-    expect(ok(["vendas.pdv", "caixa.operacao", "cadastros.produtos", "fiscal.nfce"])).toEqual([]);
+    expect(ok(["vendas.pdv", "caixa.operacao", "cadastros.produtos", "fiscal.nfce", "vendas.devolucoes"])).toEqual([]);
     // compras sem cotações
     expect(ok(["compras.pedidos", "compras.recebimento", "cadastros.fornecedores", "cadastros.produtos"])).toEqual([]);
     // estoque sem lotes
@@ -74,7 +74,7 @@ describe("catálogo — grafo e definição", () => {
     // financeiro sem conciliação
     expect(ok(["financeiro.contas_receber", "financeiro.contas_pagar", "financeiro.fluxo_caixa"])).toEqual([]);
     // fiscal sem SPED (SPED e Sintegra separados)
-    expect(ok(["fiscal.nfe", "fiscal.nfce", "fiscal.sintegra", "fiscal.livro_entradas"])).toEqual([]);
+    expect(ok(["fiscal.nfe", "fiscal.nfce", "fiscal.sintegra", "fiscal.livro_entradas", "vendas.devolucoes", "vendas.pdv", "caixa.operacao", "cadastros.produtos"])).toEqual([]);
     // bloqueios legítimos
     expect(ok(["compras.cotacoes"])[0].missing).toContain("compras.pedidos");
     expect(ok(["vendas.pdv", "cadastros.produtos"])[0].missing).toContain("caixa.operacao");

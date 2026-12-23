@@ -5,7 +5,7 @@ import { emissionRefusal, emitterUf } from "./production-release";
 import { nfceValueRule } from "./nfce-rules";
 
 /**
- * Regra de valor da NFC-e para uma venda da filial (regras-assumidas §89). null = nada a exigir: estado sem regra, valor
+ * Regra de valor da NFC-e para uma venda da filial (regras-assumidas §89 e §91). null = nada a exigir: valor
  * abaixo do limite ou filial que não emite NFC-e.
  */
 export async function saleNoteRule(store: Store, companyId: string, branchId: string, total: number): Promise<"nfe" | "buyer" | null> {

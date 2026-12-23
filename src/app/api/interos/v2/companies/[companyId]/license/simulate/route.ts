@@ -14,6 +14,8 @@ export function POST(req: Request, { params }: { params: Promise<{ companyId: st
     } catch {
       throw new BusinessError("JSON inválido.", "invalid_request");
     }
-    return ok(await planLicense(r.store, companyId, parseSnapshot(body, companyId)), { requestId: r.requestId });
+    const { tolerate: _t, ...plan } = await planLicense(r.store, companyId, parseSnapshot(body, companyId)); // campo interno, fora do contrato
+    void _t;
+    return ok(plan, { requestId: r.requestId });
   });
 }

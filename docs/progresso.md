@@ -1014,3 +1014,9 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Tela temporária, só da plataforma e desligada até a credencial ser cadastrada na Vercel. Regras em regras-assumidas §90.
 - Falta: maquininha Point Smart, credencial e 3 pagamentos pequenos (crédito, débito e Pix). Depois a tela é retirada.
 - Banco: nenhuma tabela ou coluna nova.
+
+## CPF ou CNPJ a partir de R$ 10.000 e NFC-e com devoluções (23/12/2026, catálogo 2.8.25-proposta)
+
+- Regras em regras-assumidas §91. Banco: nenhuma tabela ou coluna nova.
+- Três testes antigos descreviam o comportamento anterior e foram ajustados com a aprovação do titular (PR 75).
+- Empresas com NFC-e e sem devoluções hoje: nenhuma (contagem de 23/12/2026).
