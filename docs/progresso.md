@@ -1008,3 +1008,9 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - No Ceará, venda acima de R$ 10.000,00 só recebe pagamento com a NF-e escolhida e o cliente completo. Artigo e casos em
   regras-assumidas §89.
 - Banco: uma coluna opcional em `carts` e em `sales`. Nenhum dado alterado. Catálogo sem mudança.
+
+## Prova da maquininha do Mercado Pago (23/12/2026, catálogo 2.8.24-proposta)
+
+- Tela temporária, só da plataforma e desligada até a credencial ser cadastrada na Vercel. Regras em regras-assumidas §90.
+- Falta: maquininha Point Smart, credencial e 3 pagamentos pequenos (crédito, débito e Pix). Depois a tela é retirada.
+- Banco: nenhuma tabela ou coluna nova.

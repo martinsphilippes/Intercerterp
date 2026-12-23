@@ -2142,3 +2142,20 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
 - Outros casos em que o art. 73 proíbe a NFC-e no Ceará, ainda sem bloqueio: veículos com licenciamento, venda a órgão
   público e venda interestadual.
 - Banco: coluna opcional `noteModel` em `carts` e `sales`. Testes: `tests/bloqueios-nota.test.ts`.
+
+## 90. Prova temporária da maquininha do Mercado Pago [Parte 3, tela aprovada pelo titular, 23/12/2026]
+
+- Tela Administração › Prova da maquininha, só do administrador da plataforma (`platform.point_proof`). Serve para saber, com
+  pagamentos reais de R$ 1 a R$ 10, se voltam ao ERP o código da autorização (no Pix, o `endToEndId`) e o terminal. **Não é a
+  integração:** não cria venda, título nem nota. Sai do sistema depois da prova.
+- Desligada enquanto a variável `PROVA_POINT_ACCESS_TOKEN` não existir no servidor. O nome fica fora dos prefixos da Central de
+  integrações: nenhuma empresa consegue usar essa credencial.
+- Uma cobrança por vez, também entre abas e servidores. Envio sem resposta é repetido com a mesma referência, por até 12 h, para
+  não duplicar; um reenvio recusado não encerra a cobrança (o primeiro pode ter chegado). Sem resultado certo, a pessoa confere no
+  Mercado Pago e encerra à mão.
+- Pix pago pelo próprio Mercado Pago e sem `endToEndId` não vale como prova: repete-se pelo aplicativo de outro banco.
+- Guarda só dados da operação; nada do pagador ou do titular do cartão é lido ou gravado. O histórico fica na empresa da
+  plataforma. A resposta completa não é guardada nem vai ao registro do servidor, só os nomes dos campos técnicos.
+- O CNPJ da operadora não vem na API: usa-se o do rodapé oficial do Mercado Pago, a conferir no comprovante.
+- Aprovada se os códigos chegam nas três formas (crédito, débito e Pix) e batem com o comprovante. Código:
+  `src/domain/payments/point-proof.ts`. Testes: `tests/prova-maquininha.test.ts`.

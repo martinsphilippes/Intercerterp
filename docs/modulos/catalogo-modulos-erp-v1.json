@@ -146,7 +146,8 @@
           "/administracao/piloto",
           "/administracao/conferencia-permissoes",
           "/administracao/liberacao-fiscal",
-          "/administracao/aliquotas-reforma"
+          "/administracao/aliquotas-reforma",
+          "/administracao/prova-maquininha"
         ],
         "apis": [
           "/api/export",
@@ -179,7 +180,8 @@
           "homologacao.pilot",
           "platform.permission_audit",
           "fiscal.production_release",
-          "fiscal.reform_rates"
+          "fiscal.reform_rates",
+          "platform.point_proof"
         ]
       },
       "deactivation": {
@@ -5583,6 +5585,14 @@
     {
       "key": "fiscal.reform_rates",
       "label": "Reforma tributária: corrigir as alíquotas do IBS e da CBS por data e ligar o aviso às empresas (plataforma)",
+      "classification": "permission",
+      "governedBy": [
+        "plataforma.administracao"
+      ]
+    },
+    {
+      "key": "platform.point_proof",
+      "label": "Prova da maquininha: enviar cobrança pequena e conferir o que o Mercado Pago devolve (plataforma, temporária)",
       "classification": "permission",
       "governedBy": [
         "plataforma.administracao"
