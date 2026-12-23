@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Field, Input, Select, Textarea, FormGrid, FormSection, Checkbox } from "@/components/ui/form";
 import { Notice } from "@/components/ui/empty";
-import { CONTRACTABLE } from "@/lib/modules/catalog";
+import { CONTRACTABLE, MODULES_CATALOG } from "@/lib/modules/catalog";
+import { dependentsOf, transitiveRequires } from "@/lib/modules/graph";
 import { saveCompanyAction, saveBranchAction, setCompanyUsersAction } from "./actions";
 
 type Opt = { value: string; label: string };
@@ -24,7 +25,63 @@ function AddressFields({ a, ufs }: { a: Record<string, any>; ufs: string[] }) {
   );
 }
 
-export function CompanyForm({ company, regimes, crts, ufs }: { company?: Record<string, any> | null; regimes: Array<Opt & { crt: string }>; crts: Opt[]; ufs: string[] }) {
+/** Escolha obrigatória dos módulos na criação (§92): nada vem marcado; marcar leva junto o que o módulo exige. */
+function ModuleChoiceSection({ kind, allowNone }: { kind: string; allowNone: boolean }) {
+  const [choice, setChoice] = useState<"" | "modules" | "none">("");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const options = CONTRACTABLE.filter((m) => m.kinds.includes(kind as "retail"));
+  const toggle = (key: string, on: boolean) => {
+    const next = new Set(picked);
+    if (on) for (const k of [key, ...transitiveRequires(MODULES_CATALOG, key)]) next.add(k);
+    else for (const k of [key, ...dependentsOf(MODULES_CATALOG, key)]) next.delete(k);
+    setPicked(next);
+  };
+  return (
+    <FormSection title="Módulos contratados" description="Escolha obrigatória: a empresa nasce só com o que for marcado aqui. O Interos pode alterar depois.">
+      <div className="space-y-2" role="radiogroup" aria-label="Controle de módulos">
+        <label className="flex items-start gap-2 text-sm">
+          <input type="radio" name="moduleChoice" value="modules" required checked={choice === "modules"} onChange={() => setChoice("modules")} className="mt-1" />
+          <span><strong>Escolher os módulos</strong> <span className="text-muted">(com controle de módulos)</span></span>
+        </label>
+        {allowNone && (
+          <label className="flex items-start gap-2 text-sm">
+            <input type="radio" name="moduleChoice" value="none" required checked={choice === "none"} onChange={() => setChoice("none")} className="mt-1" />
+            <span><strong>Sem controle de módulos</strong> <span className="text-muted">(só o administrador da plataforma; exige motivo e fica no histórico)</span></span>
+          </label>
+        )}
+      </div>
+      {choice === "none" && (
+        <div className="mt-4 space-y-3">
+          <Notice tone="warn">A empresa terá acesso a todas as telas, contratadas ou não.</Notice>
+          <Field label="Motivo" required hint="Ao menos 10 caracteres."><Textarea name="noControlReason" required minLength={10} maxLength={400} /></Field>
+        </div>
+      )}
+      {choice === "modules" && (
+        <div className="mt-4 space-y-3">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span>{picked.size} de {options.length} marcados</span>
+            <button type="button" className="text-brand-700 underline" onClick={() => setPicked(new Set(options.map((m) => m.key)))}>Marcar todos</button>
+            <button type="button" className="text-brand-700 underline" onClick={() => setPicked(new Set())}>Desmarcar todos</button>
+          </div>
+          <p className="text-xs text-muted">Ao marcar um módulo, o que ele exige é marcado junto. Ao desmarcar, sai também o que depende dele.</p>
+          <div className="grid gap-1 sm:grid-cols-2">
+            {options.map((m) => (
+              <label key={m.key} className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="modules" value={m.key} checked={picked.has(m.key)} onChange={(e) => toggle(m.key, e.target.checked)} className="mt-1" />
+                <span>
+                  {m.name}
+                  {m.parent ? <span className="text-muted"> · função de {CONTRACTABLE.find((p) => p.key === m.parent)?.name ?? m.parent}</span> : null}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+    </FormSection>
+  );
+}
+
+export function CompanyForm({ company, regimes, crts, ufs, platformAdmin }: { company?: Record<string, any> | null; regimes: Array<Opt & { crt: string }>; crts: Opt[]; ufs: string[]; /** pode criar sem controle de módulos */ platformAdmin?: boolean }) {
   const c = company ?? {};
   const [regime, setRegime] = useState<string>(c.regime ?? "simples");
   const [kind, setKind] = useState<string>(c.kind ?? "retail");
@@ -77,19 +134,7 @@ export function CompanyForm({ company, regimes, crts, ufs }: { company?: Record<
             <Field label="Observações" className="mt-4"><Textarea name="notes" defaultValue={c.notes ?? ""} /></Field>
           </FormSection>
           {!c.id && (
-            <FormSection title="Módulos contratados" description="A empresa nasce só com os módulos marcados (controle de módulos aplicado). Dependências obrigatórias são conferidas ao salvar. O Interos pode alterar depois.">
-              <div className="grid gap-1 sm:grid-cols-2">
-                {CONTRACTABLE.filter((m) => m.kinds.includes(kind as "retail")).map((m) => (
-                  <label key={m.key} className="flex items-start gap-2 text-sm">
-                    <input type="checkbox" name="modules" value={m.key} defaultChecked className="mt-1" />
-                    <span>
-                      {m.name}
-                      {m.parent ? <span className="text-muted"> · função de {CONTRACTABLE.find((p) => p.key === m.parent)?.name ?? m.parent}</span> : null}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </FormSection>
+            <ModuleChoiceSection key={kind} kind={kind} allowNone={Boolean(platformAdmin)} />
           )}
           {!c.id && kind === "accounting" && <Notice tone="info">Escritório contábil: ao salvar, são criados a unidade matriz, os perfis do escritório (sócio, gestor, analista, financeiro), os departamentos (fiscal, contábil, pessoal, societário, BPO), contas caixa/banco, meios de recebimento de honorários e categorias financeiras. A carteira de clientes fica em Gestão contábil.</Notice>}
           {!c.id && kind === "certification" && <Notice tone="info">Parceiro da rede de certificação: ao salvar, são criados a unidade matriz, os perfis do parceiro (administrador, gestor, vendedor, financeiro), contas caixa/banco, meios de recebimento e categorias financeiras de certificação. O lugar na rede (Master, Regional ou Revenda) é definido em Rede de certificação › Novo parceiro — prefira cadastrar por lá.</Notice>}

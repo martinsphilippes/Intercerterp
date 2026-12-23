@@ -2175,3 +2175,20 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
 - **NF-e (04.01):** não passa a exigir a 08.04, porque isso obrigaria a Frente de caixa em quem só tem NF-e ou loja virtual.
 - **Depois do teste da loja piloto:** bloquear NFC-e para veículo, órgão público e venda para outro estado.
 - Testes: `tests/nfce-identificacao-devolucoes.test.ts`.
+
+## 92. Empresa nova sempre com controle de módulos [Decisão do titular, 23/12/2026]
+
+- **Vale só para empresa nova.** Nenhuma empresa que já existe muda. A API do Interos não muda.
+- **Administração › Empresas:** a escolha dos módulos é obrigatória e nada vem marcado. Marcar um módulo marca o que ele exige;
+  desmarcar tira o que depende dele. O servidor confere de novo.
+- **"Sem controle":** só o administrador da plataforma, com motivo de ao menos 10 caracteres. Quem, quando e por quê ficam no
+  histórico da empresa e no de módulos.
+- **Rede de certificação:** parceiro ou escritório novo nasce com controle e com os módulos do tipo dele. Escritório que já
+  existia e é só vinculado não é tocado.
+- **Criação que para no meio:** empresa e controle são gravados juntos, sem nenhum módulo ("versão 0": só administração e
+  usuários). Escolher os módulos é a última etapa da tela e da rede. A rotina diária não libera nada nessa empresa.
+- **Retomar sem duplicar:** repetir o cadastro com o mesmo CNPJ (ou a mesma razão social, sem CNPJ). Na tela, só quem começou ou o
+  administrador da plataforma; na rede, na mesma posição e com o mesmo e-mail de convite; pelo Interos, a mesma conta. Antes, a
+  criação do Interos que caía logo no início era recusada para sempre como "CNPJ em uso".
+- **Fora desta regra:** a primeira empresa, criada na instalação de um ERP vazio, e os dados de demonstração.
+- Banco: nenhuma tabela ou coluna nova. Testes: `tests/criacao-empresa-controle.test.ts`.

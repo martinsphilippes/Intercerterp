@@ -9,7 +9,9 @@ import { nowIso, today } from "@/lib/dates";
 import { canDo } from "@/lib/permissions";
 import { companyData, type CompanyInput } from "../companies";
 import { createCompanyWithDefaults } from "../setup";
-import { createUser, type InviteResult } from "../users";
+import { provisionModules } from "../modules/baseline";
+import { unfinishedCreation } from "../modules/company-setup";
+import { companyUsers, createUser, resendInvite, type InviteResult } from "../users";
 import {
   NETWORK_SCOPE, NODE_STATUS_LABEL, allNodes, auditNode, childLevelError, isLevel, isPlatform, kindForLevel, networkSettings, networkViewer, nodeOfCompany, type NetworkLevel, type NodeStatus,
 } from "./common";
@@ -87,6 +89,15 @@ export async function createNode(ctx: Ctx, input: CreateNodeInput): Promise<{ no
   let company: Doc;
   let linked = false;
   let invite: InviteResult | null = null;
+  const actor = ctx.user.name || ctx.user.id;
+  const finish = async (node: Doc) => {
+    // multiempresa: vínculo explícito de rede (nó acima → parceiro)
+    const { syncNodeRelation } = await import("../tenancy/relations");
+    await syncNodeRelation(ctx.store, node, { id: ctx.user.id, name: ctx.user.name });
+    // empresa nova: os módulos do tipo de parceiro concluem a criação. Escritório que já existia não é tocado
+    if (!linked) await provisionModules(base, company.id, null, actor);
+    return { node, company, invite, linked };
+  };
   const linkCnpj = onlyDigits(input.linkCnpj);
   if (level === "contador" && linkCnpj) {
     // vincula um escritório já existente
@@ -101,33 +112,45 @@ export async function createNode(ctx: Ctx, input: CreateNodeInput): Promise<{ no
     const kind = kindForLevel(level);
     const data = companyData({ ...input.company, kind });
     assert(input.admin?.name?.trim() && input.admin?.email?.trim(), "Informe o nome e o e-mail do administrador do parceiro (recebe o convite de acesso).");
+    // criação que parou no meio (§92): repetir com a mesma posição na rede continua de onde parou
+    const same = data.cnpj ? await findOne(base, "companies", [["eq", "cnpj", data.cnpj]]) : await findOne(base, "companies", [["eq", "name", data.name]]);
+    const info = same && (data.cnpj || !same.cnpj) ? await unfinishedCreation(base, same.id) : null;
+    const resume = info?.origin === "rede" && (info.parentNodeId ?? null) === parentNodeId && info.level === level ? info : null;
     // o convite não pode falhar depois de a empresa existir: e-mail e login do administrador conferidos antes
     const email = input.admin!.email.trim().toLowerCase();
     assert(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email), "Informe um e-mail válido para o administrador do parceiro.");
-    if (await findOne(base, "users", [["eq", "email", email]])) throw new BusinessError(`O e-mail ${email} já é usado por outro usuário: informe outro para o administrador do parceiro.`, "duplicate");
+    const invited = resume ? (await companyUsers(base, same!.id, { platformAdmins: false })) : [];
+    if (invited.length && !invited.some((u) => u.email === email)) throw new BusinessError(`O convite desta criação já foi feito para ${invited[0].email}: use o mesmo e-mail para continuar.`, "duplicate");
+    if (!invited.length && (await findOne(base, "users", [["eq", "email", email]]))) throw new BusinessError(`O e-mail ${email} já é usado por outro usuário: informe outro para o administrador do parceiro.`, "duplicate");
     const login = input.admin!.login?.trim().toLowerCase();
     if (login) {
       assert(/^[a-z0-9._-]{3,40}$/.test(login), "Login deve ter de 3 a 40 caracteres (letras, números, ponto, hífen ou sublinhado).");
-      if (await findOne(base, "users", [["eq", "login", login]])) throw new BusinessError(`O login ${login} já é usado por outro usuário.`, "duplicate");
+      if (!invited.length && (await findOne(base, "users", [["eq", "login", login]]))) throw new BusinessError(`O login ${login} já é usado por outro usuário.`, "duplicate");
     }
-    if (data.cnpj) {
+    if (data.cnpj && !resume) {
       const dup = await findOne(base, "companies", [["eq", "cnpj", data.cnpj]]);
       if (dup) throw new BusinessError(dup.kind === "accounting" && level === "contador" ? `Já existe o escritório ${dup.tradeName || dup.name} com este CNPJ: use “Vincular escritório existente”.` : `Já existe empresa com este CNPJ: ${dup.tradeName || dup.name}.`, "duplicate");
     }
     // a empresa ainda não é nó: confere a unicidade antes de criar
+    const setupKey = resume?.setupKey ?? newId();
     const created = await createCompanyWithDefaults(base, {
-      key: newId(), name: data.name, tradeName: data.tradeName, cnpj: data.cnpj ?? undefined, regime: data.regime, uf: data.address.uf || input.uf || undefined,
+      key: setupKey, name: data.name, tradeName: data.tradeName, cnpj: data.cnpj ?? undefined, regime: data.regime, uf: data.address.uf || input.uf || undefined,
       cityName: data.address.cityName || input.cityName || undefined, cityCode: data.address.cityCode, branchName: "Matriz", createdBy: ctx.user.id, kind,
+      control: { actor, actorType: "provisioning", resume: { origin: "rede", setupKey, userId: ctx.user.id, parentNodeId, level } },
     });
     company = await base.update("companies", created.company.id, { ...data, status: "active", createdBy: ctx.user.id });
     await base.update("branches", created.branch.id, { ie: data.ie, im: data.im, address: data.address, phone: data.phone, email: data.email });
     const roleKey = kind === "accounting" ? "firm_admin" : "partner_admin";
     const role = created.roles[roleKey];
-    const res = await createUser(delegatedCtx(ctx, company.id), {
+    const prev = invited.find((u) => u.email === email);
+    const res = prev ? (prev.status === "invited" ? await resendInvite(delegatedCtx(ctx, company.id), prev.id, input.origin ?? "") : { invite: null }) : await createUser(delegatedCtx(ctx, company.id), {
       name: input.admin!.name.trim(), email: input.admin!.email.trim(), login: input.admin!.login?.trim() || null, roleId: role?.id ?? null, isAdmin: false,
       companyIds: [company.id], branchIds: [], mode: "invite", origin: input.origin ?? "",
     });
     invite = res.invite ?? null;
+    // parou depois de entrar na rede: só falta o vínculo e a conclusão
+    const placed = resume ? await nodeOfCompany(ctx.store, company.id) : null;
+    if (placed) return finish(placed);
   }
 
   if (await nodeOfCompany(ctx.store, company.id)) throw new BusinessError(`${company.tradeName || company.name} já faz parte da rede (uma empresa só pode ocupar um lugar na rede).`, "duplicate");
@@ -151,10 +174,7 @@ export async function createNode(ctx: Ctx, input: CreateNodeInput): Promise<{ no
     related: [`company:${company.id}`, ...(parent ? [`cert_network_node:${parent.id}`] : [])],
   });
   if (parent) await auditNode(ctx, parent, { action: "network.child_added", summary: `Novo parceiro abaixo: ${levelLabels[level]} ${node.name} (${code})`, related: [`cert_network_node:${node.id}`] });
-  // multiempresa: vínculo explícito de rede (nó acima → parceiro)
-  const { syncNodeRelation } = await import("../tenancy/relations");
-  await syncNodeRelation(ctx.store, node, { id: ctx.user.id, name: ctx.user.name });
-  return { node, company, invite, linked };
+  return finish(node);
 }
 
 /** Descendentes (por caminho materializado). */
