@@ -2190,5 +2190,7 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
 - **Retomar sem duplicar:** repetir o cadastro com o mesmo CNPJ (ou a mesma razão social, sem CNPJ). Na tela, só quem começou ou o
   administrador da plataforma; na rede, na mesma posição e com o mesmo e-mail de convite; pelo Interos, a mesma conta. Antes, a
   criação do Interos que caía logo no início era recusada para sempre como "CNPJ em uso".
+- **Empresa pela metade** não entra no modo piloto nem gera código de vínculo até a criação terminar. Empresa antiga, de criação que
+  caiu antes desta regra, nunca é assumida pela retomada do Interos.
 - **Fora desta regra:** a primeira empresa, criada na instalação de um ERP vazio, e os dados de demonstração.
 - Banco: nenhuma tabela ou coluna nova. Testes: `tests/criacao-empresa-controle.test.ts`.

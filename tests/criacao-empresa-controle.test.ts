@@ -13,6 +13,8 @@ import { baselineAllCompanies } from "@/domain/modules/baseline";
 import { unfinishedCreation } from "@/domain/modules/company-setup";
 import { decide, legacyModulesFor, loadCompanyModules } from "@/lib/modules/access";
 import { provisionTenant } from "@/domain/tenancy/provisioning";
+import { createInterosLinkCode } from "@/domain/tenancy/link-code";
+import { startPilot } from "@/domain/release/pilot";
 import { applyLicense } from "@/domain/licensing/license";
 import { navFor } from "@/components/shell/nav";
 import { modulesForPath } from "@/lib/modules/surfaces";
@@ -125,6 +127,33 @@ describe("Administração › Empresas", () => {
   });
 });
 
+describe("empresa pela metade", () => {
+  it("não entra no piloto nem gera código do Interos até a criação terminar; depois, sim", async () => {
+    const cnpj = nextCnpj();
+    const input = { name: "Metade", cnpj, modules: MODULES, moduleChoice: choice };
+    await crashOn("create", "price_tables", () => createCompany(platform, input));
+    const [half] = await byCnpj(cnpj);
+    const ctx = { ...platform, store: scopeStore(store, half.id), companyId: half.id, branchId: null };
+    await expect(startPilot(ctx, { codes: ["04.01"], reason: "teste da nota" })).rejects.toThrow(/não terminou/);
+    await expect(createInterosLinkCode(ctx)).rejects.toThrow(/não terminou/);
+    await createCompany(platform, input);
+    expect((await createInterosLinkCode(ctx)).code).toBeTruthy();
+  });
+
+  it("sem CNPJ, uma homônima já concluída não atrapalha a retomada (tela e rede)", async () => {
+    const alfa = { name: "Alfa", modules: MODULES, moduleChoice: choice };
+    await crashOn("create", "price_tables", () => createCompany(platform, alfa));
+    await createCompany(platform, { name: "Alfa", cnpj: nextCnpj(), modules: MODULES, moduleChoice: choice });
+    await createCompany(platform, { ...alfa, name: "ALFA" });
+    expect((await listAll(store, "companies")).filter((c) => c.name === "Alfa")).toHaveLength(2);
+    await createCompany(platform, { name: "Beta", cnpj: nextCnpj(), modules: MODULES, moduleChoice: choice });
+    const beta = { parentNodeId: null, level: "master" as const, company: { name: "Beta" }, admin: { name: "Beta", email: "beta@rede.test" } };
+    await crashOn("create", "cert_network_nodes", () => createNode(platform, beta));
+    await createNode(platform, beta);
+    expect((await listAll(store, "companies")).filter((c) => c.name === "Beta")).toHaveLength(2);
+  });
+});
+
 describe("Rede de certificação", () => {
   const input = (key: string, cnpj: string) => ({ parentNodeId: null, level: "master" as const, uf: "CE", cityName: key, company: { name: `${key} Certificação`, cnpj }, admin: { name: `Admin ${key}`, email: `${key.toLowerCase()}@rede.test` } });
 
@@ -200,6 +229,15 @@ describe("Interos: a API não muda", () => {
     expect(await byCnpj(b.empresa.cnpj)).toHaveLength(1);
     expect(await loadCompanyModules(store, half.id)).toMatchObject({ mode: "enforced", version: 1 });
     expect(await count("branches", half.id)).toBe(1);
+  });
+
+  it("empresa antiga, de uma criação que caiu antes desta regra, nunca é assumida", async () => {
+    const b = body("conta-antiga", nextCnpj());
+    const { company } = await createCompanyWithDefaults(store, { key: "tenant:conta-antiga", name: "Loja antiga em uso", cnpj: b.empresa.cnpj });
+    await expect(provisionTenant(store, actor, b, "https://erp.test")).rejects.toThrow(/CNPJ/);
+    await baselineAllCompanies(store);
+    await expect(provisionTenant(store, actor, b, "https://erp.test")).rejects.toThrow(/CNPJ/);
+    expect(await store.get("companies", company.id)).toMatchObject({ name: "Loja antiga em uso", interosAccountId: company.interosAccountId ?? null });
   });
 
   it("licença que chega antes da retomada: vale só o contratado, nunca tudo", async () => {

@@ -4,6 +4,7 @@ import { requireAction, requirePerm, type Ctx } from "@/lib/core/ctx";
 import { audit } from "@/lib/core/audit";
 import { BusinessError } from "@/lib/core/errors";
 import { nowIso } from "@/lib/dates";
+import { assertCreationFinished } from "../modules/company-setup";
 import { LINK_CODE_HOURS, newLinkCode, normalizeLinkCode } from "./provisioning";
 
 /**
@@ -20,6 +21,7 @@ export async function createInterosLinkCode(ctx: Ctx): Promise<{ code: string; e
   if (!company) throw new BusinessError("Empresa não encontrada.", "not_found");
   if (company.isDemo) throw new BusinessError("Empresas de demonstração não são vinculadas ao Interos.", "forbidden");
   if (company.interosAccountId) throw new BusinessError("Esta empresa já está vinculada ao Interos.", "conflict");
+  await assertCreationFinished(base, company.id);
   const code = newLinkCode();
   const expiresAt = new Date(Date.now() + LINK_CODE_HOURS * 3600000).toISOString();
   await base.update("companies", company.id, { linkCodeHash: sha256(normalizeLinkCode(code)), linkCodeExpiresAt: expiresAt, linkCodeCreatedBy: ctx.user.id, linkCodeUsedAt: null });

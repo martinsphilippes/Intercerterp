@@ -169,9 +169,12 @@ export async function createCompany(ctx: Ctx, input: CompanyInput & { branchName
   if (!uncontrolled) validateSelection((data.kind as "retail") ?? "retail", input.modules ?? null);
   const all = await listAll(unscoped(ctx.store), "companies");
   // sem revelar a outra empresa (que pode ser de outro cliente)
-  const same = all.find((c) => (data.cnpj ? c.cnpj === data.cnpj : !c.cnpj && c.name.toLowerCase() === data.name.toLowerCase())) ?? null;
-  const resume = same ? await resumableCreation(ctx, same, data.kind) : null;
-  if (resume) data.name = data.cnpj ? data.name : same!.name;
+  // criação pela tela que parou no meio (§92): quem começou (ou o administrador da plataforma) repete o cadastro e continua
+  const { findResumable } = await import("./modules/company-setup");
+  const half = await findResumable(unscoped(ctx.store), all, data, (r) => r.origin === "tela" && (r.userId === ctx.user.id || ctx.user.isAdmin));
+  if (half && (half.company.kind ?? "retail") !== data.kind) throw new BusinessError("A criação desta empresa começou com outro tipo. Escolha o mesmo tipo para continuar.", "kind");
+  const resume = half?.info ?? null;
+  if (half && !data.cnpj) data.name = half.company.name;
   if (!resume && data.cnpj && all.some((c) => c.cnpj === data.cnpj)) throw new BusinessError("Já existe empresa com este CNPJ no ERP.", "duplicate");
   if (!resume && !data.cnpj && all.some((c) => c.name.toLowerCase() === data.name.toLowerCase())) throw new BusinessError("Já existe empresa com esta razão social; informe o CNPJ para diferenciá-las.", "duplicate");
   const actor = ctx.user.name || ctx.user.id;
@@ -203,15 +206,6 @@ export async function createCompany(ctx: Ctx, input: CompanyInput & { branchName
   if (uncontrolled) await startWithoutControl(store, company.id, { actor, reason: uncontrolled.reason });
   else await provisionModules(store, company.id, input.modules ?? null, actor);
   return { company: updated, branch };
-}
-
-/** Criação pela tela que parou no meio: quem começou (ou o administrador da plataforma) repete o cadastro e continua. */
-async function resumableCreation(ctx: Ctx, company: Doc, kind: string) {
-  const { unfinishedCreation } = await import("./modules/company-setup");
-  const info = await unfinishedCreation(unscoped(ctx.store), company.id);
-  if (info?.origin !== "tela" || (info.userId !== ctx.user.id && !ctx.user.isAdmin)) return null;
-  if ((company.kind ?? "retail") !== kind) throw new BusinessError("A criação desta empresa começou com outro tipo. Escolha o mesmo tipo para continuar.", "kind");
-  return info;
 }
 
 /**

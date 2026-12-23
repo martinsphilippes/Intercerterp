@@ -1,5 +1,6 @@
 import { detId } from "@/lib/db";
 import type { Doc, Store } from "@/lib/db/types";
+import { BusinessError } from "@/lib/core/errors";
 import { nowIso } from "@/lib/dates";
 import { companyModulesId, loadCompanyModules } from "@/lib/modules/access";
 
@@ -47,4 +48,23 @@ export async function unfinishedCreation(store: Store, companyId: string): Promi
   if (!doc || doc.version !== 0) return null;
   const row = await store.get("module_changes", detId("modchg", companyId, 0));
   return (row?.changes as { resume?: ResumeInfo } | undefined)?.resume ?? null;
+}
+
+/**
+ * Empresa do cadastro repetido cuja criação parou no meio: mesmo CNPJ ou, sem CNPJ, mesma razão social (também sem CNPJ).
+ * Pode haver homônimas já concluídas: só vale a que está em andamento e que `match` aceita (quem pode retomar).
+ */
+export async function findResumable(store: Store, companies: Doc[], data: { cnpj: string | null; name: string }, match: (r: ResumeInfo) => boolean): Promise<{ company: Doc; info: ResumeInfo } | null> {
+  const name = data.name.toLowerCase();
+  for (const c of companies) {
+    if (data.cnpj ? c.cnpj !== data.cnpj : c.cnpj || String(c.name ?? "").toLowerCase() !== name) continue;
+    const info = await unfinishedCreation(store, c.id);
+    if (info && match(info)) return { company: c, info };
+  }
+  return null;
+}
+
+/** Empresa pela metade não entra no piloto nem é vinculada ao Interos: primeiro a criação é concluída (senão não dá mais para retomar). */
+export async function assertCreationFinished(store: Store, companyId: string) {
+  if (await unfinishedCreation(store, companyId)) throw new BusinessError("A criação desta empresa não terminou. Repita o cadastro com o mesmo CNPJ para concluir e tente de novo.", "creation_unfinished");
 }

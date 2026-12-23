@@ -120,6 +120,8 @@ export async function startPilot(ctx: Ctx, input: { codes: string[]; reason: str
   assert(company, "Empresa não encontrada.");
   assert(!company.isPlatform, "A empresa da plataforma não entra no modo piloto: escolha a empresa cliente no topo da tela.");
   assert(company.status !== "inactive", "Empresa inativa: reative antes do teste real.");
+  const { assertCreationFinished } = await import("../modules/company-setup");
+  await assertCreationFinished(store, ctx.companyId);
   const reason = (input.reason ?? "").trim();
   assert(reason.length >= 5, "Diga o motivo do piloto (ex.: teste real do MDF-e na filial matriz).");
   const kind = (company.kind as string | undefined) ?? "retail";

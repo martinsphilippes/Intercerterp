@@ -10,7 +10,7 @@ import { canDo } from "@/lib/permissions";
 import { companyData, type CompanyInput } from "../companies";
 import { createCompanyWithDefaults } from "../setup";
 import { provisionModules } from "../modules/baseline";
-import { unfinishedCreation } from "../modules/company-setup";
+import { findResumable } from "../modules/company-setup";
 import { companyUsers, createUser, resendInvite, type InviteResult } from "../users";
 import {
   NETWORK_SCOPE, NODE_STATUS_LABEL, allNodes, auditNode, childLevelError, isLevel, isPlatform, kindForLevel, networkSettings, networkViewer, nodeOfCompany, type NetworkLevel, type NodeStatus,
@@ -113,13 +113,13 @@ export async function createNode(ctx: Ctx, input: CreateNodeInput): Promise<{ no
     const data = companyData({ ...input.company, kind });
     assert(input.admin?.name?.trim() && input.admin?.email?.trim(), "Informe o nome e o e-mail do administrador do parceiro (recebe o convite de acesso).");
     // criação que parou no meio (§92): repetir com a mesma posição na rede continua de onde parou
-    const same = data.cnpj ? await findOne(base, "companies", [["eq", "cnpj", data.cnpj]]) : await findOne(base, "companies", [["eq", "name", data.name]]);
-    const info = same && (data.cnpj || !same.cnpj) ? await unfinishedCreation(base, same.id) : null;
-    const resume = info?.origin === "rede" && (info.parentNodeId ?? null) === parentNodeId && info.level === level ? info : null;
+    const half = await findResumable(base, await listAll(base, "companies"), data, (r) => r.origin === "rede" && (r.parentNodeId ?? null) === parentNodeId && r.level === level);
+    const resume = half?.info ?? null;
+    if (half && !data.cnpj) data.name = half.company.name;
     // o convite não pode falhar depois de a empresa existir: e-mail e login do administrador conferidos antes
     const email = input.admin!.email.trim().toLowerCase();
     assert(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email), "Informe um e-mail válido para o administrador do parceiro.");
-    const invited = resume ? (await companyUsers(base, same!.id, { platformAdmins: false })) : [];
+    const invited = half ? await companyUsers(base, half.company.id, { platformAdmins: false }) : [];
     if (invited.length && !invited.some((u) => u.email === email)) throw new BusinessError(`O convite desta criação já foi feito para ${invited[0].email}: use o mesmo e-mail para continuar.`, "duplicate");
     if (!invited.length && (await findOne(base, "users", [["eq", "email", email]]))) throw new BusinessError(`O e-mail ${email} já é usado por outro usuário: informe outro para o administrador do parceiro.`, "duplicate");
     const login = input.admin!.login?.trim().toLowerCase();

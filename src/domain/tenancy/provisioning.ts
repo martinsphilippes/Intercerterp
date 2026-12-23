@@ -476,8 +476,10 @@ export async function provisionTenant(store: Store, actor: ServiceActor, body: a
   const byAccount = await findOne(base, "companies", [["eq", "interosAccountId", accountId]]);
   if (byAccount && byAccount.cnpj !== cnpj) throw new ServiceError(409, "conta_ja_vinculada", "Esta conta do Interos já tem outra empresa no ERP. Consulte-a pelo idEmpresa informado.", { idEmpresa: byAccount.id });
   const byCnpj = await findOne(base, "companies", [["eq", "cnpj", cnpj]]);
-  // criação desta mesma conta que caiu antes de gravar o vínculo (§92): é a mesma empresa, e a retomada continua dela
-  const ownUnlinked = Boolean(byCnpj) && !byCnpj!.interosAccountId && byCnpj!.id === detId("setup", `tenant:${accountId}`, "companies", "company");
+  // criação desta mesma conta que caiu antes de gravar o vínculo (§92): é a mesma empresa, e a retomada continua dela.
+  // Só enquanto está em andamento (versão 0): empresa que já tem outro registro, ou nenhum, nunca é assumida
+  const { loadCompanyModules } = await import("@/lib/modules/access");
+  const ownUnlinked = Boolean(byCnpj) && !byCnpj!.interosAccountId && byCnpj!.id === detId("setup", `tenant:${accountId}`, "companies", "company") && (await loadCompanyModules(base, byCnpj!.id))?.version === 0;
   if (byCnpj && byCnpj.interosAccountId !== accountId && !ownUnlinked)
     throw new ServiceError(409, "cnpj_em_uso", "Já existe uma empresa com este CNPJ no ERP. Para trazê-la ao Interos, use a vinculação (POST /empresas/vincular) com o código gerado pelo administrador dela.");
   const prev = await loadProvisioning(store, accountId);
