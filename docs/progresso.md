@@ -977,8 +977,10 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 - Autorizada pelo titular: quantas empresas estão com e sem o controle de módulos, com e sem contrato registrado, e, por
   módulo pago, quantas têm ligado e quantas usaram nos últimos 90 dias.
 - Só lê o banco (nem marca de execução grava) e escreve no registro do servidor linhas só com números
-  (`[modulos_contrato]`). Roda na rotina da madrugada de 23/12/2026 e é retirada do sistema depois.
-- Não aplica controle, não liga nem desliga nada. Testes: `tests/contagem-modulos-contrato.test.ts`.
+  (`[modulos_contrato]`). Rodou na madrugada de 23/12/2026 e foi retirada do sistema, com os testes dela.
+- Não aplicou controle, não ligou nem desligou nada.
+- Resultado: 2 empresas, nenhuma de demonstração. Uma com controle (varejo). A outra, sem controle, é a empresa da
+  plataforma. Nenhum cliente está sem controle.
 
 ## NFC-e e caixa prontos para os testes do Varejo (22/12/2026)
 
@@ -990,7 +992,7 @@ permissão própria (fora da sincronização automática de perfis já gravados)
   confirmados bloqueados; taxa cobrada pela loja sempre conta como receita; a nota só sai quando o motoboy vai sair;
   proposta de CPF e LGPD aprovada. As respostas A a E serão refeitas para o Ceará quando o Food voltar.
 - Contagem extra na madrugada de 23/12/2026, só de leitura e só com números: quantas empresas já emitem em produção
-  (`[notas_producao]`). Sai do sistema junto com a contagem de módulos.
+  (`[notas_producao]`). Resultado: nenhuma emite em produção (NF-e, NFC-e e NFS-e em zero). Também retirada.
 
 ## CBS e IBS para 2027: alíquota por data, nota de serviço e PIS/COFINS (22/12/2026, catálogo 2.8.23-proposta)
 
