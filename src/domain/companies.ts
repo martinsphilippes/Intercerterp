@@ -473,6 +473,8 @@ export async function setCompanyUsers(ctx: Ctx, companyId: string, userIds: stri
       summary: `Vínculos de usuários com ${company.tradeName || company.name} alterados: ${changes.join(", ")}${noRole.length ? ` (sem perfil equivalente nesta empresa: ${noRole.join(", ")} — defina o perfil no cadastro do usuário)` : ""}`,
       related: plan.map((p) => `user:${p.user.id}`),
     });
+    const { auditUserManualRelease } = await import("./users");
+    for (const p of plan) await auditUserManualRelease(c, p.user, { ...p.user, ...p.patch } as Doc);
   }
   // vinculados sem perfil equivalente nesta empresa: sem permissão nela até o perfil ser definido (avisado na tela)
   return { changes, noRole };

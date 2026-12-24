@@ -12,7 +12,7 @@ import { previewRoleImpactAction, saveRoleAction } from "../actions";
 
 type Mod = { key: string; label: string };
 type Op = { key: string; label: string };
-type Act = { key: string; label: string; module: string };
+type Act = { key: string; label: string; module: string; /** liberação manual (§93) */ manual?: boolean };
 type Impact = {
   roleName: string;
   affected: Array<{ id: string; name: string; email: string; status: string }>;
@@ -249,9 +249,12 @@ export function RoleForm({ role, modules, ops, actions, na, readOnly, usersCount
                   <p className="mb-2 text-xs font-semibold text-slate-600">{g.label}</p>
                   <div className="space-y-1.5">
                     {g.acts.map((a) => (
-                      <label key={a.key} className="flex items-center gap-2 text-sm" title={a.key}>
+                      <label key={a.key} className="flex items-start gap-2 text-sm" title={a.key}>
                         <input type="checkbox" name="action" value={a.key} checked={acts.includes(a.key)} onChange={(e) => toggleAct(a.key, e.target.checked)} className="focus-ring size-4 shrink-0 accent-brand-700" />
-                        {a.label}
+                        <span>
+                          {a.label}
+                          {a.manual && <span className="block text-xs text-slate-500">Ninguém recebe sozinho. O administrador da empresa pode liberar e retirar aqui; vale para todos os usuários deste perfil e fica no histórico.</span>}
+                        </span>
                       </label>
                     ))}
                   </div>

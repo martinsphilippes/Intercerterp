@@ -13,7 +13,7 @@ import { getAuth } from "@/lib/auth/provider";
 import { branchScopeOf, findUserByLogin, toCtxUser, userRoleIn } from "@/lib/auth/users";
 import { resolveOccurrence } from "@/lib/core/notify";
 import { can, canDo } from "@/lib/permissions";
-import { ADMIN_ACCESS_HINT, LAST_COMPANY_ADMIN, assertAssignable, auditedGuard, companyAdmins } from "./roles";
+import { ADMIN_ACCESS_HINT, LAST_COMPANY_ADMIN, assertAssignable, auditManualRelease, auditedGuard, companyAdmins } from "./roles";
 import { QUICK_ACCESS_LOCKED, isQuickAccessUser, quickAccessLockedMessage } from "@/lib/auth/quick-access";
 
 /**
@@ -532,6 +532,17 @@ async function assertNotAboveEditor(ctx: Ctx, target: Doc, currentRole: Doc | nu
   );
 }
 
+/** Liberação manual (§93) recebida ou perdida ao ganhar, trocar ou perder o perfil: registra em cada empresa que mudou. */
+export async function auditUserManualRelease(ctx: Ctx, before: Doc | null, after: Doc) {
+  if (after.isAdmin) return;
+  const linked = (u: Doc | null, c: string) => (u && !u.isAdmin && (u.companyIds ?? []).includes(c) ? userRoleIn(ctx.store, u, c) : null);
+  for (const c of new Set<string>([...(before?.companyIds ?? []), ...(after.companyIds ?? [])])) {
+    const [was, now] = [await linked(before, c), await linked(after, c)];
+    if (!was && !now) continue;
+    await auditManualRelease({ ...ctx, store: unscoped(ctx.store), companyId: c, branchId: null }, (now ?? was)!, [{ id: after.id, name: after.name }], was?.actions, now?.actions);
+  }
+}
+
 function newToken() {
   return crypto.randomBytes(24).toString("hex");
 }
@@ -609,6 +620,7 @@ export async function createUser(
       throw new BusinessError(`Não foi possível criar a credencial no serviço de autenticação: ${e?.message ?? e}`, "auth_failed");
     }
     await audit(ctx, { module: "admin", action: "user.create", entityType: "user", entityId: user.id, summary: `Usuário ${user.name} criado com acesso direto (senha inicial definida pelo administrador)`, after: { ...data, ...companyFields }, related: user.roleId ? [`role:${user.roleId}`] : [] });
+    await auditUserManualRelease(ctx, null, user);
     return { user };
   }
   const days = await getSetting<number>(ctx.store, ctx.companyId, null, "users.inviteExpiryDays", DEFAULT_INVITE_DAYS);
@@ -628,6 +640,7 @@ export async function createUser(
     summary: `Convite criado para ${user.name} (${r.delivered ? `e-mail entregue ao provedor ${r.channel}` : "e-mail não enviado — link exibido ao administrador"})`,
     after: { ...data, ...companyFields, inviteExpiresAt: expiresAt, delivery: r.delivery }, result: "success", related: user.roleId ? [`role:${user.roleId}`] : [],
   });
+  await auditUserManualRelease(ctx, null, user);
   return { user, invite: { link: r.link, delivered: r.delivered, channel: r.channel, message: r.message, expiresAt } };
 }
 
@@ -821,6 +834,7 @@ export async function updateUser(ctx: Ctx, id: string, input: UserInput) {
   if (Object.keys(d.after).length) {
     await audit(ctx, { module: "admin", action: "user.update", entityType: "user", entityId: id, summary: `Cadastro/acesso de ${after.name} alterado`, before: d.before, after: d.after, related: [currentRole?.id, data.roleId].filter(Boolean).map((r) => `role:${r}`) });
   }
+  await auditUserManualRelease(ctx, before, after);
   return after;
 }
 

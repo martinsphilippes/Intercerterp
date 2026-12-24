@@ -7,7 +7,7 @@ import { searchable } from "@/lib/core/text";
 import { unscoped } from "@/lib/db/scoped-store";
 import { resolveRoleId } from "@/lib/auth/users";
 import { EQUIVALENCE_DONE, roleSyncNeeded, syncRoleTemplate } from "@/lib/auth/role-sync";
-import { MODULES, PLATFORM_ACTIONS, SPECIAL_ACTIONS, type Crud, type ModuleKey, type PermissionMatrix, type SpecialAction } from "@/lib/permissions";
+import { MANUAL_RELEASE_ACTIONS, MODULES, PLATFORM_ACTIONS, SPECIAL_ACTIONS, type Crud, type ModuleKey, type PermissionMatrix, type SpecialAction } from "@/lib/permissions";
 import { sha256 } from "@/lib/db";
 import { nowIso } from "@/lib/dates";
 import { maskPermissionsByContract } from "./tenancy/contract";
@@ -225,13 +225,29 @@ export async function assertGrantable(ctx: Ctx, wanted: { permissions: Permissio
   if (platform.length && !company?.isPlatform)
     throw new BusinessError(`Operação da plataforma Intercert não pode ser concedida num perfil desta empresa: ${platform.map(actionLabel).join(", ")}.`, "forbidden");
   if (ctx.user.isAdmin) return;
-  const outActions = wanted.actions.filter((a) => !had.has(a) && !(ctx.user.actions ?? []).includes(a));
+  // liberação manual (§93): quem administra usuários NESTA empresa libera sem ter a operação — só as da lista
+  const manual = roleAdministersUsers({ permissions: ctx.user.permissions, actions: ctx.user.actions }) ? (MANUAL_RELEASE_ACTIONS as string[]) : [];
+  const outActions = wanted.actions.filter((a) => !had.has(a) && !(ctx.user.actions ?? []).includes(a) && !manual.includes(a));
   const outOps: string[] = [];
   for (const [mod, ops] of Object.entries(wanted.permissions ?? {}))
     for (const [op, on] of Object.entries(ops ?? {}))
       if (on && !(before?.permissions as any)?.[mod]?.[op] && !(ctx.user.permissions as any)?.[mod]?.[op]) outOps.push(`${moduleLabel(mod)} · ${opLabel(op)}`);
   if (outActions.length || outOps.length)
     throw new BusinessError(`Você só pode conceder acessos que você mesmo tem nesta empresa. Fora do seu perfil: ${[...outOps, ...outActions.map(actionLabel)].join("; ")}.`, "forbidden");
+}
+
+/** Histórico da liberação manual (§93): quem liberou ou retirou, para quem e em qual perfil. Aparece também no usuário. */
+export async function auditManualRelease(ctx: Ctx, role: Record<string, any>, people: Array<{ id: string; name: string }>, before: string[] | null | undefined, after: string[] | null | undefined, reason?: string | null) {
+  for (const a of MANUAL_RELEASE_ACTIONS) {
+    const had = (before ?? []).includes(a);
+    const has = (after ?? []).includes(a);
+    if (had === has) continue;
+    const who = people.length ? people.map((p) => p.name).join(", ") : "ninguém usa este perfil ainda";
+    await audit(ctx, {
+      module: "admin", action: has ? "permission.release" : "permission.revoke", entityType: "role", entityId: role.id,
+      summary: `Permissão “${actionLabel(a)}” ${has ? "liberada" : "retirada"} no perfil "${role.name}": ${who}`, reason: reason ?? null, related: people.map((p) => `user:${p.id}`),
+    });
+  }
 }
 
 function validate(input: RoleInput) {
@@ -264,6 +280,7 @@ export async function createRole(ctx: Ctx, input: RoleInput, opts: { idemKey?: s
       after: { name: role.name, permissions: role.permissions, actions: role.actions, discountLimitBps: role.discountLimitBps, requireTwoFactor: Boolean(role.requireTwoFactor) },
       related: opts.duplicatedFrom ? [`role:${opts.duplicatedFrom}`] : [],
     });
+    await auditManualRelease(ctx, role, [], [], role.actions);
     return role;
   } catch (e) {
     if (isConflict(e) && id) return (await ctx.store.get("roles", id))!;
@@ -302,6 +319,7 @@ export async function updateRole(ctx: Ctx, id: string, input: RoleInput, reason?
   const n = Object.keys(d.after).length;
   if (n) {
     await audit(ctx, { module: "admin", action: "role.update", entityType: "role", entityId: id, summary: `Permissões do perfil "${after.name}" alteradas (${n} item(ns))${before.system ? " — perfil de sistema" : ""}`, before: d.before, after: d.after, reason: reason ?? null });
+    await auditManualRelease(ctx, after, (await roleUsers(ctx.store, id)).map((u) => ({ id: u.id, name: u.name })), before.actions, after.actions, reason);
   }
   return after;
 }

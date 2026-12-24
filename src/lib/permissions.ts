@@ -173,6 +173,12 @@ export type SpecialAction = (typeof SPECIAL_ACTIONS)[number]["key"];
  */
 export const PLATFORM_ACTIONS: SpecialAction[] = ["network.manage", "certification.operate", "homologacao.pilot", "platform.permission_audit", "fiscal.production_release", "fiscal.reform_rates", "platform.point_proof"];
 
+/**
+ * Operações de LIBERAÇÃO MANUAL (§93): ninguém as recebe sozinho, nem o administrador da empresa nova. Quem administra
+ * usuários na empresa pode liberá-las (e retirá-las) nos perfis dela mesmo sem tê-las; cada pessoa fica no histórico.
+ */
+export const MANUAL_RELEASE_ACTIONS: SpecialAction[] = ["sale.no_note"];
+
 const all = (): Record<Crud, boolean> => ({ view: true, create: true, edit: true, delete: true });
 const ro = (): Record<Crud, boolean> => ({ view: true, create: false, edit: false, delete: false });
 const rw = (): Record<Crud, boolean> => ({ view: true, create: true, edit: true, delete: false });
