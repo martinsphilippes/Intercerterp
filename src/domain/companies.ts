@@ -455,6 +455,10 @@ export async function setCompanyUsers(ctx: Ctx, companyId: string, userIds: stri
   await assertCompanyKeepsAdmin(c, companyId, plan.filter((p) => p.change.startsWith("−")).map((p) => p.user.id));
   // fase 2: gravação em blocos (limite de 100 operações por transação) e auditoria
   const changes: string[] = [];
+  const { auditUserManualRelease } = await import("./users");
+  const auditReleases = async (done: typeof plan) => {
+    for (const p of done) await auditUserManualRelease(c, p.user, { ...p.user, ...p.patch } as Doc);
+  };
   try {
     for (let i = 0; i < plan.length; i += 100) {
       const chunk = plan.slice(i, i + 100);
@@ -465,6 +469,7 @@ export async function setCompanyUsers(ctx: Ctx, companyId: string, userIds: stri
     }
   } catch (e) {
     if (changes.length) await audit(c, { module: "admin", action: "company.users", entityType: "company", entityId: companyId, summary: `Vínculos de usuários alterados parcialmente (falha no meio): ${changes.join(", ")}`, result: "failure", related: plan.filter((p) => changes.includes(p.change)).map((p) => `user:${p.user.id}`) });
+    await auditReleases(plan.slice(0, changes.length));
     throw e;
   }
   if (changes.length) {
@@ -473,6 +478,7 @@ export async function setCompanyUsers(ctx: Ctx, companyId: string, userIds: stri
       summary: `Vínculos de usuários com ${company.tradeName || company.name} alterados: ${changes.join(", ")}${noRole.length ? ` (sem perfil equivalente nesta empresa: ${noRole.join(", ")} — defina o perfil no cadastro do usuário)` : ""}`,
       related: plan.map((p) => `user:${p.user.id}`),
     });
+    await auditReleases(plan);
   }
   // vinculados sem perfil equivalente nesta empresa: sem permissão nela até o perfil ser definido (avisado na tela)
   return { changes, noRole };

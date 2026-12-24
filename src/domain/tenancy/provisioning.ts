@@ -356,6 +356,7 @@ async function ensureTenantAdmin(store: Store, actor: ServiceActor, company: Doc
     if (!member || roleByCompany[company.id] !== (existing.roleByCompany ?? {})[company.id]) {
       await base.update("users", existing.id, { companyIds: [...new Set([...(existing.companyIds ?? []), company.id])], roleByCompany });
       await audit(ctx, { module: "admin", action: "user.grant_admin", entityType: "user", entityId: existing.id, summary: `${existing.name} vinculado(a) à empresa como administrador(a) pelo Interos`, related: [`role:${role.id}`] });
+      await (await import("../users")).auditUserManualRelease(ctx, existing, (await base.get("users", existing.id))!);
     }
     const fresh = (await base.get("users", existing.id))!;
     return { user: fresh, invite: null as null | Awaited<ReturnType<typeof deliverInvite>> & { expiraEm: string } };
@@ -377,6 +378,7 @@ async function ensureTenantAdmin(store: Store, actor: ServiceActor, company: Doc
     if (again) return { user: again, invite: null };
     throw new ServiceError(409, "conflito", "E-mail já cadastrado por outra solicitação simultânea. Consulte o estado da empresa.");
   }
+  await (await import("../users")).auditUserManualRelease(ctx, null, user);
   const r = await issueInvite(store, actor, company, user, entrega, origin);
   await audit(ctx, { module: "admin", action: "user.invite", entityType: "user", entityId: user.id, summary: `Convite do administrador ${user.name} criado pelo Interos (${r.invite.detalhe})`, after: { email, inviteExpiresAt: r.invite.expiraEm }, related: [`role:${role.id}`] });
   return r;

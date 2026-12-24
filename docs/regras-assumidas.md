@@ -2208,3 +2208,15 @@ Programação só depois dos testes reais do pacote Varejo e de nova aprovação
   "Desmarcada no caixa", "Nota não autorizada" (erro, recusa ou em andamento) e "Sem emissão de nota" (loja sem NFC-e ou venda
   anterior a esta regra). Venda cancelada não entra. Se uma NF-e da venda for autorizada depois, ela deixa a lista; o motivo fica na venda.
 - Banco: três colunas novas e vazias em `sales`. Catálogo 2.8.26-proposta. Testes: `tests/venda-sem-nota.test.ts`.
+
+## §94 — Liberar a venda sem NFC-e: administrador da empresa (24/12/2026)
+
+- **Quem libera:** quem administra usuários na empresa (Administração › Editar e "Gerenciar usuários e perfis"), mesmo sem ter a
+  permissão. Vale só para `sale.no_note` (`MANUAL_RELEASE_ACTIONS`); as outras seguem "só concede o que tem".
+- **Onde:** no perfil de acesso, em Administração › Usuários e permissões › Perfis. Vale para todos os usuários daquele perfil naquela
+  empresa; a tela mostra os nomes e pede confirmação. Para liberar a uma pessoa só, duplicar o perfil e atribuir a cópia a ela.
+- **Ninguém recebe sozinho:** empresa criada a partir de agora nasce sem a permissão em todos os perfis, inclusive Administrador e
+  Gerente (muda o que o §93 dizia). Empresa que já existe não muda. O administrador da plataforma continua podendo tudo.
+- **Histórico:** `permission.release` e `permission.revoke`, com quem fez, o perfil e o nome de cada pessoa, ao mudar o perfil e
+  também ao dar, trocar ou tirar o perfil de alguém. Aparece no perfil e no usuário.
+- **Retirada:** a qualquer momento, desmarcando no perfil ou trocando o perfil da pessoa; vale na próxima ação dela.

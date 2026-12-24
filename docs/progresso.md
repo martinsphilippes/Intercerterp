@@ -1031,3 +1031,8 @@ permissão própria (fora da sincronização automática de perfis já gravados)
 
 - Desmarcar "Emitir NFC-e" pede motivo e permissão (ou um responsável no caixa) e aparece no relatório "Vendas sem nota". Regras em
   regras-assumidas §93. Banco: três colunas novas em `sales`.
+
+## Liberação da venda sem NFC-e pelo administrador da empresa (24/12/2026)
+
+- O administrador da empresa libera e retira essa permissão, e só essa, nos perfis da própria empresa. Fica no histórico quem, para
+  quem e quando. Empresa nova não nasce mais com ela em nenhum perfil. Regras em regras-assumidas §94. Banco e catálogo não mudam.
