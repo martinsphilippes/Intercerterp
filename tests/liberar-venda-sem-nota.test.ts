@@ -11,6 +11,7 @@ import { createCompanyWithDefaults } from "@/domain/setup";
 import { createRole, duplicateRole, roleChangeImpact, saveRoleChecked, type RoleInput } from "@/domain/roles";
 import { updateUser, type UserInput } from "@/domain/users";
 import { setCompanyUsers } from "@/domain/companies";
+import { inviteTenantAdmin } from "@/domain/tenancy/provisioning";
 
 /** §94: o administrador da empresa libera e retira a venda sem NFC-e, e só ela, na própria empresa e com histórico. */
 const NN = "sale.no_note";
@@ -111,5 +112,27 @@ describe("liberar a venda sem NFC-e", () => {
     await setCompanyUsers(ana, A, [U.ana.id, U.gil.id]);
     const last = (await logs("permission.revoke")).filter((l) => l.summary.includes("Caio"));
     expect(last).toHaveLength(2);
+  });
+
+  it("sem conseguir gravar o histórico, a permissão não é liberada", async () => {
+    const ana = await ctxOf(U.ana.id, A);
+    const s = await role(A, "stockist");
+    const real = ana.store.transaction.bind(ana.store);
+    const spy = vi.spyOn(ana.store, "transaction").mockImplementation((fn: any) => real(async (t: any) => {
+      const create = t.create.bind(t);
+      t.create = async (col: string, ...rest: any[]) => { if (col === "audit_logs") throw new Error("histórico fora do ar"); return create(col, ...rest); };
+      return fn(t);
+    }));
+    await expect(save(ana, s, [...s.actions, NN])).rejects.toThrow("histórico fora do ar");
+    spy.mockRestore();
+    expect((await role(A, "stockist")).actions).not.toContain(NN);
+  });
+
+  it("administrador convidado pelo Interos para um perfil já liberado também fica no histórico", async () => {
+    const adm = await role(B, "admin");
+    await store.update("roles", adm.id, { actions: [...adm.actions, NN] });
+    await store.update("companies", B, { interosAccountId: "conta-lib-beta" });
+    await inviteTenantAdmin(store, { clientId: "interos", name: "Interos", requestId: "lib-1" }, B, { administrador: { nome: "Nina Nova", email: "nina@lib.local" } }, "https://erp.local");
+    expect((await logs("permission.release", B)).filter((l) => l.summary.includes("Nina Nova"))).toHaveLength(1);
   });
 });
